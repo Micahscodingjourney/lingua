@@ -54,7 +54,7 @@ export default function TracePage() {
       <div className="mt-6 bg-[#1A1A2E] rounded-2xl p-4">
         <p className="text-xs font-semibold text-[#A78BFA] mb-1">How it works</p>
         <p className="text-sm text-[#E0DEFF] leading-relaxed">
-          Each character is shown as a faint guide. Trace over it with your finger or stylus, then rate yourself. Cards use spaced repetition — ones you know well appear less often.
+          Watch the stroke order, trace over the guide, then write it from memory. Each stroke is checked as you go, and your blind score sets when the character comes back for review.
         </p>
       </div>
     </div>

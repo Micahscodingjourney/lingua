@@ -1,13 +1,17 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { TRACE_DATA, SET_META, TraceSet, TraceChar } from "@/lib/trace-data";
 import { sm2, isDue, defaultSRS, loadSRSData, saveSRSData, CardSRSData } from "@/lib/sm2";
+import TraceCard, { TraceMode, TraceResult } from "@/components/TraceCard";
 
 type SessionCard = TraceChar & { srs: CardSRSData; isNew: boolean };
-type Phase = "trace" | "evaluate" | "done";
+type Phase = "practice" | "done";
+
+// A blind write at or above this score counts as "Nailed it" for spaced repetition.
+const PASS_SCORE = 70;
 
 const STORAGE_NS = (set: string) => `trace_${set}`;
 
@@ -38,16 +42,15 @@ export default function TraceSessionPage() {
   const set = params.set as TraceSet;
   const meta = SET_META[set];
 
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawing = useRef(false);
-  const lastPos = useRef<{ x: number; y: number } | null>(null);
-
   const [queue, setQueue] = useState<SessionCard[]>([]);
   const [index, setIndex] = useState(0);
-  const [phase, setPhase] = useState<Phase>("trace");
+  const [phase, setPhase] = useState<Phase>("practice");
+  const [picked, setPicked] = useState<{ id: string; mode: TraceMode } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [message, setMessage] = useState("");
+  const [result, setResult] = useState<(TraceResult & { id: string }) | null>(null);
   const [stats, setStats] = useState({ known: 0, again: 0 });
   const [srsStore, setSrsStore] = useState<Record<string, CardSRSData>>({});
-  const [hasDrawn, setHasDrawn] = useState(false);
 
   useEffect(() => {
     const session = buildSession(set);
@@ -58,78 +61,21 @@ export default function TraceSessionPage() {
 
   const current = queue[index];
 
-  // Draw guide character on canvas
-  const drawGuide = useCallback((opacity = 0.08) => {
-    const canvas = canvasRef.current;
-    if (!canvas || !current) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.font = `${canvas.width * 0.72}px serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = `rgba(108,99,255,${opacity})`;
-    ctx.fillText(current.character, canvas.width / 2, canvas.height / 2);
-  }, [current]);
+  // New cards start by watching the stroke order; reviews go straight to writing from memory.
+  const mode: TraceMode =
+    current && picked?.id === current.id ? picked.mode : current?.isNew ? "watch" : "blind";
+  const shown = current && result?.id === current.id ? result : null;
 
-  useEffect(() => {
-    if (phase === "trace") {
-      drawGuide(0.08);
-      setHasDrawn(false);
-    } else if (phase === "evaluate") {
-      drawGuide(0.5);
-    }
-  }, [current, phase, drawGuide]);
-
-  function getPos(e: React.MouseEvent | React.TouchEvent): { x: number; y: number } | null {
-    const canvas = canvasRef.current;
-    if (!canvas) return null;
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    if ("touches" in e) {
-      const touch = e.touches[0];
-      if (!touch) return null;
-      return { x: (touch.clientX - rect.left) * scaleX, y: (touch.clientY - rect.top) * scaleY };
-    }
-    return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+  function switchMode(m: TraceMode) {
+    if (!current) return;
+    setPicked({ id: current.id, mode: m });
+    setResult(null);
+    setAttempt((n) => n + 1);
   }
 
-  function startDraw(e: React.MouseEvent | React.TouchEvent) {
-    if (phase !== "trace") return;
-    e.preventDefault();
-    drawing.current = true;
-    lastPos.current = getPos(e);
-    setHasDrawn(true);
-  }
-
-  function draw(e: React.MouseEvent | React.TouchEvent) {
-    if (!drawing.current || phase !== "trace") return;
-    e.preventDefault();
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!ctx || !canvas) return;
-    const pos = getPos(e);
-    if (!pos || !lastPos.current) { lastPos.current = pos; return; }
-    ctx.beginPath();
-    ctx.moveTo(lastPos.current.x, lastPos.current.y);
-    ctx.lineTo(pos.x, pos.y);
-    ctx.strokeStyle = "#1A1A2E";
-    ctx.lineWidth = 6;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.stroke();
-    lastPos.current = pos;
-  }
-
-  function endDraw() {
-    drawing.current = false;
-    lastPos.current = null;
-  }
-
-  function clearCanvas() {
-    drawGuide(0.08);
-    setHasDrawn(false);
+  function handleTraceComplete(r: TraceResult) {
+    if (!current) return;
+    setResult({ ...r, id: current.id });
   }
 
   function handleGrade(grade: 0 | 4) {
@@ -156,7 +102,9 @@ export default function TraceSessionPage() {
       }
       setIndex((i) => i + 1);
     }
-    setPhase("trace");
+    setResult(null);
+    setPicked(null);
+    setAttempt((n) => n + 1);
   }
 
   if (!meta) {
@@ -216,12 +164,19 @@ export default function TraceSessionPage() {
 
   if (!current) return null;
 
-  // ── Tracing / Evaluate ───────────────────────────────────────────────
+  // ── Practice ─────────────────────────────────────────────────────────
+  const passed = shown ? shown.score >= PASS_SCORE : false;
+  const MODES: { id: TraceMode; label: string }[] = [
+    { id: "watch", label: "1 Watch" },
+    { id: "trace", label: "2 Trace" },
+    { id: "blind", label: "3 Blind" },
+  ];
+
   return (
     <div className="min-h-screen flex flex-col px-5 pt-12 pb-8">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <Link href="/dashboard/trace" className="text-[#9B9BAD]">
+        <Link href="/dashboard/trace" className="text-[#9B9BAD]" aria-label="Back to sets">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
             <path d="M15 18L9 12L15 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -248,81 +203,99 @@ export default function TraceSessionPage() {
         {current.meaning && <p className="text-sm text-[#9B9BAD] mt-0.5">{current.meaning}</p>}
       </div>
 
-      {/* Canvas */}
-      <div className="flex-1 flex flex-col items-center justify-center">
-        <div className="relative w-full max-w-xs aspect-square mb-4">
-          <div className="absolute inset-0 bg-white rounded-3xl shadow-sm border-2 border-dashed border-[#E4E2DD]" />
-          {/* Grid lines */}
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="w-full h-px bg-[#F0EDF8]" />
-          </div>
-          <div className="absolute inset-0 flex justify-center pointer-events-none">
-            <div className="h-full w-px bg-[#F0EDF8]" />
-          </div>
+      <div className="flex-1 flex flex-col items-center">
+        {/* Mode switch */}
+        <div className="grid grid-cols-3 gap-2 w-full max-w-xs mb-4" role="group" aria-label="Practice mode">
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              onClick={() => switchMode(m.id)}
+              aria-pressed={mode === m.id}
+              className="rounded-xl py-2.5 text-sm font-semibold border transition-colors"
+              style={
+                mode === m.id
+                  ? { backgroundColor: "#1A1A2E", borderColor: "#1A1A2E", color: "white" }
+                  : { backgroundColor: "white", borderColor: "#E4E2DD", color: "#4A4A5A" }
+              }
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
 
-          <canvas
-            ref={canvasRef}
-            width={600}
-            height={600}
-            className="absolute inset-0 w-full h-full rounded-3xl touch-none"
-            onMouseDown={startDraw}
-            onMouseMove={draw}
-            onMouseUp={endDraw}
-            onMouseLeave={endDraw}
-            onTouchStart={startDraw}
-            onTouchMove={draw}
-            onTouchEnd={endDraw}
+        <div className="w-full max-w-xs mb-4">
+          <TraceCard
+            key={`${current.id}-${attempt}`}
+            character={current.character}
+            mode={mode}
+            accent={meta.color}
+            onMessage={setMessage}
+            onComplete={handleTraceComplete}
           />
         </div>
 
-        {/* Phase: trace */}
-        {phase === "trace" && (
+        {!shown && (
           <div className="w-full max-w-xs space-y-3">
-            <p className="text-center text-xs text-[#9B9BAD]">
-              Trace the character · guide is shown faintly
-            </p>
+            <p className="text-center text-sm text-[#6B6B80] min-h-[2.5em]">{message}</p>
             <div className="flex gap-3">
               <button
-                onClick={clearCanvas}
+                onClick={() => switchMode(mode)}
                 className="flex-1 rounded-xl border border-[#E4E2DD] bg-white text-[#4A4A5A] font-semibold py-3 text-sm hover:bg-[#F7F5F0] transition-colors"
               >
-                Clear
+                Restart
               </button>
-              <button
-                onClick={() => setPhase("evaluate")}
-                disabled={!hasDrawn}
-                className="flex-1 rounded-xl bg-[#6C63FF] text-white font-semibold py-3 text-sm hover:bg-[#5A52E0] transition-colors disabled:opacity-40"
-              >
-                Done →
-              </button>
+              {mode !== "blind" && (
+                <button
+                  onClick={() => switchMode(mode === "watch" ? "trace" : "blind")}
+                  className="flex-1 rounded-xl text-white font-semibold py-3 text-sm transition-colors"
+                  style={{ backgroundColor: meta.color }}
+                >
+                  {mode === "watch" ? "Trace it →" : "Skip to blind →"}
+                </button>
+              )}
             </div>
           </div>
         )}
 
-        {/* Phase: evaluate */}
-        {phase === "evaluate" && (
+        {shown && (
           <div className="w-full max-w-xs space-y-3">
-            <p className="text-center text-xs text-[#9B9BAD]">
-              Compare your tracing to the guide
+            <p className="text-center">
+              <span className="text-3xl text-[#1A1A2E]" style={{ fontFamily: "var(--font-dm-serif)" }}>{shown.score}%</span>{" "}
+              <span className="text-sm text-[#6B6B80]">
+                {shown.score === 100 ? "Clean." : passed ? "Pass." : "Not yet."}
+                {shown.mode === "trace" ? " Now write it from memory." : ""}
+              </span>
             </p>
-            <div className="flex gap-3">
+            {shown.mode === "trace" ? (
+              <div className="flex gap-3">
+                <button
+                  onClick={() => switchMode("trace")}
+                  className="flex-1 rounded-xl border border-[#E4E2DD] bg-white text-[#4A4A5A] font-semibold py-3 text-sm hover:bg-[#F7F5F0] transition-colors"
+                >
+                  Trace again
+                </button>
+                <button
+                  onClick={() => switchMode("blind")}
+                  className="flex-1 rounded-xl text-white font-semibold py-3 text-sm"
+                  style={{ backgroundColor: meta.color }}
+                >
+                  Write blind →
+                </button>
+              </div>
+            ) : (
               <button
-                onClick={() => handleGrade(0)}
-                className="flex-1 rounded-2xl border-2 border-[#FFE8CC] bg-[#FFE8CC] text-[#FF9340] font-semibold py-4 text-sm hover:bg-[#FFD5A8] transition-colors"
+                onClick={() => handleGrade(passed ? 4 : 0)}
+                className="w-full rounded-2xl font-semibold py-4 text-sm transition-colors"
+                style={passed ? { backgroundColor: "#E8F7EE", color: "#30C06E" } : { backgroundColor: "#FFE8CC", color: "#FF9340" }}
               >
-                <span className="block">Again</span>
-                <span className="text-xs font-normal opacity-70">&lt; 1 day</span>
-              </button>
-              <button
-                onClick={() => handleGrade(4)}
-                className="flex-1 rounded-2xl border-2 border-[#E8F7EE] bg-[#E8F7EE] text-[#30C06E] font-semibold py-4 text-sm hover:bg-[#D0F0E0] transition-colors"
-              >
-                <span className="block">Nailed it ✓</span>
+                <span className="block">{passed ? "Nailed it ✓ Continue" : "Review again soon"}</span>
                 <span className="text-xs font-normal opacity-70">
-                  {current.srs.repetitions === 0 ? "1 day" : current.srs.repetitions === 1 ? "6 days" : `~${Math.round(current.srs.interval * current.srs.easeFactor)}d`}
+                  {passed
+                    ? current.srs.repetitions === 0 ? "next review in 1 day" : current.srs.repetitions === 1 ? "next review in 6 days" : `next review in ~${Math.round(current.srs.interval * current.srs.easeFactor)}d`
+                    : "comes back in this session"}
                 </span>
               </button>
-            </div>
+            )}
           </div>
         )}
       </div>
