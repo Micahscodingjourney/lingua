@@ -12,3 +12,12 @@
 body {
   font-family: var(--font-dm-sans), sans-serif;
 }
+
+/* Trace card: shake on a wrong stroke */
+@keyframes lingua-shake {
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; }
+}
