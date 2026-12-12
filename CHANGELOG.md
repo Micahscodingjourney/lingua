@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Per-learner sign item levels (focus, context, find it) derived from answer history; the feed and answer check use them.
 - Real-world media in the sign feed: photo kinds (menu, packaging, notice, board), Shops and Notices categories, word outlines and per-character boxes, and source titles for credits.
 - Sign in with Google (Supabase OAuth) replaces email and password sign-in.
 - Combo kana (きゃ, ファ) and multi-character sign words are traced one square at a time and scored as one.
