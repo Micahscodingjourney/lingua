@@ -33,6 +33,14 @@ jobs:
       - name: Build
         run: npm run build
 
+  db:
+    name: Database (migrations, seed, RLS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # ubuntu-latest ships Postgres binaries; test-local.sh starts a throwaway cluster
+      - run: scripts/db/test-local.sh
+
   e2e:
     name: Playwright (mobile + desktop)
     runs-on: ubuntu-latest
