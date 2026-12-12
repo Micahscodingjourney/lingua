@@ -1,3 +1,5 @@
+// Pins the v1 SM-2 scheduler. Delete this file together with lib/sm2.ts once
+// every page schedules through ts-fsrs (lib/server/srs.ts).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultSRS, isDue, sm2, type CardSRSData } from "@/lib/sm2";
 
