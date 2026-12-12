@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "eval:strokes": "node evals/strokes/run.mts",
-    "eval:signs": "node evals/signs/run.mts"
+    "eval:signs": "node evals/signs/run.mts",
+    "signs:import-commons": "node scripts/signs/import-commons.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
