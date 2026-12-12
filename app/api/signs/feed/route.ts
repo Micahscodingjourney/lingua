@@ -1,12 +1,16 @@
 /**
  * GET /api/signs/feed?category=trains&limit=20
  * "Japan in the Wild": sign items whose highlighted word uses only learned
- * characters. The filter runs in the get_sign_feed RPC; answers are stripped.
+ * characters. The filter runs in the get_sign_feed RPC (as the caller).
+ * Photos are in a private bucket, so each item gets a 1-hour signed URL.
+ * Readings, meanings and answers are not sent until the learner answers.
  */
 import { NextResponse } from "next/server";
 import { errorResponse, getLearnedSet, getModules, getProfile, HttpError, requireUser } from "@/lib/server/db";
 import { computeProgress } from "@/lib/server/progress";
-import type { SignItem } from "@/lib/server/signs";
+import { toFeedItem, type SignFeedRow } from "@/lib/server/signs";
+
+const SIGNED_URL_TTL_S = 3600;
 
 export async function GET(req: Request) {
   try {
@@ -21,11 +25,19 @@ export async function GET(req: Request) {
       p_category: params.get("category"),
     });
     if (error) throw error;
-    const items = ((data ?? []) as SignItem[]).map(({ answer: _a, ...item }) => ({
-      ...item,
-      // Find-it and write questions need the box; meaning and reading only need the highlight.
-      word: { text: item.word.text, character_ids: item.word.character_ids },
-    }));
+    const rows = (data ?? []) as SignFeedRow[];
+
+    const paths = [...new Set(rows.filter((r) => !r.image_url).map((r) => r.storage_path))];
+    const signed = new Map<string, string>();
+    if (paths.length) {
+      const { data: urls, error: urlErr } = await supabase.storage.from("signs").createSignedUrls(paths, SIGNED_URL_TTL_S);
+      if (urlErr) throw urlErr;
+      for (const u of urls ?? []) if (u.path && u.signedUrl) signed.set(u.path, u.signedUrl);
+    }
+    const items = rows
+      .map((r) => ({ r, url: r.image_url ?? signed.get(r.storage_path) }))
+      .filter((x): x is { r: SignFeedRow; url: string } => !!x.url)
+      .map(({ r, url }) => toFeedItem(r, url));
     return NextResponse.json({ items });
   } catch (e) {
     return errorResponse(e, "/api/signs/feed");

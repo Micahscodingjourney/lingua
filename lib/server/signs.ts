@@ -8,25 +8,97 @@
 
 export type SignQuestionType = "meaning" | "reading" | "find" | "write";
 
-export interface SignItem {
-  id: number;
-  sign_id: number;
-  word_id: number;
-  question_type: SignQuestionType;
-  bbox: { x: number; y: number; w: number; h: number };
-  prompt: string | null;
-  choices: string[] | null;
-  answer: string | null;
-  word: { text: string; reading: string; meaning: string; character_ids: number[] };
-  sign: { image_url: string; category: string; width: number; height: number; license: string; author: string; license_url: string | null };
+export interface BBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
-export function isReadyFor(characterIds: number[], learned: Set<number>): boolean {
+/** One row of get_sign_feed() (supabase/migrations/..._signs.sql). */
+export interface SignFeedRow {
+  item_id: string;
+  sign_id: string;
+  storage_path: string;
+  image_url: string | null;
+  width: number;
+  height: number;
+  category: string;
+  location: string | null;
+  license: string;
+  license_url: string | null;
+  author: string;
+  source_url: string | null;
+  word_id: number;
+  word_text: string;
+  word_reading: string;
+  word_meaning: string;
+  bbox_x: number;
+  bbox_y: number;
+  bbox_w: number;
+  bbox_h: number;
+  question_type: SignQuestionType;
+  prompt: string | null;
+  choices: string[];
+  answer: string;
+}
+
+/** What the client gets for one quiz card. Reading, meaning and answer stay server-side until answered. */
+export interface SignFeedItem {
+  id: string;
+  questionType: SignQuestionType;
+  prompt: string | null;
+  choices: string[];
+  word: { text: string };
+  bbox: BBox;
+  sign: {
+    id: string;
+    imageUrl: string;
+    width: number;
+    height: number;
+    category: string;
+    location: string | null;
+    credit: { author: string; license: string; licenseUrl: string | null; sourceUrl: string | null };
+  };
+}
+
+export function toFeedItem(r: SignFeedRow, imageUrl: string): SignFeedItem {
+  return {
+    id: r.item_id,
+    questionType: r.question_type,
+    prompt: r.prompt,
+    // Shuffle so the answer's position doesn't leak; empty for reading/find.
+    choices: shuffle(r.choices ?? []),
+    word: { text: r.word_text },
+    bbox: { x: r.bbox_x, y: r.bbox_y, w: r.bbox_w, h: r.bbox_h },
+    sign: {
+      id: r.sign_id,
+      imageUrl,
+      width: r.width,
+      height: r.height,
+      category: r.category,
+      location: r.location,
+      credit: { author: r.author, license: r.license, licenseUrl: r.license_url, sourceUrl: r.source_url },
+    },
+  };
+}
+
+function shuffle<T>(xs: T[]): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export function isReadyFor(characterIds: string[], learned: Set<string>): boolean {
   return characterIds.length > 0 && characterIds.every((id) => learned.has(id));
 }
 
-export function filterFeed<T extends { word: { character_ids: number[] } }>(items: T[], learned: Set<number>): T[] {
-  return items.filter((i) => isReadyFor(i.word.character_ids, learned));
+/** Mirrors get_sign_feed's filter, for tests and local fallbacks. */
+export function filterFeed<T extends { character_ids: string[] }>(items: T[], learned: Set<string>): T[] {
+  return items.filter((i) => isReadyFor(i.character_ids, learned));
 }
 
 const KATA_TO_HIRA_OFFSET = 0x60;
@@ -46,12 +118,18 @@ export interface SignAnswer {
   tap?: { x: number; y: number };
 }
 
-export function checkSignAnswer(item: Pick<SignItem, "question_type" | "bbox" | "answer" | "word">, a: SignAnswer): boolean {
+export interface CheckableItem {
+  question_type: SignQuestionType;
+  bbox: BBox;
+  answer: string;
+}
+
+export function checkSignAnswer(item: CheckableItem, a: SignAnswer): boolean {
   switch (item.question_type) {
     case "meaning":
-      return !!a.value && a.value.trim().toLowerCase() === (item.answer ?? item.word.meaning).trim().toLowerCase();
+      return !!a.value && a.value.trim().toLowerCase() === item.answer.trim().toLowerCase();
     case "reading":
-      return !!a.value && normalizeReading(a.value) === normalizeReading(item.answer ?? item.word.reading);
+      return !!a.value && normalizeReading(a.value) === normalizeReading(item.answer);
     case "find": {
       if (!a.tap) return false;
       // Allow a 10% margin around the box so near-misses on small words count.
