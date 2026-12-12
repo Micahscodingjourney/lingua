@@ -7,6 +7,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ### Added
 - Combo kana (きゃ, ファ) and multi-character sign words are traced one square at a time and scored as one.
 - Stroke data for dakuten and handakuten kana, っ, ッ, ー and ヴ.
+- Signed-in e2e via a stub Supabase API, and a touch tracing spec for あ (#33).
 - Sign-tagging eval: text, box, reading and category scores for the vision pipeline (#32).
 - Stroke scorer eval: seeded good and bad traces graded by Hanzi Writer and the server scorer (#31).
 - Unit checks that stroke data matches the seed's stroke counts (#30).
