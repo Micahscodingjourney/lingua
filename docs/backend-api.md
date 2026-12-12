@@ -11,6 +11,7 @@ Errors are `{ "error": "<code>" }` with a matching HTTP status; invalid bodies r
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | all routes (user client, RLS applies) |
 | `SUPABASE_SERVICE_ROLE_KEY` | XP, streak and attempt writes; admin tagging. Server only. |
 | `ANTHROPIC_API_KEY` | `POST /api/admin/signs/:id/suggest` |
+| `GOOGLE_VISION_API_KEY` | Optional. `POST /api/admin/signs/:id/suggest` runs Vision OCR first for tight per-character outlines (Cloud Vision API enabled, key restricted to it). Without it, Claude's boxes are used. Server only. |
 | `LOG_LEVEL` | `debug`, `info` (default), `warn`, `error` |
 
 ## Learning
@@ -35,7 +36,7 @@ The server always computes scores and FSRS ratings; clients send only raw result
 
 | Route | Body | Returns |
 |---|---|---|
-| `POST /api/admin/signs/:id/suggest` | | Claude's suggestion (text, category, face/plate flag, words with reading, meaning, bbox, distractors, `character_ids`, `missing`) |
+| `POST /api/admin/signs/:id/suggest` | | Claude's suggestion (text, category, face/plate flag, words with reading, meaning, bbox, distractors, `character_ids`, `missing`, `box_source`, and from OCR `quad` + `char_boxes`) |
 | `POST /api/admin/signs/:id/approve` | category, license, author, `contains_faces_or_plates`, `items[]`, `force?` | `{ ok, items }`, 409 for faces/plates or unknown glyphs |
 
 ## Rules (in `lib/server/`)
@@ -52,4 +53,4 @@ The server always computes scores and FSRS ratings; clients send only raw result
 
 ## Logs
 
-One JSON line per event: `lesson_complete`, `review_graded`, `sign_answered`, `streak_day`, `tagging_suggested`, `tagging_failed`, `sign_approved`, `http_rejected`, `invalid_body`, `unhandled_error`.
+One JSON line per event: `lesson_complete`, `review_graded`, `sign_answered`, `streak_day`, `tagging_suggested`, `tagging_failed`, `ocr_failed`, `sign_approved`, `http_rejected`, `invalid_body`, `unhandled_error`.
