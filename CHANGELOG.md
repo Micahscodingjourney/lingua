@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Combo kana (きゃ, ファ) and multi-character sign words are traced one square at a time and scored as one.
 - Stroke data for dakuten and handakuten kana, っ, ッ, ー and ヴ.
 - Japan in the Wild sign quiz with meaning, reading and find-it questions.
 - Review session alternating blind writing and reading, with suggested FSRS ratings.
