@@ -16,6 +16,9 @@ import { log } from "@/lib/server/log";
 import { computeProgress, XP } from "@/lib/server/progress";
 import { checkSignAnswer, isReadyFor, type SignQuestionType } from "@/lib/server/signs";
 
+/** A correct answer earns XP once per item per rolling day. */
+const XP_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
 const Body = z.object({
   signItemId: z.string().uuid(),
   value: z.string().max(200).optional(),
@@ -61,8 +64,23 @@ export async function POST(req: Request) {
     const bbox = { x: item.bbox_x, y: item.bbox_y, w: item.bbox_w, h: item.bbox_h };
     const correct = checkSignAnswer({ question_type: item.question_type, bbox, answer: item.answer, image: item.sign }, body);
     // Write items are a practice trace after answering: no XP here and no SRS review.
-    const earns = correct && item.question_type !== "write";
+    let earns = correct && item.question_type !== "write";
+    const admin = createAdminClient();
+    if (earns) {
+      const { count, error: cErr } = await admin
+        .from("sign_answers")
+        .select("sign_item_id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .eq("sign_item_id", item.id)
+        .eq("correct", true)
+        .gt("xp_awarded", 0)
+        .gte("created_at", new Date(Date.now() - XP_COOLDOWN_MS).toISOString());
+      if (cErr) throw cErr;
+      earns = (count ?? 0) === 0;
+    }
     const xp = earns ? await awardXp(user.id, XP.signCorrect) : null;
+    const { error: logErr } = await admin.from("sign_answers").insert({ user_id: user.id, sign_item_id: item.id, correct, xp_awarded: xp?.granted ?? 0 });
+    if (logErr) throw logErr;
     log.info("sign_answered", { user: user.id, item: body.signItemId, type: item.question_type, correct, xp: xp?.granted ?? 0 });
     const { text, reading, meaning } = item.word;
     return NextResponse.json({ correct, word: { text, reading, meaning }, bbox, xp });
