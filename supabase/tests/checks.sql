@@ -180,6 +180,106 @@ begin
 end $$;
 reset role;
 
+-- 4. Server RPCs (service role only) ---------------------------------------
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+do $$
+declare ok boolean;
+begin
+  begin
+    perform award_xp(auth.uid(), 1000, current_date);
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner called award_xp';
+  begin
+    perform approve_sign('22222222-2222-2222-2222-222222222222', '{}'::jsonb);
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner called approve_sign';
+  begin
+    insert into sign_answers (user_id, sign_item_id, correct)
+      select auth.uid(), id, true from sign_items limit 1;
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner wrote sign_answers';
+end $$;
+reset role;
+
+set role service_role;
+do $$
+declare r record; xp0 int; ok boolean; n int; m text;
+  u uuid := '00000000-0000-0000-0000-00000000000b';
+begin
+  select xp into xp0 from profiles where user_id = u;
+  -- day 1: first activity, streak 1, bonus 2
+  select * into r from award_xp(u, 10, date '2026-12-10');
+  assert r.new_day and r.streak = 1 and r.bonus = 2 and r.xp = xp0 + 12, 'day1 ' || row_to_json(r)::text;
+  -- same day: no bonus
+  select * into r from award_xp(u, 5, date '2026-12-10');
+  assert not r.new_day and r.streak = 1 and r.bonus = 0 and r.xp = xp0 + 17, 'same day ' || row_to_json(r)::text;
+  -- next day: streak 2, bonus 4
+  select * into r from award_xp(u, 0, date '2026-12-11');
+  assert r.new_day and r.streak = 2 and r.bonus = 4 and r.longest_streak = 2, 'day2 ' || row_to_json(r)::text;
+  -- gap: back to 1, longest stays 2
+  select * into r from award_xp(u, 0, date '2026-12-14');
+  assert r.streak = 1 and r.longest_streak = 2 and r.bonus = 2, 'gap ' || row_to_json(r)::text;
+  -- earlier date (timezone moved back) counts as same day
+  select * into r from award_xp(u, 0, date '2026-12-13');
+  assert not r.new_day and r.streak = 1, 'earlier ' || row_to_json(r)::text;
+  select last_active_date::text into m from profiles where user_id = u;
+  assert m = '2026-12-14', 'last_active_date ' || m;
+
+  -- approve_sign: unknown glyph rolls everything back
+  begin
+    perform approve_sign('22222222-2222-2222-2222-222222222222', jsonb_build_object(
+      'author', 'NI', 'license', 'own',
+      'items', jsonb_build_array(jsonb_build_object('text', '鬱金', 'reading', 'うこん', 'meaning', 'turmeric',
+        'bbox_x', 0, 'bbox_y', 0, 'bbox_w', 10, 'bbox_h', 10, 'question_type', 'meaning', 'answer', 'turmeric'))));
+    ok := false;
+  exception when raise_exception then
+    get stacked diagnostics m = pg_exception_detail;
+    ok := m = '["鬱金"]';
+  end;
+  assert ok, 'unknown_characters not raised, detail ' || coalesce(m, '');
+  select count(*) into n from words where text = '鬱金'; assert n = 0, 'rollback left word';
+  select count(*) into n from sign_items where sign_id = '22222222-2222-2222-2222-222222222222';
+  assert n = 1, 'rollback lost old items ' || n;
+
+  -- out of bounds bbox
+  begin
+    perform approve_sign('22222222-2222-2222-2222-222222222222', jsonb_build_object('items', jsonb_build_array(
+      jsonb_build_object('text', '出口', 'reading', 'でぐち', 'meaning', 'x',
+        'bbox_x', 1100, 'bbox_y', 0, 'bbox_w', 200, 'bbox_h', 10, 'question_type', 'find', 'answer', '出口'))));
+    ok := false;
+  exception when invalid_parameter_value then ok := true; end;
+  assert ok, 'bbox out of bounds accepted';
+
+  -- happy path: existing word keeps its meaning/source, new word is added
+  select count(*) into n from approve_sign('22222222-2222-2222-2222-222222222222', jsonb_build_object(
+    'category', 'trains', 'author', 'NI', 'license', 'own',
+    'reviewed_by', '00000000-0000-0000-0000-0000000000ad',
+    'items', jsonb_build_array(
+      jsonb_build_object('text', '出口', 'reading', 'でぐち', 'meaning', 'way out (overwrite attempt)',
+        'bbox_x', 1, 'bbox_y', 2, 'bbox_w', 3, 'bbox_h', 4, 'question_type', 'meaning',
+        'choices', jsonb_build_array('exit', 'entrance'), 'answer', 'exit'),
+      jsonb_build_object('text', '北口', 'reading', 'きたぐち', 'meaning', 'north exit',
+        'bbox_x', 5, 'bbox_y', 6, 'bbox_w', 7, 'bbox_h', 8, 'question_type', 'reading', 'answer', 'きたぐち'))))
+  where not has_unknown_glyphs;
+  assert n = 2, 'approve_sign rows ' || n;
+  select meaning into m from words where text = '出口' and reading = 'でぐち';
+  assert m not like '%overwrite attempt%', 'existing meaning overwritten: ' || m;
+  select status into m from signs where id = '22222222-2222-2222-2222-222222222222';
+  assert m = 'approved', 'status ' || m;
+  select count(*) into n from sign_items where sign_id = '22222222-2222-2222-2222-222222222222';
+  assert n = 2, 'items replaced ' || n;
+  select count(*) into n from word_characters wc join words w on w.id = wc.word_id where w.text = '北口';
+  assert n = 2, '北口 linked ' || n;
+
+  insert into sign_answers (user_id, sign_item_id, correct, xp_awarded)
+    select u, id, true, 5 from sign_items limit 1;
+end $$;
+reset role;
+
 select tier, count(*) as modules, sum(n) as characters
 from (select m.tier, m.sort_order, count(c.id) n from modules m join characters c on c.module_id = m.id group by m.id) t
 group by tier order by min(sort_order);
