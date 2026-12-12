@@ -33,12 +33,16 @@ export const TagSuggestion = z.object({
       bbox: BBox.describe("Tight box around the word, in absolute pixels of the image as you see it."),
       suggested_question: z.enum(["meaning", "reading", "find"]),
       distractors: z.array(z.string()).describe("Three plausible but wrong English meanings for a multiple-choice quiz."),
+      reading_distractors: z
+        .array(z.string())
+        .describe("Three plausible but wrong readings in hiragana, close to the real one (e.g. でくち, いりぐち for でぐち)."),
     }),
   ),
 });
 export type TagSuggestion = z.infer<typeof TagSuggestion>;
 
-const SYSTEM = `You tag photos of real Japanese signs, labels and menus for a reading app.
+/** Exported so the tagging eval can record which prompt produced each score. */
+export const TAGGING_SYSTEM_PROMPT = `You tag photos of real Japanese signs, labels and menus for a reading app.
 List every learner-useful word on the sign (skip prices, phone numbers and decorative Latin text).
 Use the word as written, its standard reading in hiragana, and a short English meaning.
 Give bounding boxes in absolute pixel coordinates of the image you see, origin at top left.
@@ -90,10 +94,17 @@ export function scaleBBox(b: { x: number; y: number; w: number; h: number }, ori
 
 export class TaggingRefusedError extends Error {}
 
+export function taggingUserPrompt(seen: [number, number]): string {
+  return `The image you see is ${seen[0]}x${seen[1]} pixels. Tag this sign.`;
+}
+
+/** The suggestion plus the model that actually answered (a server-side fallback may serve another one). */
+export type TagResult = TagSuggestion & { model: string };
+
 export async function suggestTags(
   image: { base64: string; mediaType: "image/jpeg" | "image/png" | "image/webp"; width: number; height: number },
   client = new Anthropic(),
-): Promise<TagSuggestion> {
+): Promise<TagResult> {
   const seen = resizedSize(image.width, image.height);
   const message = await client.beta.messages.parse({
     model: TAGGING_MODEL,
@@ -101,13 +112,13 @@ export async function suggestTags(
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "medium", format: betaZodOutputFormat(TagSuggestion) },
-    system: SYSTEM,
+    system: TAGGING_SYSTEM_PROMPT,
     messages: [
       {
         role: "user",
         content: [
           { type: "image", source: { type: "base64", media_type: image.mediaType, data: image.base64 } },
-          { type: "text", text: `The image you see is ${seen[0]}x${seen[1]} pixels. Tag this sign.` },
+          { type: "text", text: taggingUserPrompt(seen) },
         ],
       },
     ],
@@ -117,6 +128,7 @@ export async function suggestTags(
   const out = message.parsed_output;
   return {
     ...out,
+    model: message.model,
     words: out.words.map((w) => ({ ...w, bbox: scaleBBox(w.bbox, [image.width, image.height], seen) })),
   };
 }
@@ -124,7 +136,9 @@ export async function suggestTags(
 // ---- Linking words to characters ----
 
 /** Characters that never block a word: small tsu, iteration marks, punctuation. ー is a real katakana lesson, so it is not here. */
-const IGNORABLE = new Set(["っ", "ッ", "々", "・", "〜", "～", "、", "。", "「", "」", " ", "　"]);
+const IGNORABLE = new Set(["っ", "ッ", "々", "・", "〜", "～", "、", "。", "「", "」", " ", "　"].map((c) => c.normalize("NFKC")));
+/** After NFKC, fullwidth and enclosed forms (～, ㈱, ①) become ASCII; ASCII punctuation and digits never block a word. */
+const ASCII_IGNORABLE = /^[\x20-\x2f\x30-\x39\x3a-\x40\x5b-\x60\x7b-\x7e]$/;
 
 /**
  * Split a word into character ids by greedy longest match on glyphs, so the
@@ -149,7 +163,7 @@ export function linkCharacters(text: string, glyphToId: Map<string, string>): { 
       }
     }
     if (!matched) {
-      if (!IGNORABLE.has(chars[i])) missing.push(chars[i]);
+      if (!IGNORABLE.has(chars[i]) && !ASCII_IGNORABLE.test(chars[i])) missing.push(chars[i]);
       i++;
     }
   }

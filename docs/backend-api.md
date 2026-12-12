@@ -41,10 +41,13 @@ The server always computes scores and FSRS ratings; clients send only raw result
 ## Rules (in `lib/server/`)
 
 - Score = strokes right first try / total. 100 clean, 70+ pass, else repeat (`scoring.ts`).
-- FSRS ratings: write clean = Good, pass or hinted = Hard, repeat = Again; read wrong = Again, right in under 3 s = Easy, else Good (`srs.ts`).
+- FSRS ratings: write clean = Good, pass or hinted = Hard, repeat = Again; read wrong = Again, typed right in under 3 s = Easy, else Good. Pick-one answers cap at Good (`srs.ts`).
 - Learned = write and read cards both in Review with `scheduled_days >= 7`; same rule as the `learned_characters` view.
 - Unlocks: next module at 80% of the previous; first module of a stage also needs 80% of the previous stage; sign quiz at 80% of katakana; placement tier opens earlier stages (`progress.ts`).
-- Streaks count days in `profiles.timezone`; daily bonus is `min(streak, 10) * 2` XP.
+- Streaks count days in `profiles.timezone`; daily bonus is `min(streak, 10) * 2` XP. A time zone moving back a day counts as the same day. Empty modules never block the next one.
+- Anti-farming: lesson step XP only the first time; review XP only for due cards; sign write items earn none.
+- Traces must report one non-negative integer per stroke in `characters.stroke_count` (400 `stroke_count_mismatch`). Counts are schoolbook (KanjiVG). Combos such as きゃ count both glyphs (4 + 3 = 7), so send the mistakes for each glyph concatenated in writing order.
+- Sign boxes and find-it taps are in source-image pixels. Find-it pads by the larger of 10% of the box or 4% of the photo's short side. Reading items carry 4 kana choices.
 
 ## Logs
 

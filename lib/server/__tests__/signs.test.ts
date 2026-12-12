@@ -38,3 +38,13 @@ describe("toFeedItem", () => {
     expect(item.bbox).toEqual({ x: 1, y: 2, w: 3, h: 4 });
   });
 });
+
+describe("find-it tap padding", () => {
+  it("pads small boxes by 4% of the photo's short side", () => {
+    const item = { question_type: "find" as const, bbox: { x: 1000, y: 1000, w: 60, h: 30 }, answer: "北口", image: { width: 4032, height: 3024 } };
+    // 100 px right of the box: outside a 10% box pad, inside 4% of 3024 (121 px).
+    expect(checkSignAnswer(item, { tap: { x: 1160, y: 1015 } })).toBe(true);
+    expect(checkSignAnswer({ ...item, image: undefined }, { tap: { x: 1160, y: 1015 } })).toBe(false);
+    expect(checkSignAnswer(item, { tap: { x: 1200, y: 1015 } })).toBe(false);
+  });
+});
