@@ -1,7 +1,8 @@
 /**
  * POST /api/admin/signs/:id/approve
- * Saves the admin-corrected tags: upserts each word (a DB trigger links it to
- * its characters and flags unknown glyphs), replaces the sign's items, stores
+ * Saves the admin-corrected tags: inserts each new word (a DB trigger links
+ * it to its characters and flags unknown glyphs; existing words are left
+ * untouched), replaces the sign's items, stores
  * license and author, and marks the sign approved. Refuses with 409 when a
  * face or plate is flagged or a word has glyphs Lingua doesn't teach, unless
  * `force` is set (forced words still never reach the feed).
@@ -51,14 +52,21 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const outOfBounds = body.items.filter((i) => i.bbox.x + i.bbox.w > sign.width || i.bbox.y + i.bbox.h > sign.height);
     if (outOfBounds.length) throw new HttpError(400, "bbox_out_of_bounds");
 
+    // Insert new words only; never overwrite a seeded JMdict word's meaning or source.
+    const { error: insErr } = await admin
+      .from("words")
+      .upsert(body.items.map((i) => ({ text: i.text, reading: i.reading, meaning: i.meaning, source: "sign" })), { onConflict: "text,reading", ignoreDuplicates: true });
+    if (insErr) throw insErr;
     const { data: words, error: wordsErr } = await admin
       .from("words")
-      .upsert(body.items.map((i) => ({ text: i.text, reading: i.reading, meaning: i.meaning, source: "sign" })), { onConflict: "text,reading" })
-      .select("id, text, reading, has_unknown_glyphs");
+      .select("id, text, reading, has_unknown_glyphs")
+      .in("text", [...new Set(body.items.map((i) => i.text))]);
     if (wordsErr) throw wordsErr;
     const byKey = new Map((words ?? []).map((w) => [`${w.text}|${w.reading}`, w]));
+    const notFound = body.items.filter((i) => !byKey.has(`${i.text}|${i.reading}`));
+    if (notFound.length) throw new HttpError(500, "word_insert_failed");
 
-    const unknown = (words ?? []).filter((w) => w.has_unknown_glyphs).map((w) => w.text);
+    const unknown = body.items.filter((i) => byKey.get(`${i.text}|${i.reading}`)!.has_unknown_glyphs).map((i) => i.text);
     if (unknown.length && !body.force) {
       return NextResponse.json({ error: "unknown_characters", words: unknown }, { status: 409 });
     }
@@ -76,6 +84,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       answer: it.question_type === "reading" ? it.reading : it.question_type === "meaning" ? it.meaning : it.text,
     }));
 
+    // TODO(signs): replace these three writes with the DB workstream's
+    // approve_sign() RPC so a failed insert can't leave a half-tagged sign.
     const { error: delErr } = await admin.from("sign_items").delete().eq("sign_id", signId);
     if (delErr) throw delErr;
     const { error: itemsErr } = await admin.from("sign_items").insert(itemRows);
