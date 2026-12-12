@@ -1,12 +1,16 @@
 /**
  * POST /api/admin/signs/:id/suggest
- * Sends the uploaded photo to Claude's vision API and stores the suggestion
- * on signs.ai_suggestion for the admin tagging page. Needs ANTHROPIC_API_KEY.
+ * Runs Google Vision OCR (when GOOGLE_VISION_API_KEY is set) for tight
+ * per-character outlines, then Claude's vision API to group them into words
+ * with readings and meanings. Stores the suggestion on signs.ai_suggestion
+ * for the admin tagging page. Needs ANTHROPIC_API_KEY. If OCR is not set up
+ * or fails, Claude's own boxes are used (box_source "claude").
  */
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { log } from "@/lib/server/log";
 import { errorResponse, HttpError, requireAdmin } from "@/lib/server/db";
+import { detectText, type OcrSymbol } from "@/lib/server/ocr";
 import { linkCharacters, suggestTags, TaggingRefusedError } from "@/lib/server/tagging";
 
 export const maxDuration = 120;
@@ -27,9 +31,17 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
     const base64 = Buffer.from(await file.arrayBuffer()).toString("base64");
 
     const started = Date.now();
+    let ocr: OcrSymbol[] | undefined;
+    if (process.env.GOOGLE_VISION_API_KEY) {
+      try {
+        ocr = await detectText(base64);
+      } catch (e) {
+        log.warn("ocr_failed", { sign: sign.id, error: e instanceof Error ? e.message : String(e) });
+      }
+    }
     let suggestion;
     try {
-      suggestion = await suggestTags({ base64, mediaType, width: sign.width, height: sign.height });
+      suggestion = await suggestTags({ base64, mediaType, width: sign.width, height: sign.height }, undefined, ocr);
     } catch (e) {
       log.warn("tagging_failed", { sign: sign.id, ms: Date.now() - started, refused: e instanceof TaggingRefusedError });
       if (e instanceof TaggingRefusedError) throw new HttpError(422, "tagging_refused");
@@ -40,7 +52,14 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
     const glyphToId = new Map((chars ?? []).map((c: { id: string; glyph: string }) => [c.glyph, c.id]));
     const words = suggestion.words.map((w) => ({ ...w, ...linkCharacters(w.text, glyphToId) }));
     const stored = { ...suggestion, words };
-    log.info("tagging_suggested", { sign: sign.id, ms: Date.now() - started, words: words.length, missingChars: words.reduce((n, w) => n + w.missing.length, 0) });
+    log.info("tagging_suggested", {
+      sign: sign.id,
+      ms: Date.now() - started,
+      words: words.length,
+      ocrSymbols: ocr?.length ?? 0,
+      ocrWords: words.filter((w) => w.box_source === "ocr").length,
+      missingChars: words.reduce((n, w) => n + w.missing.length, 0),
+    });
     await admin.from("signs").update({ ai_suggestion: stored }).eq("id", sign.id);
     return NextResponse.json(stored);
   } catch (e) {

@@ -6,7 +6,10 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 
 ### Added
 - `npm run signs:import-commons`: queues Wikimedia Commons photos (CC0, public domain, CC BY, CC BY-SA only) for tagging and review, with licence, author, title and source.
+- Photo tagging uses Google Vision OCR for tight per-character outlines when GOOGLE_VISION_API_KEY is set; Claude groups the characters into words and falls back to its own boxes.
+- Per-learner sign item levels (focus, context, find it) derived from answer history; the feed and answer check use them.
 - Real-world media in the sign feed: photo kinds (menu, packaging, notice, board), Shops and Notices categories, word outlines and per-character boxes, and source titles for credits.
+- Subtle background accent across the web app: washi paper grain, a faint green wash and an asanoha (hemp leaf) pattern.
 - Public privacy policy (/privacy) and support (/support) pages, needed for the App Store listing.
 - Account page with sign out and permanent account deletion (App Store guideline 5.1.1(v)).
 - `docs/ios.md`: step-by-step guide to deploy, build, TestFlight and submit the iOS app.
@@ -61,4 +64,5 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [0.1.0] - 2026-12-04
 
 ### Added
+- Subtle background accent across the web app: washi paper grain, a faint green wash and an asanoha (hemp leaf) pattern.
 - v1: reading, listening, speaking, vocab flashcards, kana and kanji tracing, kana assessment, Supabase auth, SM-2 scheduling.

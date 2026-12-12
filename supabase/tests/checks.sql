@@ -101,6 +101,7 @@ begin
   -- answers are not readable by learners; the rest of the item is
   select count(*) into n from sign_items_with_bbox; assert n = 1, 'A reads approved items via view';
   select count(*) into n from get_sign_feed(auth.uid()) where kind = 'sign' and quad is null; assert n = 1, 'feed has kind/quad';
+  select count(*) into n from get_sign_feed(auth.uid()) where level = 1; assert n = 1, 'feed has level';
   perform quad, char_boxes from sign_items limit 1; -- learners can read the new shape columns
   begin
     perform answer from sign_items limit 1;
@@ -325,6 +326,24 @@ begin
   assert ok, 'unknown kind accepted';
   assert public.is_char_boxes('[]'::jsonb), 'empty char_boxes valid';
   assert not public.is_quad('[[1,2],[3,4],[5,6],[-1,0]]'::jsonb), 'negative point valid';
+end $$;
+
+-- 7. Item levels from answer history ---------------------------------------
+do $$
+declare u uuid := '00000000-0000-0000-0000-00000000000a'; it uuid; n int;
+begin
+  select id into it from sign_items limit 1;
+  delete from sign_answers where user_id = u and sign_item_id = it;
+  assert sign_item_level(u, it) = 1, 'new item level 1';
+  insert into sign_answers (user_id, sign_item_id, correct, created_at) values
+    (u, it, true, now() - interval '6 min'), (u, it, true, now() - interval '5 min');
+  assert sign_item_level(u, it) = 2, 'two right -> 2';
+  insert into sign_answers (user_id, sign_item_id, correct, created_at) values
+    (u, it, true, now() - interval '4 min'), (u, it, true, now() - interval '3 min'), (u, it, true, now() - interval '2 min');
+  assert sign_item_level(u, it) = 3, 'capped at 3';
+  insert into sign_answers (user_id, sign_item_id, correct, created_at) values (u, it, false, now() - interval '1 min');
+  n := sign_item_level(u, it);
+  assert n = 2, 'wrong drops one level, got ' || n;
 end $$;
 
 select tier, count(*) as modules, sum(n) as characters

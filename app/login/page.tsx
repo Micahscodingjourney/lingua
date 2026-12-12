@@ -20,7 +20,7 @@ export default async function LoginPage({
   const inApp = isNativeUserAgent((await headers()).get("user-agent"));
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 bg-[#F7F5F0]">
+    <div className="min-h-screen flex flex-col items-center justify-center px-6">
       {/* Logo / wordmark */}
       <div className="mb-10 text-center">
         <h1
