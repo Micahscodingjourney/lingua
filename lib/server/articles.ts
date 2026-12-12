@@ -100,3 +100,40 @@ export function copiedShare(draft: string, sources: string[], min = 8): number {
 
 /** Drafts with more than this share of copied text are blocked from approval until rewritten. */
 export const MAX_COPIED_SHARE = 0.1;
+
+/** A token as the reader gets it: furigana only where the learner doesn't know a kanji yet. */
+export interface ReaderToken {
+  text: string;
+  /** Reading to show above the word (only when it has an unlearned kanji). */
+  furigana?: string;
+  /** Reading for the tap-to-gloss card. */
+  reading?: string;
+  meaning?: string;
+  /** Every character of the word is learned: highlight it as "you can read this". */
+  known: boolean;
+}
+
+const KANJI = /\p{Script=Han}/u;
+
+/**
+ * Mark which tokens the learner can read. `ids` splits a word into character
+ * ids (linkCharacters from tagging.ts); glyphs outside Lingua count as unknown.
+ */
+export function toReaderTokens(
+  tokens: ArticleToken[],
+  learned: Set<string>,
+  ids: (text: string) => { character_ids: string[]; missing: string[] },
+): ReaderToken[] {
+  return tokens.map((t) => {
+    const { character_ids, missing } = ids(t.text);
+    const known = missing.length === 0 && character_ids.length > 0 && character_ids.every((id) => learned.has(id));
+    const hasKanji = KANJI.test(t.text);
+    return {
+      text: t.text,
+      known,
+      ...(hasKanji && !known && t.reading ? { furigana: t.reading } : {}),
+      ...(t.reading ? { reading: t.reading } : {}),
+      ...(t.meaning ? { meaning: t.meaning } : {}),
+    };
+  });
+}

@@ -244,6 +244,12 @@ export default function ReadingPage() {
 
       {/* Passage */}
       <div className="flex-1 px-5 pb-32 overflow-y-auto">
+        <Link
+          href="/dashboard/reading/news"
+          className="mb-6 block rounded-2xl bg-[#E8F7EE] px-4 py-3 text-sm font-semibold text-[#1F7A47]"
+        >
+          Read today&apos;s news in easy Japanese →
+        </Link>
         <div className="mb-6">
           <h1
             className="text-3xl text-[#1A1A2E]"
