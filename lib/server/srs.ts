@@ -97,10 +97,14 @@ export function ratingForWrite(grade: TraceGrade, hintsShown = 0): Grade {
   return Rating.Good;
 }
 
-/** Reading quiz: wrong is Again; right and quick (< 3 s) is Easy; otherwise Good. */
-export function ratingForRead(correct: boolean, responseMs?: number): Grade {
+/**
+ * Reading quiz: wrong is Again. A typed answer that is right and quick
+ * (< 3 s) is Easy. Pick-one answers cap at Good, since a fast guess among
+ * four choices is right 25% of the time and Easy stretches intervals most.
+ */
+export function ratingForRead(correct: boolean, responseMs?: number, typed = false): Grade {
   if (!correct) return Rating.Again;
-  if (responseMs !== undefined && responseMs < 3000) return Rating.Easy;
+  if (typed && responseMs !== undefined && responseMs < 3000) return Rating.Easy;
   return Rating.Good;
 }
 
@@ -134,13 +138,15 @@ export function learnedSet(rows: Pick<ReviewRow, "character_id" | "skill" | "sta
  * card doesn't give away the answer to the write card just shown).
  */
 export function orderReviewQueue<T extends Pick<ReviewRow, "character_id" | "skill" | "due">>(due: T[], limit = 50): T[] {
-  const byDue = (a: T, b: T) => a.due.localeCompare(b.due);
+  // Compare as times: Postgres returns "+00:00" offsets, cardToRow returns "Z".
+  const byDue = (a: T, b: T) => Date.parse(a.due) - Date.parse(b.due);
   const pools: Record<Skill, T[]> = {
     write: due.filter((r) => r.skill === "write").sort(byDue),
     read: due.filter((r) => r.skill === "read").sort(byDue),
   };
   const out: T[] = [];
-  let next: Skill = (pools.write[0]?.due ?? "~") <= (pools.read[0]?.due ?? "~") ? "write" : "read";
+  const firstDue = (r?: T) => (r ? Date.parse(r.due) : Infinity);
+  let next: Skill = firstDue(pools.write[0]) <= firstDue(pools.read[0]) ? "write" : "read";
   while (out.length < limit && (pools.write.length || pools.read.length)) {
     const prev = out[out.length - 1]?.character_id;
     const order: Skill[] = [next, next === "write" ? "read" : "write"];

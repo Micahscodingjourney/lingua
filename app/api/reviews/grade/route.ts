@@ -6,15 +6,15 @@
  */
 import { NextResponse } from "next/server";
 import * as z from "zod/v4";
-import { awardXp, errorResponse, getReview, HttpError, insertAttempts, requireUser, upsertReviews } from "@/lib/server/db";
+import { assertStrokeCount, awardXp, errorResponse, getReview, getStrokeCount, HttpError, insertAttempts, requireUser, upsertReviews } from "@/lib/server/db";
 import { XP } from "@/lib/server/progress";
 import { scoreTrace } from "@/lib/server/scoring";
 import { log } from "@/lib/server/log";
 import { gradeReview, isSkillLearned, ratingForRead, ratingForWrite } from "@/lib/server/srs";
 
 const Body = z.discriminatedUnion("skill", [
-  z.object({ characterId: z.string().min(1).max(64), skill: z.literal("write"), mistakesPerStroke: z.array(z.number().int().min(0)).min(1) }),
-  z.object({ characterId: z.string().min(1).max(64), skill: z.literal("read"), correct: z.boolean(), responseMs: z.number().int().min(0).optional() }),
+  z.object({ characterId: z.string().min(1).max(64), skill: z.literal("write"), mistakesPerStroke: z.array(z.number().int().min(0)).min(1), durationMs: z.number().int().min(0).optional() }),
+  z.object({ characterId: z.string().min(1).max(64), skill: z.literal("read"), correct: z.boolean(), responseMs: z.number().int().min(0).optional(), typed: z.boolean().optional() }),
 ]);
 
 export async function POST(req: Request) {
@@ -27,13 +27,14 @@ export async function POST(req: Request) {
 
     let rating, score: number, xpAmount: number, mistakes: number[] = [];
     if (body.skill === "write") {
+      assertStrokeCount(body.mistakesPerStroke, await getStrokeCount(supabase, body.characterId));
       const t = scoreTrace(body.mistakesPerStroke);
       rating = ratingForWrite(t.grade, t.hintsShown);
       score = t.score;
       xpAmount = XP.reviewWrite[t.grade];
       mistakes = body.mistakesPerStroke;
     } else {
-      rating = ratingForRead(body.correct, body.responseMs);
+      rating = ratingForRead(body.correct, body.responseMs, body.typed);
       score = body.correct ? 100 : 0;
       xpAmount = body.correct ? XP.reviewRead : 0;
     }

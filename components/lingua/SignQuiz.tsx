@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import TraceCard from "./TraceCard";
+import GlyphSequence from "./GlyphSequence";
 import { Button, ChoiceGrid, TopBar } from "./ui";
 import type { SignPhoto, SignQuestion, WordBox } from "@/lib/lingua/types";
 
@@ -16,7 +16,6 @@ export default function SignQuiz({ questions, onAnswer }: { questions: SignQuest
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [phase, setPhase] = useState<"ask" | "write">("ask");
-  const [charIdx, setCharIdx] = useState(0);
   const [score, setScore] = useState(0);
   const q = questions[i];
 
@@ -38,7 +37,6 @@ export default function SignQuiz({ questions, onAnswer }: { questions: SignQuest
   const target = q.photo.words.find((w) => w.id === q.targetId)!;
   const answer = q.type === "meaning" ? target.meaning : q.type === "reading" ? target.reading : target.id;
   const answered = picked !== null;
-  const chars = Array.from(target.text);
 
   const pick = (value: string) => {
     if (answered) return;
@@ -52,7 +50,6 @@ export default function SignQuiz({ questions, onAnswer }: { questions: SignQuest
     setI((n) => n + 1);
     setPicked(null);
     setPhase("ask");
-    setCharIdx(0);
   };
 
   const heading =
@@ -111,19 +108,7 @@ export default function SignQuiz({ questions, onAnswer }: { questions: SignQuest
               <h2 className="font-display text-[1.65rem] leading-tight">
                 Trace <span className="font-jp">{target.text}</span>
               </h2>
-              <div className="flex justify-center gap-2" aria-hidden="true">
-                {chars.map((ch, k) => (
-                  <span key={k} className={`font-jp text-2xl ${k === charIdx ? "text-forest-700" : k < charIdx ? "text-forest-300" : "text-rule"}`}>
-                    {ch}
-                  </span>
-                ))}
-              </div>
-              <TraceCard
-                key={charIdx}
-                char={chars[charIdx]}
-                mode="trace"
-                onComplete={() => setTimeout(() => (charIdx + 1 < chars.length ? setCharIdx(charIdx + 1) : nextQuestion()), 700)}
-              />
+              <GlyphSequence text={target.text} mode="trace" onComplete={() => setTimeout(nextQuestion, 700)} />
               <Button variant="quiet" className="mt-auto" onClick={nextQuestion}>
                 Skip writing
               </Button>
