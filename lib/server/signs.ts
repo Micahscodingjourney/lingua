@@ -8,6 +8,7 @@
 
 export type SignQuestionType = "meaning" | "reading" | "find" | "write";
 
+/** A word's box in the ORIGINAL photo's pixels (signs.width x signs.height), origin top left. */
 export interface BBox {
   x: number;
   y: number;
@@ -49,6 +50,7 @@ export interface SignFeedItem {
   prompt: string | null;
   choices: string[];
   word: { text: string };
+  /** Source-image pixels. Divide by sign.width/height for 0..1 fractions; send taps back in the same pixel space. */
   bbox: BBox;
   sign: {
     id: string;
@@ -66,7 +68,7 @@ export function toFeedItem(r: SignFeedRow, imageUrl: string): SignFeedItem {
     id: r.item_id,
     questionType: r.question_type,
     prompt: r.prompt,
-    // Shuffle so the answer's position doesn't leak; empty for reading/find.
+    // Shuffle so the answer's position doesn't leak. Meaning and reading items carry 4 choices; find/write none.
     choices: shuffle(r.choices ?? []),
     word: { text: r.word_text },
     bbox: { x: r.bbox_x, y: r.bbox_y, w: r.bbox_w, h: r.bbox_h },
@@ -121,7 +123,13 @@ export interface CheckableItem {
   question_type: SignQuestionType;
   bbox: BBox;
   answer: string;
+  /** Photo size in pixels, used to pad find-it boxes for finger taps. */
+  image?: { width: number; height: number };
 }
+
+/** Find-it padding: the larger of 10% of the box or 4% of the photo's short side (a fingertip on a phone). */
+export const TAP_PAD_BOX = 0.1;
+export const TAP_PAD_IMAGE_SHORT_SIDE = 0.04;
 
 export function checkSignAnswer(item: CheckableItem, a: SignAnswer): boolean {
   switch (item.question_type) {
@@ -131,9 +139,9 @@ export function checkSignAnswer(item: CheckableItem, a: SignAnswer): boolean {
       return !!a.value && normalizeReading(a.value) === normalizeReading(item.answer);
     case "find": {
       if (!a.tap) return false;
-      // Allow a 10% margin around the box so near-misses on small words count.
-      const mx = item.bbox.w * 0.1;
-      const my = item.bbox.h * 0.1;
+      const imagePad = item.image ? Math.min(item.image.width, item.image.height) * TAP_PAD_IMAGE_SHORT_SIDE : 0;
+      const mx = Math.max(item.bbox.w * TAP_PAD_BOX, imagePad);
+      const my = Math.max(item.bbox.h * TAP_PAD_BOX, imagePad);
       return (
         a.tap.x >= item.bbox.x - mx && a.tap.x <= item.bbox.x + item.bbox.w + mx &&
         a.tap.y >= item.bbox.y - my && a.tap.y <= item.bbox.y + item.bbox.h + my

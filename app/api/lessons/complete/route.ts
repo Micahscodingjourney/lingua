@@ -8,7 +8,7 @@
  */
 import { NextResponse } from "next/server";
 import * as z from "zod/v4";
-import { assertCharacterUnlocked, awardXp, errorResponse, getReview, insertAttempts, requireUser, upsertReviews } from "@/lib/server/db";
+import { assertCharacterUnlocked, assertStrokeCount, awardXp, errorResponse, getReview, insertAttempts, requireUser, upsertReviews } from "@/lib/server/db";
 import { XP } from "@/lib/server/progress";
 import { scoreTrace } from "@/lib/server/scoring";
 import { log } from "@/lib/server/log";
@@ -18,7 +18,8 @@ const Body = z.object({
   characterId: z.string().min(1).max(64),
   trace: z.array(z.number().int().min(0)).min(1),
   blind: z.array(z.number().int().min(0)).min(1),
-  read: z.object({ correct: z.boolean(), responseMs: z.number().int().min(0).optional() }),
+  read: z.object({ correct: z.boolean(), responseMs: z.number().int().min(0).optional(), typed: z.boolean().optional() }),
+  durationMs: z.number().int().min(0).optional(),
 });
 
 export async function POST(req: Request) {
@@ -26,7 +27,9 @@ export async function POST(req: Request) {
     const { supabase, user } = await requireUser();
     const body = Body.parse(await req.json());
     const now = new Date();
-    await assertCharacterUnlocked(supabase, user.id, body.characterId);
+    const { strokeCount } = await assertCharacterUnlocked(supabase, user.id, body.characterId);
+    assertStrokeCount(body.trace, strokeCount);
+    assertStrokeCount(body.blind, strokeCount);
     const trace = scoreTrace(body.trace);
     const blind = scoreTrace(body.blind);
 
@@ -40,7 +43,7 @@ export async function POST(req: Request) {
     const xpBlind = firstTime ? XP.blindWrite[blind.grade] : 0;
     const xpRead = firstTime && body.read.correct ? XP.readCorrect : 0;
     const write = gradeReview(existingWrite ?? newReviewRow(user.id, body.characterId, "write", now), ratingForWrite(blind.grade, blind.hintsShown), now);
-    const read = gradeReview(existingRead ?? newReviewRow(user.id, body.characterId, "read", now), ratingForRead(body.read.correct, body.read.responseMs), now);
+    const read = gradeReview(existingRead ?? newReviewRow(user.id, body.characterId, "read", now), ratingForRead(body.read.correct, body.read.responseMs, body.read.typed), now);
     await upsertReviews(supabase, [write, read]);
 
     await insertAttempts([

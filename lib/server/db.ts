@@ -133,10 +133,28 @@ export async function insertAttempts(
  * unlocked yet (403), so a client can't learn ahead of the path.
  */
 export async function assertCharacterUnlocked(supabase: SupabaseClient, userId: string, characterId: string) {
-  const { data: ch, error } = await supabase.from("characters").select("id, module_id").eq("id", characterId).maybeSingle();
+  const { data: ch, error } = await supabase.from("characters").select("id, module_id, stroke_count").eq("id", characterId).maybeSingle();
   if (error) throw error;
   if (!ch) throw new HttpError(404, "character_not_found");
   const [profile, learned, modules] = await Promise.all([getProfile(supabase, userId), getLearnedSet(supabase, userId), getModules(supabase)]);
   const status = computeProgress(modules, learned, profile.current_tier).modules.find((m) => m.id === ch.module_id);
   if (!status?.unlocked) throw new HttpError(403, "module_locked");
+  return { strokeCount: ch.stroke_count as number };
+}
+
+/** Stroke count for a character, 404 if it doesn't exist. */
+export async function getStrokeCount(supabase: SupabaseClient, characterId: string): Promise<number> {
+  const { data, error } = await supabase.from("characters").select("stroke_count").eq("id", characterId).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new HttpError(404, "character_not_found");
+  return data.stroke_count as number;
+}
+
+/**
+ * The client must report one entry per stroke, or it could send [0] for any
+ * character and score "clean". characters.stroke_count must match the stroke
+ * files the client loads.
+ */
+export function assertStrokeCount(mistakesPerStroke: number[], strokeCount: number) {
+  if (mistakesPerStroke.length !== strokeCount) throw new HttpError(400, "stroke_count_mismatch");
 }
