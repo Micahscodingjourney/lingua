@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- iOS app: Taptic Engine haptics while tracing (tick, success, mistake) and an optional daily practice reminder.
 - iOS app sign-in: Sign in with Apple and Google in the system sign-in sheet (native plugin in `ios/App/App/LinguaAuthPlugin.swift`).
 - iOS app shell (Capacitor 9) that loads the live site, with an offline screen, app icon, splash and safe-area padding.
 - Sign in with Google (Supabase OAuth) replaces email and password sign-in.
