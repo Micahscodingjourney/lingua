@@ -86,6 +86,13 @@ create policy sign_items_read_approved on public.sign_items
 create policy sign_items_admin_all on public.sign_items
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
+-- Learners must not read answers through PostgREST: every column but answer.
+-- Admin tooling and answer checks read answer with the service role.
+revoke select on public.sign_items from anon, authenticated;
+grant select (id, sign_id, word_id, bbox_x, bbox_y, bbox_w, bbox_h,
+              question_type, prompt, choices, created_at)
+  on public.sign_items to authenticated;
+
 -- Functions ----------------------------------------------------------------
 revoke execute on function public.get_sign_feed(uuid, int, text) from public, anon;
 grant execute on function public.get_sign_feed(uuid, int, text) to authenticated;
