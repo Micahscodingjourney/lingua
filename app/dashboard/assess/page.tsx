@@ -315,7 +315,7 @@ export default function AssessPage() {
       <SectionToggle title="Combination Kana" rows={comboRows}   selected={selected} onToggleRow={toggleChars} onToggleAll={toggleChars} />
 
       {/* Start CTA */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md px-5 pb-8 pt-4 bg-gradient-to-t from-[#F7F5F0] to-transparent">
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md px-5 pb-safe-8 pt-4 bg-gradient-to-t from-[#F7F5F0] to-transparent">
         <button
           onClick={startQuiz}
           disabled={selected.size === 0}
