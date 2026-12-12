@@ -7,6 +7,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ### Added
 - Sign quiz levels on screen: Focus (zoomed in), In context (wider view) and Find it (whole photo, tap the word).
 - Sign quiz photos glide in to the highlighted word and dim the rest, with a Whole photo / Zoom in toggle; mock izakaya menu photo.
+- Public privacy policy (/privacy) and support (/support) pages, needed for the App Store listing.
 - Account page with sign out and permanent account deletion (App Store guideline 5.1.1(v)).
 - `docs/ios.md`: step-by-step guide to deploy, build, TestFlight and submit the iOS app.
 - iOS app: Taptic Engine haptics while tracing (tick, success, mistake) and an optional daily practice reminder.
