@@ -1,8 +1,45 @@
 @import "tailwindcss";
 
+/*
+ * Lingua v2 design tokens.
+ * Editorial look: DM Serif Display for headlines, DM Sans for UI,
+ * Noto Serif JP for the characters themselves, forest green as the brand,
+ * shu (vermilion, the colour of hanko seals and torii) for mistakes.
+ */
 @theme inline {
   --font-sans: var(--font-dm-sans);
   --font-serif: var(--font-dm-serif);
+  --font-display: var(--font-dm-serif);
+  --font-jp: var(--font-noto-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+
+@theme {
+  --color-paper: #f7f4ec;
+  --color-paper-2: #efeadc;
+  --color-ink: #1c2420;
+  --color-ink-soft: #55605a;
+  --color-rule: #d9d2c0;
+
+  --color-forest-50: #eef4f0;
+  --color-forest-100: #d5e6dc;
+  --color-forest-300: #8fb9a1;
+  --color-forest-500: #2f6b4f;
+  --color-forest-700: #1f4d3a;
+  --color-forest-900: #12301f;
+
+  --color-shu: #c8553d;
+  --color-shu-50: #fbeae5;
+  --color-kin: #b8913a;
+
+  --shadow-card: 0 1px 0 rgb(28 36 32 / 0.04), 0 8px 24px -12px rgb(28 36 32 / 0.18);
+
+  --animate-shake: shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  @keyframes shake {
+    10%, 90% { transform: translateX(-1px); }
+    20%, 80% { transform: translateX(3px); }
+    30%, 50%, 70% { transform: translateX(-6px); }
+    40%, 60% { transform: translateX(6px); }
+  }
 }
 
 * {
@@ -11,4 +48,22 @@
 
 body {
   font-family: var(--font-dm-sans), sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The writing surface must not scroll or select on touch. */
+.trace-surface,
+.trace-surface * {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
