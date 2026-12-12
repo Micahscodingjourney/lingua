@@ -8,7 +8,7 @@ export type Script = "hiragana" | "katakana" | "kanji";
 export type Tier = "N5" | "N4" | "N3" | "N2" | "N1";
 
 export interface CharacterItem {
-  id: string; // e.g. "hira-a", "kanji-出"
+  id: string; // seed format: "hira-3042", "hira-304d-3083" (きゃ), "kanji-51fa"; see ids.ts
   char: string; // the glyph, e.g. "あ"
   script: Script;
   /** Romaji for kana. */
