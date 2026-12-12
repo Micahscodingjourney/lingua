@@ -14,6 +14,10 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Contributing guide, PR template, CI workflow and this changelog (#3).
 - Vitest unit test harness, SM-2 tests, and a unit test step in CI (#4).
 - Playwright e2e on Pixel 7 and desktop, with auth-gate and phone layout specs (#9).
+- Supabase schema for modules, characters, words, profiles, FSRS review cards and attempts (#5).
+- Sign photo tables, the get_sign_feed RPC, row level security and a private signs Storage bucket (#6).
+- Seed for all kana (22 modules) and 2,211 N5-N1 kanji with KANJIDIC2 readings and JMdict example words (#7).
+- Database tests for RLS, the sign feed and seed shape, plus supabase/README.md (#8).
 - Server-side trace scoring with a geometric fallback scorer (#10).
 - Spaced repetition with separate write and read FSRS cards per character (#11).
 - Module and tier unlocks at 80% learned, XP table and time-zone-aware streaks (#12).
