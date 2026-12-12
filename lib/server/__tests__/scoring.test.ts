@@ -10,6 +10,16 @@ describe("scoreTrace", () => {
     expect(scoreTrace([1, 2, 0])).toMatchObject({ score: 33, grade: "repeat", hintsShown: 1 });
   });
   it("rejects empty input", () => expect(() => scoreTrace([])).toThrow());
+  it("rejects non-integer or negative entries", () => {
+    expect(() => scoreTrace([-1, 0])).toThrow();
+    expect(() => scoreTrace([0.5, 0])).toThrow();
+    expect(() => scoreTrace([NaN])).toThrow();
+  });
+  it("grades clean only when every stroke is clean", () => {
+    const many = Array(200).fill(0);
+    many[0] = 1;
+    expect(scoreTrace(many)).toMatchObject({ score: 100, grade: "pass" });
+  });
 });
 
 describe("geometric fallback", () => {
@@ -17,6 +27,15 @@ describe("geometric fallback", () => {
   it("resamples to n points", () => expect(resample(expected, 20)).toHaveLength(20));
   it("accepts a close stroke", () => expect(scoreStroke(line({ x: 120, y: 520 }, { x: 880, y: 490 }), expected).ok).toBe(true));
   it("rejects a reversed stroke as direction", () => expect(scoreStroke([...expected].reverse(), expected).reason).toBe("direction"));
+  it("rejects a reversed short stroke (dot)", () => {
+    const dot = [{ x: 500, y: 500 }, { x: 560, y: 420 }, { x: 580, y: 400 }];
+    expect(scoreStroke(resample(dot).reverse(), dot).ok).toBe(false);
+    expect(scoreStroke(resample(dot), dot).ok).toBe(true);
+    const offset = dot.map((p) => ({ x: p.x + 40, y: p.y + 30 }));
+    expect(scoreStroke(offset, dot).ok).toBe(true);
+    const short = line({ x: 400, y: 400 }, { x: 500, y: 400 });
+    expect(scoreStroke([...short].reverse(), short).reason).toBe("direction");
+  });
   it("rejects a bent stroke as shape", () => {
     const bent = [...line({ x: 100, y: 500 }, { x: 500, y: 850 }), ...line({ x: 500, y: 850 }, { x: 900, y: 500 })];
     expect(scoreStroke(bent, expected).reason).toBe("shape");
