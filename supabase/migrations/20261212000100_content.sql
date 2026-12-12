@@ -140,6 +140,28 @@ begin
 end;
 $$;
 
+-- BEFORE trigger: flag unknown glyphs on the row itself, so INSERT/UPSERT
+-- ... RETURNING has_unknown_glyphs sees the right value.
+create or replace function public.words_flag_unknown_glyphs()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  new.has_unknown_glyphs := exists (
+    select 1 from public.split_glyphs(new.text) s
+    where s.character_id is null
+      -- punctuation and spaces do not block a word
+      and s.glyph !~ '^[[:space:][:punct:]・。、「」（）！？〜～]$');
+  return new;
+end;
+$$;
+
+create trigger words_flag_unknown_glyphs
+before insert or update of text on public.words
+for each row execute function public.words_flag_unknown_glyphs();
+
+-- AFTER trigger: link the word to its characters.
 create or replace function public.words_link_characters()
 returns trigger
 language plpgsql
@@ -152,13 +174,6 @@ begin
   select new.id, s.pos, s.character_id
   from public.split_glyphs(new.text) s
   where s.character_id is not null;
-  update public.words
-     set has_unknown_glyphs = exists (
-           select 1 from public.split_glyphs(new.text) s
-           where s.character_id is null
-             -- punctuation and spaces do not block a word
-             and s.glyph !~ '^[[:space:][:punct:]・。、「」（）！？〜～]$')
-   where id = new.id;
   return null;
 end;
 $$;
