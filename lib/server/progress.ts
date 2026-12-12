@@ -97,3 +97,21 @@ export function computeProgress(modules: ModuleInfo[], learned: Set<number>, pla
     signQuizUnlocked: placementIdx >= STAGES.indexOf("kanji:N5") || stageRatio("katakana") >= UNLOCK_RATIO,
   };
 }
+
+// ---------- XP ----------
+
+export const XP = {
+  lessonComplete: 20,
+  traceStep: { clean: 5, pass: 3, repeat: 0 },
+  blindWrite: { clean: 15, pass: 10, repeat: 0 },
+  readCorrect: 5,
+  reviewWrite: { clean: 8, pass: 5, repeat: 1 },
+  reviewRead: 4,
+  signCorrect: 10,
+  signWriteBonus: 5,
+  checkpointPass: 50,
+  /** Daily bonus = min(streak, 10) * 2, once per day. */
+  streakBonusPerDay: 2,
+  streakBonusCap: 10,
+} as const;
+
