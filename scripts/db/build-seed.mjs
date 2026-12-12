@@ -85,6 +85,8 @@ emit("\n-- Sign quiz categories");
   ["restaurants", "Restaurants and menus", 3, "Katakana + N5"],
   ["streets", "Streets and buildings", 4, "N5 to N4"],
   ["health", "Health and services", 5, "N4 to N3"],
+  ["shops", "Shops and packaging", 6, "Katakana + N5"],
+  ["notices", "Notices and public info", 7, "N4 to N3"],
 ].forEach((c) =>
   emit(`insert into public.sign_categories (id,title,sort_order,unlock_hint) values (${c.map(q).join(",")})
 on conflict (id) do update set title=excluded.title, sort_order=excluded.sort_order, unlock_hint=excluded.unlock_hint;`)
