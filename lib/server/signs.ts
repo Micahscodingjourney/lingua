@@ -8,6 +8,39 @@
 
 export type SignQuestionType = "meaning" | "reading" | "find" | "write";
 
+/**
+ * Difficulty of a photo item for one learner: 1 focus (zoomed in, rest dimmed),
+ * 2 context (wider view), 3 find it (whole photo, tap the word).
+ */
+export type SignLevel = 1 | 2 | 3;
+
+/** Two right in a row move up a level; a wrong answer moves down one. Mirrors sign_item_level() in SQL. */
+export function levelFromHistory(correct: boolean[]): SignLevel {
+  let level = 1;
+  let streak = 0;
+  for (const ok of correct) {
+    if (ok) {
+      streak += 1;
+      if (streak >= 2 && level < 3) {
+        level += 1;
+        streak = 0;
+      }
+    } else {
+      level = Math.max(1, level - 1);
+      streak = 0;
+    }
+  }
+  return level as SignLevel;
+}
+
+/**
+ * The question actually asked. At level 3 every item becomes find-it, so a
+ * tap is checked against the box whatever the stored type. Write items stay.
+ */
+export function effectiveQuestionType(stored: SignQuestionType, level: SignLevel): SignQuestionType {
+  return level === 3 && stored !== "write" ? "find" : stored;
+}
+
 /** A word's box in the ORIGINAL photo's pixels (signs.width x signs.height), origin top left. */
 export interface BBox {
   x: number;
@@ -57,12 +90,15 @@ export interface SignFeedRow {
   question_type: SignQuestionType;
   prompt: string | null;
   choices: string[];
+  /** The caller's level on this item (sign_item_level). */
+  level: SignLevel;
 }
 
 /** What the client gets for one quiz card. Reading and meaning stay server-side until answered; the answer column is never readable by learners. */
 export interface SignFeedItem {
   id: string;
   questionType: SignQuestionType;
+  level: SignLevel;
   prompt: string | null;
   choices: string[];
   word: { text: string };
@@ -87,10 +123,11 @@ export interface SignFeedItem {
 export function toFeedItem(r: SignFeedRow, imageUrl: string): SignFeedItem {
   return {
     id: r.item_id,
-    questionType: r.question_type,
+    questionType: effectiveQuestionType(r.question_type, r.level ?? 1),
+    level: r.level ?? 1,
     prompt: r.prompt,
     // Shuffle so the answer's position doesn't leak. Meaning and reading items carry 4 choices; find/write none.
-    choices: shuffle(r.choices ?? []),
+    choices: effectiveQuestionType(r.question_type, r.level ?? 1) === "find" ? [] : shuffle(r.choices ?? []),
     word: { text: r.word_text },
     bbox: { x: r.bbox_x, y: r.bbox_y, w: r.bbox_w, h: r.bbox_h },
     quad: r.quad ?? null,
