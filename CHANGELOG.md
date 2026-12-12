@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Forest green design tokens, Noto Serif JP for characters, recolored bottom nav.
 - Contributing guide, PR template, CI workflow and this changelog (#3).
 - Vitest unit test harness, SM-2 tests, and a unit test step in CI (#4).
 - Playwright e2e on Pixel 7 and desktop, with auth-gate and phone layout specs (#9).
