@@ -1,0 +1,99 @@
+/**
+ * Unlock rules, XP and streaks. Pure functions; route handlers load the data.
+ *
+ * Path: hiragana -> katakana -> kanji N5 -> N4 -> N3 -> N2 -> N1.
+ * - A module unlocks when 80% of the previous module is Learned.
+ * - The first module of a stage also needs 80% of the previous stage Learned.
+ * - The sign quiz opens once katakana is 80% Learned.
+ * - A placement result (profiles.current_tier) treats every stage before that tier as unlocked.
+ */
+
+export type Script = "hiragana" | "katakana" | "kanji";
+export type Tier = "N5" | "N4" | "N3" | "N2" | "N1";
+
+export const UNLOCK_RATIO = 0.8;
+export const TIERS: Tier[] = ["N5", "N4", "N3", "N2", "N1"];
+export const CHECKPOINT_EVERY = 3;
+
+export interface ModuleInfo {
+  id: number;
+  script: Script;
+  tier: Tier | null; // null for kana
+  order: number; // order within its stage
+  character_ids: number[];
+}
+
+export type StageKey = "hiragana" | "katakana" | `kanji:${Tier}`;
+export const STAGES: StageKey[] = ["hiragana", "katakana", ...TIERS.map((t) => `kanji:${t}` as StageKey)];
+
+export const stageOf = (m: Pick<ModuleInfo, "script" | "tier">): StageKey =>
+  m.script === "kanji" ? (`kanji:${m.tier ?? "N5"}` as StageKey) : m.script;
+
+export function learnedRatio(ids: number[], learned: Set<number>): number {
+  if (ids.length === 0) return 0;
+  return ids.filter((id) => learned.has(id)).length / ids.length;
+}
+
+export interface ModuleStatus {
+  id: number;
+  stage: StageKey;
+  unlocked: boolean;
+  learnedRatio: number;
+  isCheckpoint: boolean;
+}
+
+export interface ProgressSummary {
+  modules: ModuleStatus[];
+  stages: Record<StageKey, { learnedRatio: number; unlocked: boolean; total: number }>;
+  signQuizUnlocked: boolean;
+}
+
+/** current_tier from placement: "N4" means hiragana, katakana and N5 are skipped (unlocked). */
+export function computeProgress(modules: ModuleInfo[], learned: Set<number>, placementTier: Tier | null = null): ProgressSummary {
+  const placementIdx = placementTier ? STAGES.indexOf(`kanji:${placementTier}` as StageKey) : 0;
+  const sorted = [...modules].sort(
+    (a, b) => STAGES.indexOf(stageOf(a)) - STAGES.indexOf(stageOf(b)) || a.order - b.order,
+  );
+
+  const stageIds = new Map<StageKey, number[]>();
+  for (const m of sorted) stageIds.set(stageOf(m), [...(stageIds.get(stageOf(m)) ?? []), ...m.character_ids]);
+  const stageRatio = (s: StageKey) => learnedRatio(stageIds.get(s) ?? [], learned);
+
+  const stageUnlocked = (s: StageKey): boolean => {
+    const i = STAGES.indexOf(s);
+    if (i === 0 || i <= placementIdx) return true;
+    // Skip empty stages (e.g. no N2 content seeded yet).
+    for (let j = i - 1; j >= 0; j--) {
+      const prev = STAGES[j];
+      if (!(stageIds.get(prev)?.length)) continue;
+      return stageRatio(prev) >= UNLOCK_RATIO && stageUnlocked(prev);
+    }
+    return true;
+  };
+
+  const statuses: ModuleStatus[] = [];
+  const posInStage = new Map<StageKey, number>();
+  let prev: ModuleInfo | null = null;
+  for (const m of sorted) {
+    const stage = stageOf(m);
+    const pos = (posInStage.get(stage) ?? 0) + 1;
+    posInStage.set(stage, pos);
+    const ratio = learnedRatio(m.character_ids, learned);
+    let unlocked: boolean;
+    if (STAGES.indexOf(stage) < placementIdx) unlocked = true;
+    else if (pos === 1) unlocked = stageUnlocked(stage);
+    else unlocked = !!prev && statuses[statuses.length - 1].unlocked && learnedRatio(prev.character_ids, learned) >= UNLOCK_RATIO;
+    statuses.push({ id: m.id, stage, unlocked, learnedRatio: ratio, isCheckpoint: pos % CHECKPOINT_EVERY === 0 });
+    prev = m;
+  }
+
+  const stages = Object.fromEntries(
+    STAGES.map((s) => [s, { learnedRatio: stageRatio(s), unlocked: stageUnlocked(s), total: stageIds.get(s)?.length ?? 0 }]),
+  ) as ProgressSummary["stages"];
+
+  return {
+    modules: statuses,
+    stages,
+    signQuizUnlocked: placementIdx >= STAGES.indexOf("kanji:N5") || stageRatio("katakana") >= UNLOCK_RATIO,
+  };
+}
