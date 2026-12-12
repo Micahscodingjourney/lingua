@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Sign quiz photos glide in to the highlighted word and dim the rest, with a Whole photo / Zoom in toggle; mock izakaya menu photo.
 - Sign in with Google (Supabase OAuth) replaces email and password sign-in.
 - Combo kana (きゃ, ファ) and multi-character sign words are traced one square at a time and scored as one.
 - Stroke data for dakuten and handakuten kana, っ, ッ, ー and ヴ.

@@ -177,11 +177,23 @@ export const SIGNS: SignPhoto[] = [
     alt: "Doorway sign reading 入口",
     words: [{ id: "w-iriguchi", text: "入口", reading: "いりぐち", meaning: "entrance", x: 0.24, y: 0.2, w: 0.52, h: 0.48, characterIds: [characterId("入", "kanji"), characterId("口", "kanji")] }],
   },
+  {
+    id: "menu-izakaya-1",
+    category: "restaurant",
+    width: 4000,
+    height: 3000,
+    alt: "Izakaya menu board listing かき and いか in small handwriting",
+    words: [
+      { id: "w-kaki", text: "かき", reading: "かき", meaning: "oyster", x: 0.62, y: 0.66, w: 0.1, h: 0.07, characterIds: [characterId("か", "hiragana"), characterId("き", "hiragana")] },
+      { id: "w-ika", text: "いか", reading: "いか", meaning: "squid", x: 0.14, y: 0.2, w: 0.1, h: 0.07, characterIds: [characterId("い", "hiragana"), characterId("か", "hiragana")] },
+    ],
+  },
 ];
 
 export function getSignQuestions(): SignQuestion[] {
-  const [s1, s2] = SIGNS;
+  const [s1, s2, menu] = SIGNS;
   return [
+    { type: "meaning", photo: menu, targetId: "w-kaki", choices: shuffle(["oyster", "squid", "persimmon", "crab"]) },
     { type: "meaning", photo: s1, targetId: "w-deguchi", choices: shuffle(["exit", "entrance", "transfer", "north"]) },
     { type: "reading", photo: s2, targetId: "w-iriguchi", choices: shuffle(["いりぐち", "でぐち", "いりくち", "にゅうこう"]) },
     { type: "find", photo: s1, targetId: "w-kitaguchi", prompt: "Tap the word for north exit" },
