@@ -117,6 +117,11 @@ begin
   exception when insufficient_privilege then ok := true; end;
   assert ok, 'learner set is_admin';
   update profiles set timezone = 'Asia/Tokyo' where user_id = auth.uid();
+  begin
+    update profiles set timezone = 'Mars/Olympus' where user_id = auth.uid();
+    ok := false;
+  exception when invalid_parameter_value then ok := true; end;
+  assert ok, 'bad timezone accepted';
   -- cannot write content
   begin
     insert into words (text, reading, meaning) values ('猫', 'ねこ', 'cat');
