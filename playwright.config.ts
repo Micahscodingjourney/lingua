@@ -21,14 +21,22 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: { executablePath } } },
     { name: "desktop", use: { ...devices["Desktop Chrome"], launchOptions: { executablePath } } },
   ],
-  webServer: {
-    command: `npx next dev --webpack -p ${port}`,
-    url: `http://localhost:${port}/login`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    env: {
-      NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || "http://127.0.0.1:54321",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "test-anon-key",
+  webServer: [
+    {
+      // Stub Supabase API so signed-in specs run without a project.
+      command: "node tests/e2e/support/fake-supabase.mjs",
+      url: "http://127.0.0.1:54321/health",
+      reuseExistingServer: !process.env.CI,
     },
-  },
+    {
+      command: `npx next dev --webpack -p ${port}`,
+      url: `http://localhost:${port}/login`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || "http://127.0.0.1:54321",
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "test-anon-key",
+      },
+    },
+  ],
 });
