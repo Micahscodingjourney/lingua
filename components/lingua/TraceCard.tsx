@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useAnimationControls } from "framer-motion";
 import HanziWriter from "hanzi-writer";
 import GenkoGrid from "./GenkoGrid";
-import { charDataLoader, hapticTick, loadStrokeData } from "@/lib/lingua/strokes";
+import { charDataLoader, loadStrokeData } from "@/lib/lingua/strokes";
+import { haptic } from "@/lib/native/haptics";
 import { gradeFor, type TraceResult } from "@/lib/lingua/types";
 
 export type TraceCardMode = "watch" | "trace" | "blind";
@@ -272,7 +273,7 @@ export default function TraceCard({
           if (cancelled) return;
           setCells((c) => c.map((v, i) => (i === s.strokeNum ? (missed.has(i) ? "miss" : "ok") : v)));
           if (s.strokesRemaining) setCoach(`Stroke ${s.strokeNum + 1} done. ${s.strokesRemaining} to go.`);
-          hapticTick();
+          haptic("tick");
           setTimeout(clearInk, 60);
           cb.current.onStroke?.({ strokeNum: s.strokeNum, totalStrokes: total, correct: true, mistakesOnStroke: s.mistakesOnStroke });
         },
@@ -285,6 +286,7 @@ export default function TraceCard({
               ? `Hint shown for stroke ${s.strokeNum + 1}. Follow the glow.`
               : `Not quite. Check where stroke ${s.strokeNum + 1} starts and which way it goes.`,
           );
+          haptic("error");
           tintInk(SHU);
           setTimeout(clearInk, 320);
           shake.start({ x: [0, -7, 7, -5, 5, -2, 0], transition: { duration: 0.36 } });
@@ -295,7 +297,7 @@ export default function TraceCard({
           const firstTry = total - missed.size;
           const score = total ? firstTry / total : 0;
           setCoach("");
-          hapticTick(20);
+          haptic("success");
           cb.current.onComplete?.({
             char,
             totalStrokes: total,
