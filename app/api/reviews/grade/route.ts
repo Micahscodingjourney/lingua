@@ -38,11 +38,14 @@ export async function POST(req: Request) {
       xpAmount = body.correct ? XP.reviewRead : 0;
     }
 
+    // Early reviews still reschedule, but only due cards earn XP, so a loop can't farm it.
+    const wasDue = new Date(row.due) <= now;
+    if (!wasDue) xpAmount = 0;
     const next = gradeReview(row, rating, now);
     await upsertReviews(supabase, [next]);
     await insertAttempts([{ user_id: user.id, character_id: body.characterId, skill: body.skill === "write" ? "blind" : "read", score, mistakes_per_stroke: mistakes, xp_awarded: xpAmount }]);
     const xp = await awardXp(user.id, xpAmount, now);
-    log.info("review_graded", { user: user.id, character: body.characterId, skill: body.skill, score, rating, state: next.state, nextDue: next.due });
+    log.info("review_graded", { user: user.id, character: body.characterId, skill: body.skill, score, rating, wasDue, state: next.state, nextDue: next.due });
     return NextResponse.json({ score, rating, nextDue: next.due, skillLearned: isSkillLearned(next), xp });
   } catch (e) {
     return errorResponse(e, "/api/reviews/grade");

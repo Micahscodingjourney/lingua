@@ -3,10 +3,12 @@
  * Called once per character at the end of the five-step loop. Records the
  * trace, blind-write and read attempts, creates the character's write and
  * read FSRS cards (first review graded from this lesson), and awards XP.
+ * XP is granted only the first time a character's lesson is completed, so
+ * replaying the request can't farm XP; re-takes still regrade the cards.
  */
 import { NextResponse } from "next/server";
 import * as z from "zod/v4";
-import { awardXp, errorResponse, getReview, insertAttempts, requireUser, upsertReviews } from "@/lib/server/db";
+import { assertCharacterUnlocked, awardXp, errorResponse, getReview, insertAttempts, requireUser, upsertReviews } from "@/lib/server/db";
 import { XP } from "@/lib/server/progress";
 import { scoreTrace } from "@/lib/server/scoring";
 import { log } from "@/lib/server/log";
@@ -24,18 +26,19 @@ export async function POST(req: Request) {
     const { supabase, user } = await requireUser();
     const body = Body.parse(await req.json());
     const now = new Date();
+    await assertCharacterUnlocked(supabase, user.id, body.characterId);
     const trace = scoreTrace(body.trace);
     const blind = scoreTrace(body.blind);
-
-    const xpTrace = XP.traceStep[trace.grade];
-    const xpBlind = XP.blindWrite[blind.grade];
-    const xpRead = body.read.correct ? XP.readCorrect : 0;
 
     // Re-taking a lesson must not reset existing SRS progress.
     const [existingWrite, existingRead] = await Promise.all([
       getReview(supabase, user.id, body.characterId, "write"),
       getReview(supabase, user.id, body.characterId, "read"),
     ]);
+    const firstTime = !existingWrite && !existingRead;
+    const xpTrace = firstTime ? XP.traceStep[trace.grade] : 0;
+    const xpBlind = firstTime ? XP.blindWrite[blind.grade] : 0;
+    const xpRead = firstTime && body.read.correct ? XP.readCorrect : 0;
     const write = gradeReview(existingWrite ?? newReviewRow(user.id, body.characterId, "write", now), ratingForWrite(blind.grade, blind.hintsShown), now);
     const read = gradeReview(existingRead ?? newReviewRow(user.id, body.characterId, "read", now), ratingForRead(body.read.correct, body.read.responseMs), now);
     await upsertReviews(supabase, [write, read]);
@@ -46,7 +49,6 @@ export async function POST(req: Request) {
       { user_id: user.id, character_id: body.characterId, skill: "read", score: body.read.correct ? 100 : 0, mistakes_per_stroke: [], xp_awarded: xpRead },
     ]);
 
-    const firstTime = !existingWrite && !existingRead;
     const xp = await awardXp(user.id, xpTrace + xpBlind + xpRead + (firstTime ? XP.lessonComplete : 0), now);
     log.info("lesson_complete", { user: user.id, character: body.characterId, trace: trace.score, blind: blind.score, read: body.read.correct, firstTime, xp: xp.granted });
     return NextResponse.json({ trace, blind, read: body.read, reviews: { write: write.due, read: read.due }, xp });

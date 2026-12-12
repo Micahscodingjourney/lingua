@@ -9,7 +9,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { errorFields, log } from "./log";
-import { applyActivity, type ModuleInfo, type PathTier } from "./progress";
+import { applyActivity, computeProgress, type ModuleInfo, type PathTier } from "./progress";
 import type { ReviewRow, Skill } from "./srs";
 
 export class HttpError extends Error {
@@ -23,6 +23,10 @@ export function errorResponse(e: unknown, route = "unknown") {
     if (e.status >= 500) log.error("http_error", { route, status: e.status, ...errorFields(e) });
     else log.info("http_rejected", { route, status: e.status, reason: e.message });
     return NextResponse.json({ error: e.message }, { status: e.status });
+  }
+  if (e && typeof e === "object" && (e as { code?: string }).code === "23503") {
+    log.info("invalid_reference", { route });
+    return NextResponse.json({ error: "invalid_reference" }, { status: 400 });
   }
   if (e && typeof e === "object" && "issues" in e) {
     log.info("invalid_body", { route });
@@ -122,4 +126,17 @@ export async function insertAttempts(
 ) {
   const { error } = await createAdminClient().from("attempts").insert(rows);
   if (error) throw error;
+}
+
+/**
+ * Refuse lessons for characters that don't exist (404) or whose module isn't
+ * unlocked yet (403), so a client can't learn ahead of the path.
+ */
+export async function assertCharacterUnlocked(supabase: SupabaseClient, userId: string, characterId: string) {
+  const { data: ch, error } = await supabase.from("characters").select("id, module_id").eq("id", characterId).maybeSingle();
+  if (error) throw error;
+  if (!ch) throw new HttpError(404, "character_not_found");
+  const [profile, learned, modules] = await Promise.all([getProfile(supabase, userId), getLearnedSet(supabase, userId), getModules(supabase)]);
+  const status = computeProgress(modules, learned, profile.current_tier).modules.find((m) => m.id === ch.module_id);
+  if (!status?.unlocked) throw new HttpError(403, "module_locked");
 }
