@@ -5,15 +5,21 @@ character would draw, and rejects the mistakes the spec says it must catch
 (wrong direction, wrong order, wrong place, nonsense).
 
 ```bash
-npm run eval:strokes                         # fixtures below, leniency 1 and 1.1
+npm run eval:strokes                         # every file in public/stroke-data, all scorers
 npm run eval:strokes -- --chars シツソン      # a subset
-STROKE_DIR=public/strokes npm run eval:strokes   # every bundled character
-LENIENCY=1 npm run eval:strokes              # one leniency only
+LENIENCY=1 npm run eval:strokes              # one Hanzi Writer leniency only
+STROKE_DIR=some/dir npm run eval:strokes     # other stroke data
 ```
 
-Set `CHROME_PATH` to use an installed Chrome. The run takes about a minute for
-the 24 fixture characters and writes full per-stroke results to
+Set `CHROME_PATH` to use an installed Chrome. A full run takes about six
+minutes for 123 characters and writes per-stroke results to
 `evals/strokes/results/` (git-ignored). It exits non-zero when a gate fails.
+
+Three scorers see the same seeded traces:
+
+- `hanzi-writer@1`: the quiz `TraceCard` runs in Trace mode
+- `hanzi-writer@1.1`: the same quiz in Blind mode
+- `server-scoreStroke`: the geometric fallback in `lib/server/scoring.ts`
 
 ## How it works
 
@@ -40,29 +46,29 @@ are reproducible.
 - False reject rate (clean + sloppy rejected) at most **5%**
 - False accept rate (bad cases accepted) at most **15%**
 
-## Baseline (Dec 12, 2026, hanzi-writer 3.7.3, 24 characters, 852 attempts)
+## Baseline (Dec 12, 2026: hanzi-writer 3.7.3, 123 characters, 1,875 attempts per scorer)
 
-| Leniency | False reject | False accept | Misses |
+| Scorer | False reject | False accept | Wrong |
 | --- | --- | --- | --- |
-| 1.0 (Trace mode) | 4.0% | 0.0% | sloppy: ね#1 シ#2 ツ#1 ツ#2 ン#1 目#3 |
-| 1.1 (Blind mode) | 0.7% | 0.0% | sloppy: ツ#1 |
+| hanzi-writer@1 (Trace) | 3.2% | 0.0% | clean: た#2 れ#1; sloppy: お#3 た#2 ふ#3 む#3 や#2 よ#1 ら#1 れ#1 ツ#1 ネ#1 ホ#4 月#3 火#1 男#3 目#3 耳#4 足#2 足#5 金#6 |
+| hanzi-writer@1.1 (Blind) | 1.5% | 0.0% | sloppy: お#3 た#2 む#3 や#2 よ#1 ら#1 ツ#1 月#3 男#3 金#6 |
+| server-scoreStroke | 0.0% | 1.7% | reversed: お#3 ふ#1 ふ#3 や#2 ら#1 ウ#1 ネ#1 月#3 火#1 耳#4 耳#5 足#5 金#6 金#7; scribble: い#2 ハ#2 田#4 足#4 金#5; wrong-order: 男#3 |
 
-Short strokes (the dots in シ, ツ and ン) are where a slightly off trace gets
-rejected, so Trace mode is stricter than Blind mode, which is backwards for a
-learner. Worth trying leniency 1.1 or higher for Trace too.
+What this says:
+
+- **Trace mode is stricter than Blind mode**, which is backwards for a
+  learner: tracing over the guide should be the forgiving step. Hanzi Writer
+  at leniency 1 even rejects near-perfect traces of た stroke 2 and れ stroke 1.
+- **The server scorer accepts short strokes drawn backwards** (the absolute
+  endpoint tolerance). The backend has a fix in review that scales the
+  tolerance with stroke length; re-run after it merges.
 
 ## Next
 
-- Run the backend scorer (`scoreStroke` in `lib/server/scoring.ts`) on the
-  same traces and compare it with Hanzi Writer.
 - Record real traces from a phone (touch) and add them as fixtures next to the
   synthetic cases.
 
-## Fixture data
+## Stroke data
 
-`fixtures/` holds 24 characters copied from `public/strokes/` (hiragana あ い う
-か き さ ぬ ね め, katakana カ シ ツ ソ ン ク, kanji 日 木 水 女 田 口 人 川 目).
-Source: [hanzi-writer-data-youyin](https://github.com/MadLadSquad/hanzi-writer-data-youyin),
-converted from [animCJK](https://github.com/parsimonhi/animCJK) Japanese data,
-released under the Arphic Public License and the GNU LGPL. Keep this credit
-with the files.
+The eval reads `public/stroke-data/` directly, so it always grades the data
+the app ships. Licensing for those files is in `public/stroke-data/README.md`.
