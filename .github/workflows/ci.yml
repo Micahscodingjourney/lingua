@@ -21,10 +21,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # TODO(ci): switch to `npm ci` once package-lock.json is back in sync.
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Typecheck
         run: npx tsc --noEmit
+      - name: Unit tests
+        run: npm test
       - name: Lint
         # TODO(ci): make blocking once the pre-existing v1 lint errors are fixed.
         continue-on-error: true
