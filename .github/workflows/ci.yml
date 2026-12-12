@@ -61,3 +61,21 @@ jobs:
         with:
           name: playwright-traces
           path: test-results/
+
+  ios:
+    name: iOS app builds (no signing)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # The Capacitor CLI needs Node 24+.
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run ios:sync
+      - name: Build for the iOS Simulator
+        run: >
+          xcodebuild -project ios/App/App.xcodeproj -scheme App
+          -configuration Debug -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO build | tail -n 40

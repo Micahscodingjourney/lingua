@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- iOS app shell (Capacitor 9) that loads the live site, with an offline screen, app icon, splash and safe-area padding.
 - Sign in with Google (Supabase OAuth) replaces email and password sign-in.
 - Combo kana (きゃ, ファ) and multi-character sign words are traced one square at a time and scored as one.
 - Stroke data for dakuten and handakuten kana, っ, ッ, ー and ヴ.
