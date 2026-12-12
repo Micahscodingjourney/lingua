@@ -1,0 +1,51 @@
+# Backend API (Lingua v2)
+
+Route handlers under `app/api/`, logic as pure functions in `lib/server/`.
+All routes need a signed-in Supabase session (cookie) and return JSON.
+Errors are `{ "error": "<code>" }` with a matching HTTP status; invalid bodies return 400 with zod `issues`.
+
+## Environment
+
+| Variable | Used by |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | all routes (user client, RLS applies) |
+| `SUPABASE_SERVICE_ROLE_KEY` | XP, streak and attempt writes; admin tagging. Server only. |
+| `ANTHROPIC_API_KEY` | `POST /api/admin/signs/:id/suggest` |
+| `LOG_LEVEL` | `debug`, `info` (default), `warn`, `error` |
+
+## Learning
+
+| Route | Body / query | Returns |
+|---|---|---|
+| `POST /api/lessons/complete` | `{ characterId, trace: number[], blind: number[], read: { correct, responseMs? } }` (arrays are mistakes per stroke) | trace and blind scores, next due dates, XP |
+| `GET /api/reviews/due?limit=50` | | `{ totalDue, items: [{ characterId, skill: "write"\|"read", due, state, character }] }`, alternating skills |
+| `POST /api/reviews/grade` | `{ characterId, skill: "write", mistakesPerStroke }` or `{ characterId, skill: "read", correct, responseMs? }` | `{ score, rating, nextDue, skillLearned, xp }` |
+| `GET /api/progress` | | XP, streak, modules with `unlocked` / `learnedRatio` / `isCheckpoint`, stage ratios, `signQuizUnlocked` |
+
+The server always computes scores and FSRS ratings; clients send only raw results.
+
+## Japan in the Wild
+
+| Route | Body / query | Returns |
+|---|---|---|
+| `GET /api/signs/feed?category=&limit=20` | | `{ items: SignFeedItem[] }`, 403 `sign_quiz_locked` before katakana is 80% learned |
+| `POST /api/signs/answer` | `{ signItemId, value? , tap?: { x, y } }` (tap in original image pixels) | `{ correct, word, bbox, xp }` |
+
+## Admin (profiles.is_admin)
+
+| Route | Body | Returns |
+|---|---|---|
+| `POST /api/admin/signs/:id/suggest` | | Claude's suggestion (text, category, face/plate flag, words with reading, meaning, bbox, distractors, `character_ids`, `missing`) |
+| `POST /api/admin/signs/:id/approve` | category, license, author, `contains_faces_or_plates`, `items[]`, `force?` | `{ ok, items }`, 409 for faces/plates or unknown glyphs |
+
+## Rules (in `lib/server/`)
+
+- Score = strokes right first try / total. 100 clean, 70+ pass, else repeat (`scoring.ts`).
+- FSRS ratings: write clean = Good, pass or hinted = Hard, repeat = Again; read wrong = Again, right in under 3 s = Easy, else Good (`srs.ts`).
+- Learned = write and read cards both in Review with `scheduled_days >= 7`; same rule as the `learned_characters` view.
+- Unlocks: next module at 80% of the previous; first module of a stage also needs 80% of the previous stage; sign quiz at 80% of katakana; placement tier opens earlier stages (`progress.ts`).
+- Streaks count days in `profiles.timezone`; daily bonus is `min(streak, 10) * 2` XP.
+
+## Logs
+
+One JSON line per event: `lesson_complete`, `review_graded`, `sign_answered`, `streak_day`, `tagging_suggested`, `tagging_failed`, `sign_approved`, `http_rejected`, `invalid_body`, `unhandled_error`.
