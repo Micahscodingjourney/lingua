@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import TraceCard from "./TraceCard";
+import GlyphSequence from "./GlyphSequence";
 import { Button, ChoiceGrid, GradeStamp, StepLabel, TopBar } from "./ui";
 import { readChoices } from "@/lib/lingua/mock";
 import type { CharacterItem, ModuleSummary, TraceResult } from "@/lib/lingua/types";
@@ -142,7 +142,7 @@ function WatchStep({ c, onNext }: { c: CharacterItem; onNext: () => void }) {
   return (
     <>
       <Prompt title={`Stroke order for ${c.char}`} sub={c.strokeCount ? `${c.strokeCount} strokes` : undefined} />
-      <TraceCard char={c.char} mode="watch" replayKey={replay} onWatched={() => setWatched(true)} />
+      <GlyphSequence text={c.char} mode="watch" replayKey={replay} onWatched={() => setWatched(true)} />
       <div className="mt-auto flex gap-3">
         <Button variant="ghost" className="flex-1" onClick={() => setReplay((r) => r + 1)}>
           Replay
@@ -183,8 +183,8 @@ function WriteStep({
         title={mode === "trace" ? `Trace ${c.char} over the guide` : `Write “${c.romaji ?? c.meaning}” from memory`}
         sub={total ? `Stroke ${Math.min(stroke + 1, total)} of ${total}` : " "}
       />
-      <TraceCard
-        char={c.char}
+      <GlyphSequence
+        text={c.char}
         mode={mode}
         replayKey={attempt}
         onStroke={(p) => {
