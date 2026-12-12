@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "eval:strokes": "node evals/strokes/run.mts",
     "eval:signs": "node evals/signs/run.mts",
-    "signs:import-commons": "node scripts/signs/import-commons.mts"
+    "signs:import-commons": "node scripts/signs/import-commons.mts",
     "ios:sync": "cap sync ios && node scripts/ios/stamp-offline-url.mjs",
     "ios:open": "cap open ios"
   },
