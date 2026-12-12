@@ -2,9 +2,12 @@
  * POST /api/signs/answer { signItemId, value?, tap?: {x,y} }
  * Checks a sign quiz answer, awards XP, and returns the full word so the
  * client can show the reading, meaning and the "write it" trace.
+ * Learners have no SELECT on sign_items.answer (#6), so the item is read
+ * with the service role, filtered to approved signs.
  */
 import { NextResponse } from "next/server";
 import * as z from "zod/v4";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { awardXp, errorResponse, HttpError, requireUser } from "@/lib/server/db";
 import { log } from "@/lib/server/log";
 import { XP } from "@/lib/server/progress";
@@ -26,12 +29,13 @@ interface Row {
 
 export async function POST(req: Request) {
   try {
-    const { supabase, user } = await requireUser();
+    const { user } = await requireUser();
     const body = Body.parse(await req.json());
-    const { data, error } = await supabase
+    const { data, error } = await createAdminClient()
       .from("sign_items_with_bbox")
-      .select("id, question_type, bbox, answer, word:words(text, reading, meaning)")
+      .select("id, question_type, bbox, answer, word:words(text, reading, meaning), sign:signs!inner(status)")
       .eq("id", body.signItemId)
+      .eq("sign.status", "approved")
       .single();
     if (error || !data) throw new HttpError(404, "sign_item_not_found");
     const item = data as unknown as Row;

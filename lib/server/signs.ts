@@ -40,10 +40,9 @@ export interface SignFeedRow {
   question_type: SignQuestionType;
   prompt: string | null;
   choices: string[];
-  answer: string;
 }
 
-/** What the client gets for one quiz card. Reading, meaning and answer stay server-side until answered. */
+/** What the client gets for one quiz card. Reading and meaning stay server-side until answered; the answer column is never readable by learners. */
 export interface SignFeedItem {
   id: string;
   questionType: SignQuestionType;

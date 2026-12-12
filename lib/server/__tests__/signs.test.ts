@@ -28,7 +28,7 @@ describe("answers", () => {
 describe("toFeedItem", () => {
   it("hides the reading, meaning and answer", () => {
     const item = toFeedItem(
-      { item_id: "i", sign_id: "s", storage_path: "curated/trains/a.jpg", image_url: null, width: 4032, height: 3024, category: "trains", location: null, license: "own", license_url: null, author: "NI", source_url: null, word_id: 1, word_text: "出口", word_reading: "でぐち", word_meaning: "exit", bbox_x: 1, bbox_y: 2, bbox_w: 3, bbox_h: 4, question_type: "meaning", prompt: null, choices: ["exit", "entrance", "toilet", "ticket"], answer: "exit" },
+      { item_id: "i", sign_id: "s", storage_path: "curated/trains/a.jpg", image_url: null, width: 4032, height: 3024, category: "trains", location: null, license: "own", license_url: null, author: "NI", source_url: null, word_id: 1, word_text: "出口", word_reading: "でぐち", word_meaning: "exit", bbox_x: 1, bbox_y: 2, bbox_w: 3, bbox_h: 4, question_type: "meaning", prompt: null, choices: ["exit", "entrance", "toilet", "ticket"] },
       "https://signed",
     );
     const json = JSON.stringify(item);
