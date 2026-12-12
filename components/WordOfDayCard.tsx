@@ -15,9 +15,6 @@ export default function WordOfDayCard() {
           <span className="text-xs font-semibold text-[#A78BFA] uppercase tracking-widest">
             Word of the day
           </span>
-          <span className="text-xs bg-[#6C63FF]/30 text-[#C4BFFF] rounded-full px-2.5 py-0.5 font-medium">
-            🇯🇵 Japanese
-          </span>
         </div>
 
         <div className="mb-3">
@@ -35,23 +32,6 @@ export default function WordOfDayCard() {
         </p>
 
         <div className="flex items-center gap-2">
-          <button className="flex items-center gap-1.5 bg-[#6C63FF] text-white text-xs font-semibold rounded-full px-4 py-2 hover:bg-[#5A52E0] transition-colors">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 18.5C15.5899 18.5 18.5 15.5899 18.5 12V9C18.5 5.41015 15.5899 2.5 12 2.5C8.41015 2.5 5.5 5.41015 5.5 9V12C5.5 15.5899 8.41015 18.5 12 18.5Z"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <path
-                d="M3 12C3 12 3 21 12 21C21 21 21 12 21 12"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-            Pronounce
-          </button>
           <button className="flex items-center gap-1.5 bg-white/10 text-white text-xs font-semibold rounded-full px-4 py-2 hover:bg-white/20 transition-colors">
             + Save word
           </button>

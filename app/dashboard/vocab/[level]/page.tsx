@@ -85,13 +85,6 @@ export default function VocabSessionPage() {
     setRevealed(false);
   }
 
-  function playWord(text: string) {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "ja-JP";
-    u.rate = 0.85;
-    window.speechSynthesis.speak(u);
-  }
 
   if (!VOCAB[level]) {
     return (
@@ -250,16 +243,7 @@ export default function VocabSessionPage() {
             {current.japanese}
           </p>
 
-          <button
-            onClick={() => playWord(current.japanese)}
-            className="flex items-center gap-1.5 text-xs font-semibold text-[#9B9BAD] hover:text-[#6C63FF] transition-colors mb-6"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path d="M12 18.5C15.5899 18.5 18.5 15.5899 18.5 12V9C18.5 5.41015 15.5899 2.5 12 2.5C8.41015 2.5 5.5 5.41015 5.5 9V12C5.5 15.5899 8.41015 18.5 12 18.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-              <path d="M3 12C3 12 3 21 12 21C21 21 21 12 21 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-            </svg>
-            Pronounce
-          </button>
+          <div className="mb-6" />
 
           <div className="w-full h-px bg-[#EEECE8] mb-6" />
 

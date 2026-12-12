@@ -29,7 +29,7 @@ export default function LoginPage() {
           lingua
         </h1>
         <p className="mt-2 text-[#6B6B80] text-sm tracking-wide">
-          learn any language, naturally
+          learn to write it, then find it in the wild
         </p>
       </div>
 

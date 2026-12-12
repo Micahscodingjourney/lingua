@@ -15,8 +15,8 @@ const dmSerifDisplay = DM_Serif_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Lingua — Learn Languages with AI",
-  description: "Personalized language learning with AI conversation practice",
+  title: "Lingua — Read and write Japanese",
+  description: "Learn to write Japanese stroke by stroke, then find it in the wild",
 };
 
 export default function RootLayout({

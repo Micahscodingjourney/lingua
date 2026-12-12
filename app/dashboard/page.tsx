@@ -6,47 +6,19 @@ import { signout } from "@/app/auth/actions";
 
 const MODULES = [
   {
-    id: "listening",
-    title: "Listening",
-    description: "Train your ear with native audio",
-    xp: 340,
+    id: "trace",
+    title: "Writing",
+    description: "Trace every stroke, then write it blind",
+    xp: 0,
     maxXp: 500,
-    level: 4,
-    color: "#FFE8CC",
-    accent: "#FF9340",
+    level: 1,
+    color: "#E8F7EE",
+    accent: "#30C06E",
     icon: (
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
         <path
-          d="M9 19C6.23858 19 4 16.7614 4 14V10C4 7.23858 6.23858 5 9 5H15C17.7614 5 20 7.23858 20 10V14C20 16.7614 17.7614 19 15 19M9 19V21M9 19H15M15 19V21M12 9V15M9 11V13M15 10V14"
-          stroke="#FF9340"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    ),
-  },
-  {
-    id: "speaking",
-    title: "Speaking",
-    description: "Practice pronunciation with AI",
-    xp: 210,
-    maxXp: 500,
-    level: 2,
-    color: "#E6F0FF",
-    accent: "#4C8BF5",
-    icon: (
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-        <path
-          d="M12 18.5C15.5899 18.5 18.5 15.5899 18.5 12V9C18.5 5.41015 15.5899 2.5 12 2.5C8.41015 2.5 5.5 5.41015 5.5 9V12C5.5 15.5899 8.41015 18.5 12 18.5Z"
-          stroke="#4C8BF5"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M3 12C3 12 3 21 12 21C21 21 21 12 21 12"
-          stroke="#4C8BF5"
+          d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"
+          stroke="#30C06E"
           strokeWidth="1.8"
           strokeLinecap="round"
           strokeLinejoin="round"

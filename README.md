@@ -4,9 +4,9 @@
 
 # lingua
 
-**Learn any language, naturally.**
+**Learn to write it, then find it in the wild.**
 
-A mobile-first language learning app with AI-powered conversation practice, spaced repetition, and handwriting recognition — built with Next.js 14, Supabase, and Tailwind CSS.
+A mobile-first Japanese reading and writing app: trace every kana and kanji stroke by stroke, then prove you can read it on real Japanese signs. Built with Next.js, Supabase, and Tailwind CSS.
 
 <br />
 
@@ -26,8 +26,6 @@ A mobile-first language learning app with AI-powered conversation practice, spac
 | Module | Description |
 |--------|-------------|
 | 📖 **Reading** | Interactive passages with tap-to-reveal word translations and comprehension quizzes |
-| 🎧 **Listening** | Audio playback with word-level highlighting and English dictation exercises |
-| 🎤 **Speaking** | Phrase practice with live microphone transcription and accuracy scoring |
 | 🗂 **Vocab** | SM-2 spaced repetition flashcards across JLPT levels N5–N1 |
 | ✍️ **Tracing** | Canvas-based kana and kanji handwriting practice with SM-2 scheduling |
 | 📝 **Assessment** | Custom kana quiz builder — select individual characters, rows, or full sets |
@@ -88,8 +86,6 @@ lingua/
 │   ├── dashboard/
 │   │   ├── page.tsx        # Home — greeting, streak, XP, word of the day, modules
 │   │   ├── reading/        # Reading module
-│   │   ├── listening/      # Listening module
-│   │   ├── speaking/       # Speaking module
 │   │   ├── vocab/          # Vocabulary flashcards (N5–N1)
 │   │   ├── trace/          # Kana & kanji tracing
 │   │   └── assess/         # Kana assessment builder
@@ -122,10 +118,12 @@ Lingua uses the **SM-2 algorithm** (the same one powering Anki) for both the voc
 
 ## Roadmap
 
-- [ ] AI conversation practice (Claude API)
 - [ ] Persistent XP + leaderboards (Supabase)
-- [ ] Stroke order animations for kanji
-- [ ] Multi-language support beyond Japanese
+- [ ] Stroke-by-stroke tracing with Hanzi Writer (M1)
+- [ ] Hiragana modules + FSRS reviews (M2)
+- [ ] Katakana + JLPT N5 kanji (M3)
+- [ ] Japan in the Wild sign quiz (M4)
+- [ ] N4 to N1 kanji tiers (M5)
 - [ ] Vercel deployment
 
 ---
