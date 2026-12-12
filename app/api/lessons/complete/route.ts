@@ -8,7 +8,7 @@
  */
 import { NextResponse } from "next/server";
 import * as z from "zod/v4";
-import { assertCharacterUnlocked, awardXp, errorResponse, getReview, insertAttempts, requireUser, upsertReviews } from "@/lib/server/db";
+import { assertCharacterUnlocked, assertStrokeCount, awardXp, errorResponse, getReview, insertAttempts, requireUser, upsertReviews } from "@/lib/server/db";
 import { XP } from "@/lib/server/progress";
 import { scoreTrace } from "@/lib/server/scoring";
 import { log } from "@/lib/server/log";
@@ -19,6 +19,7 @@ const Body = z.object({
   trace: z.array(z.number().int().min(0)).min(1),
   blind: z.array(z.number().int().min(0)).min(1),
   read: z.object({ correct: z.boolean(), responseMs: z.number().int().min(0).optional() }),
+  durationMs: z.number().int().min(0).optional(),
 });
 
 export async function POST(req: Request) {
@@ -26,7 +27,9 @@ export async function POST(req: Request) {
     const { supabase, user } = await requireUser();
     const body = Body.parse(await req.json());
     const now = new Date();
-    await assertCharacterUnlocked(supabase, user.id, body.characterId);
+    const { strokeCount } = await assertCharacterUnlocked(supabase, user.id, body.characterId);
+    assertStrokeCount(body.trace, strokeCount);
+    assertStrokeCount(body.blind, strokeCount);
     const trace = scoreTrace(body.trace);
     const blind = scoreTrace(body.blind);
 
