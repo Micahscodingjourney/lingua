@@ -36,6 +36,14 @@ describe("geometric fallback", () => {
     const short = line({ x: 400, y: 400 }, { x: 500, y: 400 });
     expect(scoreStroke([...short].reverse(), short).reason).toBe("direction");
   });
+  it("rejects a zig-zag scribble over a short stroke", () => {
+    const short = line({ x: 400, y: 500 }, { x: 600, y: 500 });
+    const zigzag: Point[] = [];
+    for (let i = 0; i <= 20; i++) zigzag.push({ x: 400 + i * 10, y: 500 + (i % 2 ? 60 : -60) });
+    expect(scoreStroke(zigzag, short).ok).toBe(false);
+    const wobble = Array.from({ length: 21 }, (_, i) => ({ x: 400 + i * 10, y: 500 + (i % 2 ? 8 : -8) }));
+    expect(scoreStroke(wobble, short).ok).toBe(true);
+  });
   it("rejects a bent stroke as shape", () => {
     const bent = [...line({ x: 100, y: 500 }, { x: 500, y: 850 }), ...line({ x: 500, y: 850 }, { x: 900, y: 500 })];
     expect(scoreStroke(bent, expected).reason).toBe("shape");

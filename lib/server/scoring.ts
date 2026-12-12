@@ -121,6 +121,10 @@ export function scoreStroke(drawn: Point[], expected: Point[], opts: StrokeCheck
   const ev = { x: b[b.length - 1].x - b[0].x, y: b[b.length - 1].y - b[0].y };
   if (dv.x * ev.x + dv.y * ev.y <= 0) return { ok: false, reason: "direction", meanDistance: mean };
   if (mean > shapeTol) return { ok: false, reason: "shape", meanDistance: mean };
+  // A zig-zag can land near a short stroke at both ends and on average; its
+  // path is much longer than the stroke. Allow wobble, with slack for dots.
+  const expLen = length(expected);
+  if (length(drawn) > Math.max(2.5 * expLen, expLen + 0.15 * box)) return { ok: false, reason: "shape", meanDistance: mean };
   return { ok: true, meanDistance: mean };
 }
 
