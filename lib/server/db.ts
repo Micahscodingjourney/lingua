@@ -1,13 +1,15 @@
 /**
  * Data access for the backend. Table and column names follow the schema
- * owned by the DB workstream (supabase/migrations). Every query here runs as
- * the signed-in user, so RLS applies; admin work uses lib/supabase/admin.ts.
+ * owned by the DB workstream (supabase/migrations). Reads and review writes
+ * run as the signed-in user, so RLS applies. XP, streak and attempt writes
+ * use the service role, because learners can't write those columns.
  */
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { errorFields, log } from "./log";
-import { applyActivity, type ModuleInfo, type Tier } from "./progress";
+import { applyActivity, type ModuleInfo, type PathTier } from "./progress";
 import type { ReviewRow, Skill } from "./srs";
 
 export class HttpError extends Error {
@@ -44,7 +46,7 @@ export interface Profile {
   longest_streak: number;
   last_active_date: string | null;
   timezone: string;
-  current_tier: Tier | null;
+  current_tier: PathTier;
   is_admin: boolean;
 }
 
@@ -61,8 +63,13 @@ export async function requireAdmin() {
   return ctx;
 }
 
-/** Add XP and record today's activity for the streak. Returns the XP actually granted, streak bonus included. */
-export async function awardXp(supabase: SupabaseClient, userId: string, amount: number, now = new Date()) {
+/**
+ * Add XP and record today's activity for the streak. Returns the XP actually
+ * granted, streak bonus included. Read-modify-write: fine for one learner on
+ * one device; move to an RPC if concurrent writes become a problem.
+ */
+export async function awardXp(userId: string, amount: number, now = new Date()) {
+  const supabase = createAdminClient();
   const p = await getProfile(supabase, userId);
   const s = applyActivity(p, now, p.timezone || "UTC");
   const total = amount + s.bonusXp;
@@ -75,25 +82,25 @@ export async function awardXp(supabase: SupabaseClient, userId: string, amount: 
   return { granted: total, streakBonus: s.bonusXp, xp: p.xp + total, streak: s.streak };
 }
 
-export async function getLearnedSet(supabase: SupabaseClient, userId: string): Promise<Set<number>> {
+export async function getLearnedSet(supabase: SupabaseClient, userId: string): Promise<Set<string>> {
   const { data, error } = await supabase.from("learned_characters").select("character_id").eq("user_id", userId);
   if (error) throw error;
-  return new Set((data ?? []).map((r: { character_id: number }) => r.character_id));
+  return new Set((data ?? []).map((r: { character_id: string }) => r.character_id));
 }
 
 export async function getModules(supabase: SupabaseClient): Promise<ModuleInfo[]> {
-  const { data, error } = await supabase.from("modules").select("id, script, tier, order, characters(id)");
+  const { data, error } = await supabase.from("modules").select("id, script, tier, sort_order, characters(id)").order("sort_order");
   if (error) throw error;
-  return (data ?? []).map((m: { id: number; script: ModuleInfo["script"]; tier: Tier | null; order: number; characters: { id: number }[] }) => ({
+  return (data ?? []).map((m: { id: string; script: ModuleInfo["script"]; tier: PathTier; sort_order: number; characters: { id: string }[] }) => ({
     id: m.id,
     script: m.script,
     tier: m.tier,
-    order: m.order,
+    order: m.sort_order,
     character_ids: (m.characters ?? []).map((c) => c.id),
   }));
 }
 
-export async function getReview(supabase: SupabaseClient, userId: string, characterId: number, skill: Skill): Promise<ReviewRow | null> {
+export async function getReview(supabase: SupabaseClient, userId: string, characterId: string, skill: Skill): Promise<ReviewRow | null> {
   const { data, error } = await supabase
     .from("reviews")
     .select("*")
@@ -110,10 +117,9 @@ export async function upsertReviews(supabase: SupabaseClient, rows: ReviewRow[])
   if (error) throw error;
 }
 
-export async function insertAttempt(
-  supabase: SupabaseClient,
-  a: { user_id: string; character_id: number; skill: "trace" | "blind" | "read"; score: number; mistakes_per_stroke: number[] | null; xp_awarded: number },
+export async function insertAttempts(
+  rows: { user_id: string; character_id: string; skill: "trace" | "blind" | "read"; score: number; mistakes_per_stroke: number[]; xp_awarded: number }[],
 ) {
-  const { error } = await supabase.from("attempts").insert(a);
+  const { error } = await createAdminClient().from("attempts").insert(rows);
   if (error) throw error;
 }
