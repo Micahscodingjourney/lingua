@@ -13,6 +13,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import * as z from "zod/v4";
+import { matchSymbols, ocrPrompt, type OcrSymbol } from "./ocr";
+import type { CharBox, Quad } from "./signs";
 
 export const TAGGING_MODEL = "claude-opus-5-5";
 
@@ -34,6 +36,9 @@ export const TagSuggestion = z.object({
       reading: z.string().describe("Reading in hiragana."),
       meaning: z.string().describe("Short English meaning, as a learner would pick it from four choices."),
       bbox: BBox.describe("Tight box around the word, in absolute pixels of the image as you see it."),
+      symbol_ids: z
+        .array(z.number().int())
+        .describe("When OCR symbols are given: the ids of the symbols that spell this word, in reading order. Empty if OCR missed or misread it."),
       suggested_question: z.enum(["meaning", "reading", "find"]),
       distractors: z.array(z.string()).describe("Three plausible but wrong English meanings for a multiple-choice quiz."),
       reading_distractors: z
@@ -97,16 +102,30 @@ export function scaleBBox(b: { x: number; y: number; w: number; h: number }, ori
 
 export class TaggingRefusedError extends Error {}
 
-export function taggingUserPrompt(seen: [number, number]): string {
-  return `The image you see is ${seen[0]}x${seen[1]} pixels. Tag this sign.`;
+export function taggingUserPrompt(seen: [number, number], ocr?: OcrSymbol[]): string {
+  const base = `The image you see is ${seen[0]}x${seen[1]} pixels. Tag this sign.`;
+  if (!ocr?.length) return base;
+  return `${base}
+
+OCR found these characters, one OCR line per row, each as id:character. OCR can misread or miss characters.
+For each word, set symbol_ids to the ids that spell it exactly, in reading order. If OCR misread or missed any character of the word, leave symbol_ids empty and give your own bbox.
+
+${ocrPrompt(ocr)}`;
 }
 
+/** Where a word's box came from: OCR symbols (tight, with a quad and per-character boxes) or Claude's estimate. */
+export type BoxSource = "ocr" | "claude";
+
+export type TaggedWord = TagSuggestion["words"][number] & { box_source: BoxSource; quad?: Quad; char_boxes?: CharBox[] };
+
 /** The suggestion plus the model that actually answered (a server-side fallback may serve another one). */
-export type TagResult = TagSuggestion & { model: string };
+export type TagResult = Omit<TagSuggestion, "words"> & { words: TaggedWord[]; model: string };
 
 export async function suggestTags(
   image: { base64: string; mediaType: "image/jpeg" | "image/png" | "image/webp"; width: number; height: number },
   client = new Anthropic(),
+  /** OCR symbols in source pixels (ocr.ts). When given, words reuse their outlines. */
+  ocr?: OcrSymbol[],
 ): Promise<TagResult> {
   const seen = resizedSize(image.width, image.height);
   const message = await client.beta.messages.parse({
@@ -121,7 +140,7 @@ export async function suggestTags(
         role: "user",
         content: [
           { type: "image", source: { type: "base64", media_type: image.mediaType, data: image.base64 } },
-          { type: "text", text: taggingUserPrompt(seen) },
+          { type: "text", text: taggingUserPrompt(seen, ocr) },
         ],
       },
     ],
@@ -132,7 +151,11 @@ export async function suggestTags(
   return {
     ...out,
     model: message.model,
-    words: out.words.map((w) => ({ ...w, bbox: scaleBBox(w.bbox, [image.width, image.height], seen) })),
+    words: out.words.map((w): TaggedWord => {
+      const m = ocr ? matchSymbols(w.text, w.symbol_ids, ocr) : null;
+      if (m) return { ...w, bbox: m.bbox, quad: m.quad, char_boxes: m.char_boxes, box_source: "ocr" };
+      return { ...w, bbox: scaleBBox(w.bbox, [image.width, image.height], seen), box_source: "claude" };
+    }),
   };
 }
 
