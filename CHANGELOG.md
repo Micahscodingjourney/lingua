@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Forest green design tokens, Noto Serif JP for characters, recolored bottom nav.
 - Contributing guide, PR template, CI workflow and this changelog (#3).
 
 ### Changed
