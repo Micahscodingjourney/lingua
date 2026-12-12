@@ -39,6 +39,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Looped hiragana (あ, の, ぬ and 12 more) can be written as one stroke, matching schoolbook stroke counts.
 - Backend rejects traces whose stroke count doesn't match the character, reversed short strokes, and pick-one reading guesses rated Easy.
 - Streaks survive a time zone moving back a day; empty modules no longer block a stage.
+- XP and streaks are written atomically, sign XP is granted once per item per day, and sign approval is one transaction.
 - Sign tagging ignores punctuation that NFKC turns into ASCII (～, ㈱, ①).
 
 ## [0.1.0] - 2026-12-04
