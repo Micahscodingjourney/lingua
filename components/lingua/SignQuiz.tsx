@@ -32,6 +32,9 @@ export default function SignQuiz({ questions, onAnswer }: { questions: SignQuest
         <Link href="/dashboard/learn" className="text-forest-700 underline underline-offset-4">
           Back to the path
         </Link>
+        <Link href="/dashboard/signs/share" className="text-sm text-ink-soft underline underline-offset-4">
+          Seen Japanese out in the world? Share a photo
+        </Link>
       </div>
     );
   }

@@ -1,7 +1,8 @@
 /**
  * POST /api/signs/answer { signItemId, value?, tap?: {x,y} }
  * Checks a sign quiz answer, awards XP, and returns the full word so the
- * client can show the reading, meaning and the "write it" trace.
+ * client can show the reading, meaning and the "write it" trace. At level 3
+ * (sign_item_level) any item is asked as find-it, so send `tap`.
  *
  * Learners have no SELECT on sign_items.answer (#6), so the item is read
  * with the service role. Because that skips RLS, this route re-applies the
@@ -14,7 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { awardXp, errorResponse, getLearnedSet, getModules, getProfile, HttpError, requireUser } from "@/lib/server/db";
 import { log } from "@/lib/server/log";
 import { computeProgress, XP } from "@/lib/server/progress";
-import { checkSignAnswer, isReadyFor, type SignQuestionType } from "@/lib/server/signs";
+import { checkSignAnswer, effectiveQuestionType, isReadyFor, type SignLevel, type SignQuestionType } from "@/lib/server/signs";
 
 /** A correct answer earns XP once per item per rolling day. */
 const XP_COOLDOWN_MS = 24 * 60 * 60 * 1000;
@@ -61,8 +62,15 @@ export async function POST(req: Request) {
     const charIds = item.word?.word_characters.map((c) => c.character_id) ?? [];
     if (!item.word || item.word.has_unknown_glyphs || !isReadyFor(charIds, learned)) throw new HttpError(403, "sign_item_not_ready");
 
+    // At level 3 the item is asked as find-it (see effectiveQuestionType). The level
+    // comes from this learner's own answers, read through RLS as the caller.
+    const { data: lvl, error: lvlErr } = await supabase.rpc("sign_item_level", { p_user: user.id, p_item: item.id });
+    if (lvlErr) throw lvlErr;
+    const level = (lvl ?? 1) as SignLevel;
+    const asked = effectiveQuestionType(item.question_type, level);
+
     const bbox = { x: item.bbox_x, y: item.bbox_y, w: item.bbox_w, h: item.bbox_h };
-    const correct = checkSignAnswer({ question_type: item.question_type, bbox, answer: item.answer, image: item.sign }, body);
+    const correct = checkSignAnswer({ question_type: asked, bbox, answer: item.answer, image: item.sign }, body);
     // Write items are a practice trace after answering: no XP here and no SRS review.
     let earns = correct && item.question_type !== "write";
     const admin = createAdminClient();
@@ -81,9 +89,9 @@ export async function POST(req: Request) {
     const xp = earns ? await awardXp(user.id, XP.signCorrect) : null;
     const { error: logErr } = await admin.from("sign_answers").insert({ user_id: user.id, sign_item_id: item.id, correct, xp_awarded: xp?.granted ?? 0 });
     if (logErr) throw logErr;
-    log.info("sign_answered", { user: user.id, item: body.signItemId, type: item.question_type, correct, xp: xp?.granted ?? 0 });
+    log.info("sign_answered", { user: user.id, item: body.signItemId, type: asked, level, correct, xp: xp?.granted ?? 0 });
     const { text, reading, meaning } = item.word;
-    return NextResponse.json({ correct, word: { text, reading, meaning }, bbox, xp });
+    return NextResponse.json({ correct, word: { text, reading, meaning }, bbox, xp, level });
   } catch (e) {
     return errorResponse(e, "/api/signs/answer");
   }

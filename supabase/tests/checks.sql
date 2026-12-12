@@ -100,6 +100,9 @@ begin
   select count(*) into n from module_progress(); assert n > 300, 'module_progress rows ' || n;
   -- answers are not readable by learners; the rest of the item is
   select count(*) into n from sign_items_with_bbox; assert n = 1, 'A reads approved items via view';
+  select count(*) into n from get_sign_feed(auth.uid()) where kind = 'sign' and quad is null; assert n = 1, 'feed has kind/quad';
+  select count(*) into n from get_sign_feed(auth.uid()) where level = 1; assert n = 1, 'feed has level';
+  perform quad, char_boxes from sign_items limit 1; -- learners can read the new shape columns
   begin
     perform answer from sign_items limit 1;
     ok := false;
@@ -137,9 +140,13 @@ begin
   assert ok, 'learner awarded xp';
   insert into attempts (user_id, character_id, skill, score, mistakes_per_stroke)
     values (auth.uid(), 'hira-3042', 'trace', 100, array[0,0,0]);
-  -- uploads only into own folder, only pending
-  insert into signs (storage_path, width, height, category, license, author, uploaded_by)
-    values ('uploads/' || auth.uid() || '/a.jpg', 100, 100, 'grocery', 'own', 'A', auth.uid());
+  -- uploads go through the upload route (service role): no direct inserts
+  begin
+    insert into signs (storage_path, width, height, category, license, author, uploaded_by)
+      values ('uploads/' || auth.uid() || '/a.jpg', 100, 100, 'grocery', 'own', 'A', auth.uid());
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner inserted a signs row directly';
   begin
     insert into signs (storage_path, width, height, category, license, author, uploaded_by, status)
       values ('uploads/' || auth.uid() || '/b.jpg', 100, 100, 'grocery', 'own', 'A', auth.uid(), 'approved');
@@ -151,7 +158,11 @@ begin
     ok := false;
   exception when insufficient_privilege then ok := true; end;
   assert ok, 'learner uploaded into another folder';
-  insert into storage.objects (bucket_id, name) values ('signs', 'uploads/' || auth.uid() || '/a.jpg');
+  begin
+    insert into storage.objects (bucket_id, name) values ('signs', 'uploads/' || auth.uid() || '/a.jpg');
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner uploaded directly to storage';
 end $$;
 
 -- learner B sees no reviews of A and an empty feed
@@ -279,6 +290,69 @@ begin
     select u, id, true, 5 from sign_items limit 1;
 end $$;
 reset role;
+
+-- 6. Real-world media: kind, title, quads and per-character boxes ----------
+do $$
+declare n int; m text; ok boolean; q jsonb := '[[10,20],[60,20],[60,40],[10,40]]';
+begin
+  perform approve_sign('22222222-2222-2222-2222-222222222222', jsonb_build_object(
+    'category', 'restaurants', 'kind', 'menu', 'title', 'Ramen shop menu', 'author', 'NI', 'license', 'own',
+    'items', jsonb_build_array(jsonb_build_object('text', '出口', 'reading', 'でぐち', 'meaning', 'exit',
+      'bbox_x', 10, 'bbox_y', 20, 'bbox_w', 50, 'bbox_h', 20, 'quad', q,
+      'char_boxes', jsonb_build_array(
+        jsonb_build_object('ch', '出', 'quad', '[[10,20],[35,20],[35,40],[10,40]]'::jsonb),
+        jsonb_build_object('ch', '口', 'quad', '[[35,20],[60,20],[60,40],[35,40]]'::jsonb)),
+      'question_type', 'find', 'answer', '出口'))));
+  select kind || '|' || title into m from signs where id = '22222222-2222-2222-2222-222222222222';
+  assert m = 'menu|Ramen shop menu', 'kind/title ' || coalesce(m, 'null');
+  select count(*) into n from sign_items
+   where sign_id = '22222222-2222-2222-2222-222222222222' and quad = q and jsonb_array_length(char_boxes) = 2;
+  assert n = 1, 'quad/char_boxes saved ' || n;
+
+  -- old payloads without quad still work, and leave quad null
+  perform approve_sign('22222222-2222-2222-2222-222222222222', jsonb_build_object('items', jsonb_build_array(
+    jsonb_build_object('text', '出口', 'reading', 'でぐち', 'meaning', 'exit',
+      'bbox_x', 1, 'bbox_y', 2, 'bbox_w', 3, 'bbox_h', 4, 'question_type', 'find', 'answer', '出口'))));
+  select count(*) into n from sign_items where sign_id = '22222222-2222-2222-2222-222222222222' and quad is null;
+  assert n = 1, 'quad null for old payload ' || n;
+  select kind into m from signs where id = '22222222-2222-2222-2222-222222222222';
+  assert m = 'menu', 'kind kept when omitted ' || m;
+
+  -- malformed shapes are rejected
+  begin
+    perform approve_sign('22222222-2222-2222-2222-222222222222', jsonb_build_object('items', jsonb_build_array(
+      jsonb_build_object('text', '出口', 'reading', 'でぐち', 'meaning', 'exit',
+        'bbox_x', 1, 'bbox_y', 2, 'bbox_w', 3, 'bbox_h', 4, 'quad', '[[1,2],[3,4]]'::jsonb,
+        'question_type', 'find', 'answer', '出口'))));
+    ok := false;
+  exception when check_violation then ok := true; end;
+  assert ok, 'three-point quad accepted';
+  begin
+    update signs set kind = 'billboard' where id = '22222222-2222-2222-2222-222222222222';
+    ok := false;
+  exception when check_violation then ok := true; end;
+  assert ok, 'unknown kind accepted';
+  assert public.is_char_boxes('[]'::jsonb), 'empty char_boxes valid';
+  assert not public.is_quad('[[1,2],[3,4],[5,6],[-1,0]]'::jsonb), 'negative point valid';
+end $$;
+
+-- 7. Item levels from answer history ---------------------------------------
+do $$
+declare u uuid := '00000000-0000-0000-0000-00000000000a'; it uuid; n int;
+begin
+  select id into it from sign_items limit 1;
+  delete from sign_answers where user_id = u and sign_item_id = it;
+  assert sign_item_level(u, it) = 1, 'new item level 1';
+  insert into sign_answers (user_id, sign_item_id, correct, created_at) values
+    (u, it, true, now() - interval '6 min'), (u, it, true, now() - interval '5 min');
+  assert sign_item_level(u, it) = 2, 'two right -> 2';
+  insert into sign_answers (user_id, sign_item_id, correct, created_at) values
+    (u, it, true, now() - interval '4 min'), (u, it, true, now() - interval '3 min'), (u, it, true, now() - interval '2 min');
+  assert sign_item_level(u, it) = 3, 'capped at 3';
+  insert into sign_answers (user_id, sign_item_id, correct, created_at) values (u, it, false, now() - interval '1 min');
+  n := sign_item_level(u, it);
+  assert n = 2, 'wrong drops one level, got ' || n;
+end $$;
 
 select tier, count(*) as modules, sum(n) as characters
 from (select m.tier, m.sort_order, count(c.id) n from modules m join characters c on c.module_id = m.id group by m.id) t

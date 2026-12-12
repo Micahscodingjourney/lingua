@@ -65,6 +65,36 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/*
+ * Background accent: washi grain with a faint green wash, plus the asanoha
+ * pattern. Two fixed layers behind everything, never interactive,
+ * kept quiet enough that the tracing canvas and sign photos stay the focus.
+ */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::before {
+  background-image:
+    url("/textures/washi.svg"),
+    radial-gradient(120% 60% at 100% 0%, rgb(143 185 161 / 0.22), transparent 60%),
+    radial-gradient(90% 50% at 0% 100%, rgb(184 145 58 / 0.08), transparent 65%);
+  background-size: 240px 240px, 100% 100%, 100% 100%;
+}
+
+/* Asanoha (hemp leaf): a traditional motif for growth, fading from the top corner. */
+body::after {
+  background: url("/textures/asanoha.svg") 0 0 / 36px auto;
+  opacity: 0.16;
+  -webkit-mask-image: radial-gradient(120% 60% at 100% 0%, #000, transparent 75%);
+  mask-image: radial-gradient(120% 60% at 100% 0%, #000, transparent 75%);
+}
+
 /* The writing surface must not scroll or select on touch. */
 .trace-surface,
 .trace-surface * {
