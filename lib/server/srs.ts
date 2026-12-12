@@ -113,6 +113,7 @@ export function gradeReview(row: ReviewRow, rating: Grade, now = new Date()): Re
 export function isSkillLearned(row: Pick<ReviewRow, "state" | "scheduled_days">): boolean {
   return row.state === State.Review && row.scheduled_days >= LEARNED_MIN_INTERVAL_DAYS;
 }
+
 /** A character is Learned when both its write and read cards are learned. */
 export function learnedSet(rows: Pick<ReviewRow, "character_id" | "skill" | "state" | "scheduled_days">[]): Set<number> {
   const skills = new Map<number, Set<Skill>>();
@@ -127,3 +128,34 @@ export function learnedSet(rows: Pick<ReviewRow, "character_id" | "skill" | "sta
   return out;
 }
 
+/**
+ * Order a set of due cards for one session: oldest due first, alternating
+ * write and read, and never the same character twice in a row (so the read
+ * card doesn't give away the answer to the write card just shown).
+ */
+export function orderReviewQueue<T extends Pick<ReviewRow, "character_id" | "skill" | "due">>(due: T[], limit = 50): T[] {
+  const byDue = (a: T, b: T) => a.due.localeCompare(b.due);
+  const pools: Record<Skill, T[]> = {
+    write: due.filter((r) => r.skill === "write").sort(byDue),
+    read: due.filter((r) => r.skill === "read").sort(byDue),
+  };
+  const out: T[] = [];
+  let next: Skill = (pools.write[0]?.due ?? "~") <= (pools.read[0]?.due ?? "~") ? "write" : "read";
+  while (out.length < limit && (pools.write.length || pools.read.length)) {
+    const prev = out[out.length - 1]?.character_id;
+    const order: Skill[] = [next, next === "write" ? "read" : "write"];
+    let picked: T | undefined;
+    for (const skill of order) {
+      const idx = pools[skill].findIndex((r) => r.character_id !== prev);
+      if (idx >= 0) {
+        picked = pools[skill].splice(idx, 1)[0];
+        break;
+      }
+    }
+    // Only cards of the previous character remain: take one anyway.
+    picked ??= (pools[next].shift() ?? pools[next === "write" ? "read" : "write"].shift())!;
+    out.push(picked);
+    next = picked.skill === "write" ? "read" : "write";
+  }
+  return out;
+}
