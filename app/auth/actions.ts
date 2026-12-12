@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { NATIVE_AUTH_CALLBACK } from "@/lib/native/platform";
 
 /** Where the browser came from, e.g. http://localhost:3000 or http://192.168.1.23:3000. */
 async function siteOrigin() {
@@ -33,6 +34,51 @@ export async function signInWithGoogle() {
     redirect("/login?error=google_unavailable");
   }
   redirect(data.url);
+}
+
+/**
+ * iOS app: returns Google's sign-in URL instead of redirecting, because Google
+ * blocks sign-in inside embedded web views. The app opens it in the system
+ * sign-in sheet (ASWebAuthenticationSession), which returns to
+ * lingua://auth/callback. That URL must be listed under Supabase Redirect URLs.
+ * The PKCE verifier cookie is set on this response, inside the app's web view,
+ * so the code exchange later happens there too.
+ */
+export async function getGoogleSignInUrlForApp(): Promise<{ url: string } | { error: string }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: NATIVE_AUTH_CALLBACK, skipBrowserRedirect: true },
+  });
+  if (error || !data.url) return { error: "google_unavailable" };
+  return { url: data.url };
+}
+
+/**
+ * iOS app: exchanges a Sign in with Apple identity token for a Supabase
+ * session (cookies are set on this response). Supabase checks the token was
+ * issued to our bundle id and that it carries SHA-256(nonce).
+ */
+export async function signInWithAppleToken(input: {
+  identityToken: string;
+  nonce: string;
+  givenName?: string;
+  familyName?: string;
+}): Promise<{ ok: true } | { error: string }> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithIdToken({
+    provider: "apple",
+    token: input.identityToken,
+    nonce: input.nonce,
+  });
+  if (error) return { error: "apple_failed" };
+
+  // Apple shares the name only on the very first sign-in; keep it if we got it.
+  const fullName = [input.givenName, input.familyName].filter(Boolean).join(" ").trim();
+  if (fullName) {
+    await supabase.auth.updateUser({ data: { full_name: fullName } });
+  }
+  return { ok: true };
 }
 
 export async function signout() {

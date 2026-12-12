@@ -21,6 +21,12 @@ A mobile-first Japanese reading and writing app: trace every kana and kanji stro
 
 ---
 
+## iPhone app
+
+Lingua ships to the App Store as a Capacitor shell around the website. Build, TestFlight and submission steps: [docs/ios.md](docs/ios.md).
+
+---
+
 ## Features
 
 | Module | Description |
