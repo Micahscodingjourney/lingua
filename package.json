@@ -12,10 +12,14 @@
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "eval:strokes": "node evals/strokes/run.mts",
-    "eval:signs": "node evals/signs/run.mts"
+    "eval:signs": "node evals/signs/run.mts",
+    "ios:sync": "cap sync ios && node scripts/ios/stamp-offline-url.mjs",
+    "ios:open": "cap open ios"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
     "@supabase/ssr": "^0.9.0",
     "@supabase/supabase-js": "^2.100.1",
     "framer-motion": "^15.0.2",
@@ -27,6 +31,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22.20.8",
