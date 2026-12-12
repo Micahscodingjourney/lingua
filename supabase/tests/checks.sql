@@ -354,6 +354,59 @@ begin
   assert n = 2, 'wrong drops one level, got ' || n;
 end $$;
 
+-- 8. Articles and the reading feed -----------------------------------------
+insert into articles (id, slug, topic, status, sources, fact_sheet) values
+  ('33333333-3333-3333-3333-333333333333', 'exit-signs', 'society', 'approved',
+   '[{"outlet":"Example","title":"Exit signs","url":"https://example.com/a"}]', '{"facts":["x"]}'),
+  ('44444444-4444-4444-4444-444444444444', 'draft', 'society', 'pending',
+   '[{"outlet":"Example","title":"Draft","url":"https://example.com/b"}]', null);
+insert into article_versions (article_id, tier, title, tokens) values
+  ('33333333-3333-3333-3333-333333333333', 'beginner', '出口', '[{"text":"です"}]'),
+  ('33333333-3333-3333-3333-333333333333', 'intermediate', '出口', '[{"text":"口","reading":"くち"}]'),
+  ('44444444-4444-4444-4444-444444444444', 'beginner', '出口', '[{"text":"口"}]');
+do $$
+declare n int;
+begin
+  select (char_counts ->> 'kanji-51fa')::int into n from article_versions where tier = 'intermediate';
+  assert n = 1, 'char_counts 出 ' || n;
+  select (char_counts ->> 'kanji-53e3')::int into n from article_versions where tier = 'intermediate';
+  assert n = 2, 'char_counts 口 ' || n;
+  update article_versions set title = '鬱出口' where tier = 'intermediate';
+  select unknown_glyphs into n from article_versions where tier = 'intermediate';
+  assert n = 1, 'unknown glyph counted ' || n;
+  update article_versions set title = '出口。' where tier = 'intermediate';
+  select unknown_glyphs into n from article_versions where tier = 'intermediate';
+  assert n = 0, 'punctuation not unknown ' || n;
+end $$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+do $$
+declare r record; n int; ok boolean;
+begin
+  -- A has learned 出 and 口 only: intermediate (all 出口口) is readable, beginner (です) is not
+  select count(*) into n from get_reading_feed(auth.uid());
+  assert n = 1, 'feed shows approved articles only, got ' || n;
+  select * into r from get_reading_feed(auth.uid());
+  assert r.tier = 'intermediate' and not r.assisted and r.coverage = 1, 'picked ' || row_to_json(r)::text;
+  -- nothing readable at 100%+: fall back to the easiest version, assisted
+  select * into r from get_reading_feed(auth.uid(), 20, 1.01);
+  assert r.tier = 'beginner' and r.assisted and r.coverage = 0.5, 'fallback ' || row_to_json(r)::text;
+  -- learners see versions of approved articles, never the fact sheet
+  select count(*) into n from article_versions; assert n = 2, 'versions visible ' || n;
+  begin
+    perform fact_sheet from articles limit 1;
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner read fact_sheet';
+  begin
+    insert into articles (slug, topic, sources) values ('x', 'life', '[{"url":"u"}]');
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner created article';
+end $$;
+reset role;
+
 select tier, count(*) as modules, sum(n) as characters
 from (select m.tier, m.sort_order, count(c.id) n from modules m join characters c on c.module_id = m.id group by m.id) t
 group by tier order by min(sort_order);
