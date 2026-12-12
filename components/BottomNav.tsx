@@ -14,11 +14,11 @@ const navItems = [
     ),
   },
   {
-    href: "/dashboard/vocab",
-    label: "Vocab",
+    href: "/dashboard/learn",
+    label: "Learn",
     icon: (active: boolean) => (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-        <path d="M12 6.25278V19.2528M12 6.25278C10.8321 5.47686 9.24649 5 7.5 5C5.75351 5 4.16789 5.47686 3 6.25278V19.2528C4.16789 18.4769 5.75351 18 7.5 18C9.24649 18 10.8321 18.4769 12 19.2528M12 6.25278C13.1679 5.47686 14.7535 5 16.5 5C18.2465 5 19.8321 5.47686 21 6.25278V19.2528C19.8321 18.4769 18.2465 18 16.5 18C14.7535 18 13.1679 18.4769 12 19.2528" stroke={active ? "var(--color-forest-700)" : "var(--color-ink-soft)"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M5 19c3-1 4-4 7-4s4 3 7 2M5 5h6v6H5zM13 9h6" stroke={active ? "var(--color-forest-700)" : "var(--color-ink-soft)"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
   },
@@ -42,14 +42,18 @@ const navItems = [
   },
 ];
 
+/** Full-screen flows hide the nav so the writing area gets the whole screen. */
+const FOCUS_ROUTES = ["/dashboard/lesson", "/dashboard/review", "/dashboard/signs"];
+
 export default function BottomNav() {
   const pathname = usePathname();
+  if (FOCUS_ROUTES.some((r) => pathname.startsWith(r))) return null;
 
   return (
     <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-paper/95 backdrop-blur border-t border-rule px-2 pb-safe">
       <div className="flex items-center justify-around py-2">
         {navItems.map((item) => {
-          const active = pathname === item.href;
+          const active = item.href === "/dashboard" ? pathname === item.href : pathname.startsWith(item.href);
           return (
             <Link
               key={item.href}
