@@ -193,7 +193,9 @@ export const SIGNS: SignPhoto[] = [
 export function getSignQuestions(): SignQuestion[] {
   const [s1, s2, menu] = SIGNS;
   return [
-    { type: "meaning", photo: menu, targetId: "w-kaki", choices: shuffle(["oyster", "squid", "persimmon", "crab"]) },
+    { type: "meaning", photo: menu, targetId: "w-kaki", choices: shuffle(["oyster", "squid", "persimmon", "crab"]), level: 1 },
+    { type: "meaning", photo: menu, targetId: "w-ika", choices: shuffle(["squid", "oyster", "octopus", "eel"]), level: 2 },
+    { type: "meaning", photo: menu, targetId: "w-kaki", choices: [], level: 3 },
     { type: "meaning", photo: s1, targetId: "w-deguchi", choices: shuffle(["exit", "entrance", "transfer", "north"]) },
     { type: "reading", photo: s2, targetId: "w-iriguchi", choices: shuffle(["いりぐち", "でぐち", "いりくち", "にゅうこう"]) },
     { type: "find", photo: s1, targetId: "w-kitaguchi", prompt: "Tap the word for north exit" },

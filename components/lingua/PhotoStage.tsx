@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { SignPhoto, WordBox } from "@/lib/lingua/types";
-import { FULL_VIEW, quadBounds, zoomTo } from "@/lib/lingua/zoom";
+import { CONTEXT_ZOOM, FULL_VIEW, quadBounds, zoomTo, type ZoomOptions } from "@/lib/lingua/zoom";
 
 const DEFAULT_W = 4;
 const DEFAULT_H = 3;
@@ -20,8 +20,11 @@ export default function PhotoStage({
   tappable,
   wrongId,
   onTap,
+  context,
 }: {
   photo: SignPhoto;
+  /** Level 2: frame the word with more of the photo around it. */
+  context?: boolean;
   /** Word to zoom into and spotlight. Leave out to show the whole photo (find-it). */
   focusId?: string;
   /** Word to outline without zooming (e.g. the answer after a find-it). */
@@ -45,13 +48,15 @@ export default function PhotoStage({
     return () => clearTimeout(t);
   }, [focus, photo.id, reduceMotion]);
 
-  const view = useMemo(() => {
-    if (!focus || !zoomed) return FULL_VIEW;
-    return zoomTo(focus.quad ? quadBounds(focus.quad) : focus, width, height);
-  }, [focus, zoomed, width, height]);
+  const target = useMemo(() => {
+    if (!focus) return FULL_VIEW;
+    const opts: ZoomOptions = context ? CONTEXT_ZOOM : {};
+    return zoomTo(focus.quad ? quadBounds(focus.quad) : focus, width, height, opts);
+  }, [focus, width, height, context]);
+  const view = focus && zoomed ? target : FULL_VIEW;
 
   const spotlight = !!focus && zoomed;
-  const canZoom = !!focus && zoomTo(focus.quad ? quadBounds(focus.quad) : focus, width, height).scale > 1.05;
+  const canZoom = target.scale > 1.05;
   const transition = reduceMotion ? { duration: 0 } : { type: "tween" as const, ease: "easeInOut" as const, duration: 1.2 };
 
   return (
@@ -91,7 +96,7 @@ export default function PhotoStage({
               fill="#0f1a14"
               mask={`url(#${maskId})`}
               initial={false}
-              animate={{ opacity: spotlight ? 0.6 : 0 }}
+              animate={{ opacity: spotlight ? (context ? 0.4 : 0.6) : 0 }}
               transition={transition}
             />
             <motion.polygon
