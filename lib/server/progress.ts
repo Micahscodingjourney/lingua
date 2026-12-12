@@ -91,7 +91,8 @@ export function computeProgress(modules: ModuleInfo[], learned: Set<string>, pla
     let unlocked: boolean;
     if (STAGES.indexOf(stage) < placementIdx) unlocked = true;
     else if (pos === 1) unlocked = stageUnlocked(stage);
-    else unlocked = !!prev && statuses[statuses.length - 1].unlocked && learnedRatio(prev.character_ids, learned) >= UNLOCK_RATIO;
+    // An empty module (no seeded characters yet) never blocks the next one.
+    else unlocked = !!prev && statuses[statuses.length - 1].unlocked && (prev.character_ids.length === 0 || learnedRatio(prev.character_ids, learned) >= UNLOCK_RATIO);
     statuses.push({ id: m.id, stage, unlocked, learnedRatio: ratio, isCheckpoint: pos % CHECKPOINT_EVERY === 0 });
     prev = m;
   }
@@ -151,8 +152,10 @@ export interface StreakState {
  */
 export function applyActivity(s: StreakState, now: Date, timeZone = "UTC"): StreakState & { bonusXp: number; newDay: boolean } {
   const today = localDate(now, timeZone);
-  if (s.last_active_date === today) return { ...s, bonusXp: 0, newDay: false };
   const gap = s.last_active_date ? dayDiff(s.last_active_date, today) : Infinity;
+  // Same day, or the time zone moved backward (Tokyo Jan 6, then LA Jan 5):
+  // no change, no second bonus, and last_active_date never moves back.
+  if (gap <= 0) return { ...s, bonusXp: 0, newDay: false };
   const streak = gap === 1 ? s.streak + 1 : 1;
   return {
     streak,

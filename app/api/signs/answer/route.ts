@@ -31,6 +31,7 @@ interface Row {
   bbox_h: number;
   answer: string;
   word: { text: string; reading: string; meaning: string; has_unknown_glyphs: boolean; word_characters: { character_id: string }[] } | null;
+  sign: { status: string; width: number; height: number };
 }
 
 export async function POST(req: Request) {
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
     const [{ data, error }, profile, learned, modules] = await Promise.all([
       createAdminClient()
         .from("sign_items")
-        .select("id, question_type, bbox_x, bbox_y, bbox_w, bbox_h, answer, word:words(text, reading, meaning, has_unknown_glyphs, word_characters(character_id)), sign:signs!inner(status)")
+        .select("id, question_type, bbox_x, bbox_y, bbox_w, bbox_h, answer, word:words(text, reading, meaning, has_unknown_glyphs, word_characters(character_id)), sign:signs!inner(status, width, height)")
         .eq("id", body.signItemId)
         .eq("sign.status", "approved")
         .maybeSingle(),
@@ -58,8 +59,8 @@ export async function POST(req: Request) {
     if (!item.word || item.word.has_unknown_glyphs || !isReadyFor(charIds, learned)) throw new HttpError(403, "sign_item_not_ready");
 
     const bbox = { x: item.bbox_x, y: item.bbox_y, w: item.bbox_w, h: item.bbox_h };
-    const correct = checkSignAnswer({ question_type: item.question_type, bbox, answer: item.answer }, body);
-    // Write items are graded by the trace scorer, so they earn nothing here.
+    const correct = checkSignAnswer({ question_type: item.question_type, bbox, answer: item.answer, image: item.sign }, body);
+    // Write items are a practice trace after answering: no XP here and no SRS review.
     const earns = correct && item.question_type !== "write";
     const xp = earns ? await awardXp(user.id, XP.signCorrect) : null;
     log.info("sign_answered", { user: user.id, item: body.signItemId, type: item.question_type, correct, xp: xp?.granted ?? 0 });

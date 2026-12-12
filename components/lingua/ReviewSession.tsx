@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import TraceCard from "./TraceCard";
+import GlyphSequence from "./GlyphSequence";
 import { Button, ChoiceGrid, GradeStamp, TopBar } from "./ui";
 import { CHARACTERS, readChoices } from "@/lib/lingua/mock";
 import type { ReviewItem, ReviewOutcome, ReviewRating, TraceResult } from "@/lib/lingua/types";
@@ -79,7 +79,7 @@ export default function ReviewSession({ queue, onRate }: { queue: ReviewItem[]; 
                 Write <span className="text-forest-700">“{c.script === "kanji" ? c.meaning : c.romaji}”</span>
                 {c.script !== "kanji" && <span className="text-ink-soft"> in {c.script}</span>}
               </h2>
-              <TraceCard char={c.char} mode="blind" onComplete={setTrace} />
+              <GlyphSequence text={c.char} mode="blind" onComplete={setTrace} />
               <div className="flex min-h-12 items-center justify-center">{trace && <GradeStamp grade={trace.grade} score={trace.score} />}</div>
             </>
           ) : (

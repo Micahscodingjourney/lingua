@@ -31,6 +31,10 @@ export const CHARACTERS: Record<string, CharacterItem> = Object.fromEntries(
     kana("h-su", "す", "su", "hiragana", "A swing with a loop.", 2),
     kana("h-se", "せ", "se", "hiragana", "A mouth saying “say”.", 3),
     kana("h-so", "そ", "so", "hiragana", "A zigzag thread being sewn.", 1),
+    kana("h-kya", "きゃ", "kya", "hiragana", "き plus a small ゃ, written in the lower left of its square.", 7),
+    kana("h-kyu", "きゅ", "kyu", "hiragana", undefined, 6),
+    kana("h-kyo", "きょ", "kyo", "hiragana", undefined, 6),
+    kana("k-fa", "ファ", "fa", "katakana", "フ plus a small ァ: the “f” sound in loanwords.", 3),
     kana("k-a", "ア", "a", "katakana", "An axe swung down.", 2),
     kana("k-i", "イ", "i", "katakana", "An easel leaning.", 2),
     kana("k-u", "ウ", "u", "katakana", "う with a hat.", 3),
@@ -98,6 +102,7 @@ export const STAGES: Stage[] = [
     modules: [
       mod({ id: "hira-a", title: "あ row", subtitle: "a · i · u · e · o", script: "hiragana", learnedRatio: 1, locked: false, ids: ["h-a", "h-i", "h-u", "h-e", "h-o"] }),
       mod({ id: "hira-ka", title: "か row", subtitle: "ka · ki · ku · ke · ko", script: "hiragana", learnedRatio: 0.6, locked: false, ids: ["h-ka", "h-ki", "h-ku", "h-ke", "h-ko"] }),
+      mod({ id: "hira-combo", title: "Combos", subtitle: "kya · kyu · kyo", script: "hiragana", learnedRatio: 0, locked: false, ids: ["h-kya", "h-kyu", "h-kyo"] }),
       mod({ id: "hira-sa", title: "さ row", subtitle: "sa · shi · su · se · so", script: "hiragana", learnedRatio: 0, locked: true, hasCheckpoint: true, ids: ["h-sa", "h-shi", "h-su", "h-se", "h-so"] }),
     ],
   },
