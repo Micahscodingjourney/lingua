@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- News reader (Reading → Read today's news): Lingua's own articles at the hardest level you can read, furigana only on kanji you haven't learned, words you can read underlined, tap a word for its reading and meaning, plus sources (参考) and corrections.
 - Admin article drafting: Claude extracts a fact sheet from pasted reports, writes beginner, intermediate and advanced versions from the facts only, and approval is blocked while a version is too close to a source.
 - Articles schema for easy-Japanese news written by Lingua: tiered versions, character counts, a reading feed that picks the hardest version a learner can read at 95% coverage, and a copied-text check against sources.
 - Sign quiz levels on screen: Focus (zoomed in), In context (wider view) and Find it (whole photo, tap the word).

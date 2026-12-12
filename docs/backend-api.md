@@ -33,6 +33,13 @@ The server always computes scores and FSRS ratings; clients send only raw result
 | `POST /api/signs/answer` | `{ signItemId, value? , tap?: { x, y } }` (tap in original image pixels; level 3 items are always find-it, so send `tap`) | `{ correct, word, bbox, xp, level }` |
 | `POST /api/signs/upload` | multipart: `photo` (JPEG/PNG/WebP, 10 MB), `category`, `kind?`, `location?`, `accept_terms` (= `UPLOAD_TERMS_VERSION`) | 201 `{ id, status: "pending" }`; 400 `terms_not_accepted`, 413, 415, 422 `photo_too_small` / `not_an_image`, 429 `too_many_pending_uploads` (20). Re-encoded without EXIF/GPS, at most 3000 px. |
 
+## News (Lingua's own easy-Japanese articles)
+
+| Route | Body / query | Returns |
+|---|---|---|
+| `GET /api/articles?limit=20` | | `{ items: [{ article_id, slug, topic, published_on, tier, title, coverage, assisted, sources, correction }] }`: per article the hardest tier at 95% coverage, else the easiest with `assisted: true` |
+| `GET /api/articles/:id?tier=` | `tier?` beginner, intermediate or advanced | `{ id, slug, topic, publishedOn, sources, correction, tier, tiers: [{ tier, coverage }], coverage, assisted, title, tokens }`; tokens are `{ text, furigana?, reading?, meaning?, known }` (furigana only on words with an unlearned kanji); 404 `article_not_found` |
+
 ## Admin (profiles.is_admin)
 
 | Route | Body | Returns |
