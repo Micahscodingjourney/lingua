@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Community photo uploads (`POST /api/signs/upload`): upload terms with a version, server-side EXIF and GPS stripping, size checks, 20 pending per learner.
 - Real-world media in the sign feed: photo kinds (menu, packaging, notice, board), Shops and Notices categories, word outlines and per-character boxes, and source titles for credits.
 - Sign in with Google (Supabase OAuth) replaces email and password sign-in.
 - Combo kana (きゃ, ファ) and multi-character sign words are traced one square at a time and scored as one.
@@ -35,6 +36,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Kana choices for sign reading questions; finger-sized find-it tap padding.
 
 ### Changed
+- Learners can no longer insert sign rows or Storage objects directly; uploads go through the upload route.
 - Free tracing practice now checks every stroke instead of self-grading.
 - App copy, metadata and README now describe a Japanese-only reading and writing app (#2).
 
