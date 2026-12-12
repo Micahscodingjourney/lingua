@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to Lingua are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- Contributing guide, PR template, CI workflow and this changelog (#3).
+- Vitest unit test harness, SM-2 tests, and a unit test step in CI (#4).
+- Playwright e2e on Pixel 7 and desktop, with auth-gate and phone layout specs (#9).
+
+### Changed
+- App copy, metadata and README now describe a Japanese-only reading and writing app (#2).
+
+### Removed
+- Speaking and listening modules, ElevenLabs TTS route, and Pronounce buttons (#2).
+
+## [0.1.0] - 2026-12-04
+
+### Added
+- v1: reading, listening, speaking, vocab flashcards, kana and kanji tracing, kana assessment, Supabase auth, SM-2 scheduling.
