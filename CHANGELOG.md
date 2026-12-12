@@ -12,6 +12,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Playwright e2e on Pixel 7 and desktop, with auth-gate and phone layout specs (#9).
 
 ### Changed
+- Free tracing practice now checks every stroke instead of self-grading.
 - App copy, metadata and README now describe a Japanese-only reading and writing app (#2).
 
 ### Removed
