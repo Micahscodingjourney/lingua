@@ -120,12 +120,17 @@ export interface WordBox {
   h: number;
   /** Character ids this word uses; the photo only appears once all are learned. */
   characterIds: string[];
+  /** Optional tighter outline (fractions, clockwise from the text's top-left) for tilted or vertical text. */
+  quad?: [number, number][];
 }
 
 export interface SignPhoto {
   id: string;
   category: SignCategory;
   imageUrl?: string; // absent in the demo, which renders mock signs
+  /** Source pixel size; sets the stage's aspect ratio. Defaults to 4:3. */
+  width?: number;
+  height?: number;
   alt: string;
   words: WordBox[];
   credit?: { author: string; license: string; sourceUrl?: string };
