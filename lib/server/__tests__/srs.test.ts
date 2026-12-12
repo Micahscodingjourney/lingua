@@ -19,8 +19,8 @@ describe("ratings", () => {
 describe("scheduling", () => {
   it("write and read cards schedule independently", () => {
     const t0 = new Date("2026-12-12T09:00:00Z");
-    let w = newReviewRow("u", 1, "write", t0);
-    let r = newReviewRow("u", 1, "read", t0);
+    let w = newReviewRow("u", "hira-3042", "write", t0);
+    let r = newReviewRow("u", "hira-3042", "read", t0);
     w = gradeReview(w, Rating.Again, t0);
     r = gradeReview(r, Rating.Easy, t0);
     expect(new Date(r.due).getTime()).toBeGreaterThan(new Date(w.due).getTime());
@@ -30,7 +30,7 @@ describe("scheduling", () => {
 
   it("reaches Learned after several good reviews", () => {
     let t = new Date("2026-12-12T09:00:00Z");
-    let row: ReviewRow = newReviewRow("u", 1, "write", t);
+    let row: ReviewRow = newReviewRow("u", "hira-3042", "write", t);
     for (let i = 0; i < 8 && !isSkillLearned(row); i++) {
       row = gradeReview(row, Rating.Good, t);
       t = new Date(row.due);
@@ -42,19 +42,19 @@ describe("scheduling", () => {
   it("needs both skills for a learned character", () => {
     const learnedRow = { state: State.Review, scheduled_days: 10 };
     const set = learnedSet([
-      { character_id: 1, skill: "write", ...learnedRow },
-      { character_id: 1, skill: "read", ...learnedRow },
-      { character_id: 2, skill: "write", ...learnedRow },
-      { character_id: 2, skill: "read", state: State.Review, scheduled_days: 3 },
+      { character_id: "hira-3042", skill: "write", ...learnedRow },
+      { character_id: "hira-3042", skill: "read", ...learnedRow },
+      { character_id: "hira-3044", skill: "write", ...learnedRow },
+      { character_id: "hira-3044", skill: "read", state: State.Review, scheduled_days: 3 },
     ]);
-    expect([...set]).toEqual([1]);
+    expect([...set]).toEqual(["hira-3042"]);
   });
 });
 
 describe("review queue", () => {
   it("alternates skills and avoids the same character back to back", () => {
     const base = Date.parse("2026-12-12T00:00:00Z");
-    const due = [1, 2, 3].flatMap((c, i) => [
+    const due = ["hira-3042", "hira-3044", "hira-3046"].flatMap((c, i) => [
       { character_id: c, skill: "write" as const, due: new Date(base + i * day).toISOString() },
       { character_id: c, skill: "read" as const, due: new Date(base + i * day + 1).toISOString() },
     ]);

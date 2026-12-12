@@ -21,7 +21,7 @@ export type Skill = "write" | "read";
 /** A `reviews` row as stored in Postgres (snake_case, timestamps as ISO strings). */
 export interface ReviewRow {
   user_id: string;
-  character_id: number;
+  character_id: string;
   skill: Skill;
   due: string;
   stability: number;
@@ -64,7 +64,7 @@ export function rowToCard(row: ReviewRow): Card {
 
 export function cardToRow(
   card: Card,
-  key: { user_id: string; character_id: number; skill: Skill },
+  key: { user_id: string; character_id: string; skill: Skill },
 ): ReviewRow {
   return {
     ...key,
@@ -83,7 +83,7 @@ export function cardToRow(
 
 export function newReviewRow(
   user_id: string,
-  character_id: number,
+  character_id: string,
   skill: Skill,
   now = new Date(),
 ): ReviewRow {
@@ -115,15 +115,15 @@ export function isSkillLearned(row: Pick<ReviewRow, "state" | "scheduled_days">)
 }
 
 /** A character is Learned when both its write and read cards are learned. */
-export function learnedSet(rows: Pick<ReviewRow, "character_id" | "skill" | "state" | "scheduled_days">[]): Set<number> {
-  const skills = new Map<number, Set<Skill>>();
+export function learnedSet(rows: Pick<ReviewRow, "character_id" | "skill" | "state" | "scheduled_days">[]): Set<string> {
+  const skills = new Map<string, Set<Skill>>();
   for (const r of rows) {
     if (!isSkillLearned(r)) continue;
     const s = skills.get(r.character_id) ?? new Set<Skill>();
     s.add(r.skill);
     skills.set(r.character_id, s);
   }
-  const out = new Set<number>();
+  const out = new Set<string>();
   for (const [id, s] of skills) if (s.has("write") && s.has("read")) out.add(id);
   return out;
 }
