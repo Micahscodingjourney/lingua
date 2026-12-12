@@ -6,6 +6,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 
 ### Added
 - Real-world media in the sign feed: photo kinds (menu, packaging, notice, board), Shops and Notices categories, word outlines and per-character boxes, and source titles for credits.
+- Public privacy policy (/privacy) and support (/support) pages, needed for the App Store listing.
 - Account page with sign out and permanent account deletion (App Store guideline 5.1.1(v)).
 - `docs/ios.md`: step-by-step guide to deploy, build, TestFlight and submit the iOS app.
 - iOS app: Taptic Engine haptics while tracing (tick, success, mistake) and an optional daily practice reminder.
