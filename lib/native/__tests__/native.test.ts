@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { callbackPathFromNativeUrl } from "../auth";
 import { NATIVE_AUTH_CALLBACK, isNativeUserAgent } from "../platform";
+import { parseTime } from "../reminders";
 
 describe("isNativeUserAgent", () => {
   it("spots the iOS app's user agent", () => {
@@ -32,5 +33,18 @@ describe("callbackPathFromNativeUrl", () => {
     expect(callbackPathFromNativeUrl(`${NATIVE_AUTH_CALLBACK}?error=access_denied`)).toBe(
       "/login?error=auth_callback_failed",
     );
+  });
+});
+
+describe("parseTime", () => {
+  it("reads 24-hour times", () => {
+    expect(parseTime("07:05")).toEqual({ hour: 7, minute: 5 });
+    expect(parseTime("23:59")).toEqual({ hour: 23, minute: 59 });
+  });
+
+  it("rejects anything else", () => {
+    expect(parseTime("24:00")).toBeNull();
+    expect(parseTime("7:05")).toBeNull();
+    expect(parseTime("")).toBeNull();
   });
 });
