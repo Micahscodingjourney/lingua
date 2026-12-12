@@ -1,0 +1,50 @@
+/**
+ * POST /api/reviews/grade
+ * write: { characterId, skill: "write", mistakesPerStroke: number[] }
+ * read:  { characterId, skill: "read", correct: boolean, responseMs?: number }
+ * The server computes the score and FSRS rating; clients never send a rating.
+ */
+import { NextResponse } from "next/server";
+import * as z from "zod/v4";
+import { awardXp, errorResponse, getReview, HttpError, insertAttempt, requireUser, upsertReviews } from "@/lib/server/db";
+import { XP } from "@/lib/server/progress";
+import { scoreTrace } from "@/lib/server/scoring";
+import { log } from "@/lib/server/log";
+import { gradeReview, isSkillLearned, ratingForRead, ratingForWrite } from "@/lib/server/srs";
+
+const Body = z.discriminatedUnion("skill", [
+  z.object({ characterId: z.number().int().positive(), skill: z.literal("write"), mistakesPerStroke: z.array(z.number().int().min(0)).min(1) }),
+  z.object({ characterId: z.number().int().positive(), skill: z.literal("read"), correct: z.boolean(), responseMs: z.number().int().min(0).optional() }),
+]);
+
+export async function POST(req: Request) {
+  try {
+    const { supabase, user } = await requireUser();
+    const body = Body.parse(await req.json());
+    const now = new Date();
+    const row = await getReview(supabase, user.id, body.characterId, body.skill);
+    if (!row) throw new HttpError(404, "no_review_card");
+
+    let rating, score: number, xpAmount: number, mistakes: number[] | null = null;
+    if (body.skill === "write") {
+      const t = scoreTrace(body.mistakesPerStroke);
+      rating = ratingForWrite(t.grade, t.hintsShown);
+      score = t.score;
+      xpAmount = XP.reviewWrite[t.grade];
+      mistakes = body.mistakesPerStroke;
+    } else {
+      rating = ratingForRead(body.correct, body.responseMs);
+      score = body.correct ? 100 : 0;
+      xpAmount = body.correct ? XP.reviewRead : 0;
+    }
+
+    const next = gradeReview(row, rating, now);
+    await upsertReviews(supabase, [next]);
+    await insertAttempt(supabase, { user_id: user.id, character_id: body.characterId, skill: body.skill === "write" ? "blind" : "read", score, mistakes_per_stroke: mistakes, xp_awarded: xpAmount });
+    const xp = await awardXp(supabase, user.id, xpAmount, now);
+    log.info("review_graded", { user: user.id, character: body.characterId, skill: body.skill, score, rating, state: next.state, nextDue: next.due });
+    return NextResponse.json({ score, rating, nextDue: next.due, skillLearned: isSkillLearned(next), xp });
+  } catch (e) {
+    return errorResponse(e, "/api/reviews/grade");
+  }
+}
