@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Review session alternating blind writing and reading, with suggested FSRS ratings.
 - Five-step lesson loop: see, watch, trace, write blind, read.
 - Learning path screen with stages, modules, unlock rule and checkpoints.
 - TraceCard: stroke-checked writing on a genkō grid with watch, trace and blind modes, brush ink, hints and haptics; youyin stroke data for 124 characters.
