@@ -17,6 +17,9 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ### Removed
 - Speaking and listening modules, ElevenLabs TTS route, and Pronounce buttons (#2).
 
+### Fixed
+- Looped hiragana (あ, の, ぬ and 12 more) can be written as one stroke, matching schoolbook stroke counts.
+
 ## [0.1.0] - 2026-12-04
 
 ### Added
