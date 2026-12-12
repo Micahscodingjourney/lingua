@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { applyActivity, computeProgress, displayStreak, localDate, type ModuleInfo } from "../progress";
 
 const mods: ModuleInfo[] = [
-  { id: 1, script: "hiragana", tier: null, order: 1, character_ids: [1, 2, 3, 4, 5] },
-  { id: 2, script: "hiragana", tier: null, order: 2, character_ids: [6, 7, 8, 9, 10] },
-  { id: 3, script: "hiragana", tier: null, order: 3, character_ids: [11, 12, 13, 14, 15] },
-  { id: 4, script: "katakana", tier: null, order: 1, character_ids: [21, 22, 23, 24, 25] },
-  { id: 5, script: "kanji", tier: "N5", order: 1, character_ids: [31, 32, 33, 34, 35] },
+  { id: "m1", script: "hiragana", tier: "hiragana", order: 1, character_ids: ["c1", "c2", "c3", "c4", "c5"] },
+  { id: "m2", script: "hiragana", tier: "hiragana", order: 2, character_ids: ["c6", "c7", "c8", "c9", "c10"] },
+  { id: "m3", script: "hiragana", tier: "hiragana", order: 3, character_ids: ["c11", "c12", "c13", "c14", "c15"] },
+  { id: "m4", script: "katakana", tier: "katakana", order: 1, character_ids: ["c21", "c22", "c23", "c24", "c25"] },
+  { id: "m5", script: "kanji", tier: "N5", order: 1, character_ids: ["c31", "c32", "c33", "c34", "c35"] },
 ];
 
 describe("unlocks", () => {
@@ -16,19 +16,19 @@ describe("unlocks", () => {
     expect(p.signQuizUnlocked).toBe(false);
   });
   it("opens the next module at 80% learned", () => {
-    expect(computeProgress(mods, new Set([1, 2, 3])).modules[1].unlocked).toBe(false);
-    expect(computeProgress(mods, new Set([1, 2, 3, 4])).modules[1].unlocked).toBe(true);
+    expect(computeProgress(mods, new Set(["c1", "c2", "c3"])).modules[1].unlocked).toBe(false);
+    expect(computeProgress(mods, new Set(["c1", "c2", "c3", "c4"])).modules[1].unlocked).toBe(true);
   });
   it("needs 80% of the whole previous stage for the next stage", () => {
     // Module 3 is 80% learned, but hiragana as a whole is not.
-    const p = computeProgress(mods, new Set([1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14]));
+    const p = computeProgress(mods, new Set(["c1", "c2", "c3", "c4", "c6", "c7", "c8", "c9", "c11", "c12", "c13", "c14"]));
     expect(p.stages.hiragana.learnedRatio).toBe(0.8);
     expect(p.modules[3].unlocked).toBe(true);
-    const q = computeProgress(mods, new Set([1, 2, 3, 4, 6, 7, 8, 9, 11]));
+    const q = computeProgress(mods, new Set(["c1", "c2", "c3", "c4", "c6", "c7", "c8", "c9", "c11"]));
     expect(q.modules[3].unlocked).toBe(false);
   });
   it("opens the sign quiz once katakana is 80% learned", () => {
-    const all = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 21, 22, 23, 24]);
+    const all = new Set(["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10", "c11", "c12", "c13", "c14", "c15", "c21", "c22", "c23", "c24"]);
     const p = computeProgress(mods, all);
     expect(p.signQuizUnlocked).toBe(true);
     expect(p.modules[4].unlocked).toBe(true);

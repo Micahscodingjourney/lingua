@@ -6,36 +6,45 @@
  * - The first module of a stage also needs 80% of the previous stage Learned.
  * - The sign quiz opens once katakana is 80% Learned.
  * - A placement result (profiles.current_tier) treats every stage before that tier as unlocked.
+ *
+ * The DB's module_progress() only applies the module-to-module rule; this
+ * file is the source of truth for /api/progress because it also enforces
+ * the stage-level 80% gates the spec asks for.
  */
 
 export type Script = "hiragana" | "katakana" | "kanji";
 export type Tier = "N5" | "N4" | "N3" | "N2" | "N1";
+/** profiles.current_tier values. */
+export type PathTier = "hiragana" | "katakana" | Tier;
 
 export const UNLOCK_RATIO = 0.8;
 export const TIERS: Tier[] = ["N5", "N4", "N3", "N2", "N1"];
 export const CHECKPOINT_EVERY = 3;
 
 export interface ModuleInfo {
-  id: number;
+  id: string;
   script: Script;
-  tier: Tier | null; // null for kana
-  order: number; // order within its stage
-  character_ids: number[];
+  tier: PathTier; // modules.tier: 'hiragana' | 'katakana' | 'N5'..'N1'
+  order: number; // modules.sort_order (global)
+  character_ids: string[];
 }
 
 export type StageKey = "hiragana" | "katakana" | `kanji:${Tier}`;
 export const STAGES: StageKey[] = ["hiragana", "katakana", ...TIERS.map((t) => `kanji:${t}` as StageKey)];
 
 export const stageOf = (m: Pick<ModuleInfo, "script" | "tier">): StageKey =>
-  m.script === "kanji" ? (`kanji:${m.tier ?? "N5"}` as StageKey) : m.script;
+  m.script === "kanji" ? (`kanji:${m.tier}` as StageKey) : m.script;
 
-export function learnedRatio(ids: number[], learned: Set<number>): number {
+/** Map profiles.current_tier to the stage it starts at. */
+export const stageOfTier = (t: PathTier): StageKey => (t === "hiragana" || t === "katakana" ? t : (`kanji:${t}` as StageKey));
+
+export function learnedRatio(ids: string[], learned: Set<string>): number {
   if (ids.length === 0) return 0;
   return ids.filter((id) => learned.has(id)).length / ids.length;
 }
 
 export interface ModuleStatus {
-  id: number;
+  id: string;
   stage: StageKey;
   unlocked: boolean;
   learnedRatio: number;
@@ -49,13 +58,13 @@ export interface ProgressSummary {
 }
 
 /** current_tier from placement: "N4" means hiragana, katakana and N5 are skipped (unlocked). */
-export function computeProgress(modules: ModuleInfo[], learned: Set<number>, placementTier: Tier | null = null): ProgressSummary {
-  const placementIdx = placementTier ? STAGES.indexOf(`kanji:${placementTier}` as StageKey) : 0;
+export function computeProgress(modules: ModuleInfo[], learned: Set<string>, placementTier: PathTier = "hiragana"): ProgressSummary {
+  const placementIdx = STAGES.indexOf(stageOfTier(placementTier));
   const sorted = [...modules].sort(
     (a, b) => STAGES.indexOf(stageOf(a)) - STAGES.indexOf(stageOf(b)) || a.order - b.order,
   );
 
-  const stageIds = new Map<StageKey, number[]>();
+  const stageIds = new Map<StageKey, string[]>();
   for (const m of sorted) stageIds.set(stageOf(m), [...(stageIds.get(stageOf(m)) ?? []), ...m.character_ids]);
   const stageRatio = (s: StageKey) => learnedRatio(stageIds.get(s) ?? [], learned);
 
