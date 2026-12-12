@@ -7,6 +7,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ### Added
 - Contributing guide, PR template, CI workflow and this changelog (#3).
 - Vitest unit test harness, SM-2 tests, and a unit test step in CI (#4).
+- Playwright e2e on Pixel 7 and desktop, with auth-gate and phone layout specs (#9).
 
 ### Changed
 - App copy, metadata and README now describe a Japanese-only reading and writing app (#2).
