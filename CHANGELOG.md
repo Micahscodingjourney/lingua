@@ -40,6 +40,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Speaking and listening modules, ElevenLabs TTS route, and Pronounce buttons (#2).
 
 ### Fixed
+- The dev server can be opened from a phone on the same Wi-Fi; buttons such as Sign in no longer do nothing there.
 - Trace mode is more forgiving than blind writing (leniency 1.3 vs 1.2), cutting false rejects on good traces from 3.2% to 0.8%.
 - Demo data uses seed-format character and module ids.
 - Looped hiragana (あ, の, ぬ and 12 more) can be written as one stroke, matching schoolbook stroke counts.
