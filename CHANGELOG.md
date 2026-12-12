@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Japan in the Wild sign quiz with meaning, reading and find-it questions.
 - Review session alternating blind writing and reading, with suggested FSRS ratings.
 - Five-step lesson loop: see, watch, trace, write blind, read.
 - Learning path screen with stages, modules, unlock rule and checkpoints.
