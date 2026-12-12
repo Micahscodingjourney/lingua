@@ -113,3 +113,17 @@ export function gradeReview(row: ReviewRow, rating: Grade, now = new Date()): Re
 export function isSkillLearned(row: Pick<ReviewRow, "state" | "scheduled_days">): boolean {
   return row.state === State.Review && row.scheduled_days >= LEARNED_MIN_INTERVAL_DAYS;
 }
+/** A character is Learned when both its write and read cards are learned. */
+export function learnedSet(rows: Pick<ReviewRow, "character_id" | "skill" | "state" | "scheduled_days">[]): Set<number> {
+  const skills = new Map<number, Set<Skill>>();
+  for (const r of rows) {
+    if (!isSkillLearned(r)) continue;
+    const s = skills.get(r.character_id) ?? new Set<Skill>();
+    s.add(r.skill);
+    skills.set(r.character_id, s);
+  }
+  const out = new Set<number>();
+  for (const [id, s] of skills) if (s.has("write") && s.has("read")) out.add(id);
+  return out;
+}
+
