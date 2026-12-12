@@ -16,7 +16,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
     await requireAdmin();
     const { id } = await ctx.params;
     const admin = createAdminClient();
-    const { data: sign, error } = await admin.from("signs").select("id, storage_path, width, height").eq("id", Number(id)).single();
+    const { data: sign, error } = await admin.from("signs").select("id, storage_path, width, height").eq("id", id).single();
     if (error || !sign) throw new HttpError(404, "sign_not_found");
     if (!sign.width || !sign.height) throw new HttpError(400, "sign_missing_dimensions");
 
@@ -37,7 +37,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
     }
 
     const { data: chars } = await admin.from("characters").select("id, glyph");
-    const glyphToId = new Map((chars ?? []).map((c: { id: number; glyph: string }) => [c.glyph, c.id]));
+    const glyphToId = new Map((chars ?? []).map((c: { id: string; glyph: string }) => [c.glyph, c.id]));
     const words = suggestion.words.map((w) => ({ ...w, ...linkCharacters(w.text, glyphToId) }));
     const stored = { ...suggestion, words };
     log.info("tagging_suggested", { sign: sign.id, ms: Date.now() - started, words: words.length, missingChars: words.reduce((n, w) => n + w.missing.length, 0) });

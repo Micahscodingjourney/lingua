@@ -3,12 +3,12 @@ import { linkCharacters, resizedSize, scaleBBox } from "../tagging";
 
 describe("tagging helpers", () => {
   it("links words to characters with combos winning", () => {
-    const map = new Map([["き", 1], ["ゃ", 2], ["きゃ", 3], ["出", 4], ["口", 5], ["ラ", 6], ["ー", 7], ["メ", 8], ["ン", 9]]);
-    expect(linkCharacters("きゃ", map).character_ids).toEqual([3]);
-    expect(linkCharacters("出口", map)).toEqual({ character_ids: [4, 5], missing: [] });
-    expect(linkCharacters("ラーメン", map).character_ids).toEqual([6, 7, 8, 9]);
+    const map = new Map([["き", "c1"], ["ゃ", "c2"], ["きゃ", "c3"], ["出", "c4"], ["口", "c5"], ["ラ", "c6"], ["ー", "c7"], ["メ", "c8"], ["ン", "c9"]]);
+    expect(linkCharacters("きゃ", map).character_ids).toEqual(["c3"]);
+    expect(linkCharacters("出口", map)).toEqual({ character_ids: ["c4", "c5"], missing: [] });
+    expect(linkCharacters("ラーメン", map).character_ids).toEqual(["c6", "c7", "c8", "c9"]);
     expect(linkCharacters("割引", map).missing).toEqual(["割", "引"]);
-    expect(linkCharacters("きっ", map)).toEqual({ character_ids: [1], missing: [] });
+    expect(linkCharacters("きっ", map)).toEqual({ character_ids: ["c1"], missing: [] });
   });
   it("computes Claude's resized size and scales boxes back", () => {
     expect(resizedSize(1000, 800)).toEqual([1000, 800]);

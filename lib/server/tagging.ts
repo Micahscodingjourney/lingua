@@ -5,8 +5,10 @@
  * 2. `suggestTags` sends it to Claude's vision API and gets back the sign's
  *    text, a bounding box per word, readings and meanings.
  * 3. The admin page shows the suggestion; the admin fixes and approves it.
- * 4. On approval each word is linked to its character ids (`linkCharacters`),
- *    which is what lets the feed know when a learner is ready for the photo.
+ * 4. On approval the words are saved; a DB trigger links each word to its
+ *    characters, which is what lets the feed know when a learner is ready.
+ *    `linkCharacters` mirrors that split so the admin page can preview
+ *    missing glyphs before approving.
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
@@ -14,7 +16,8 @@ import * as z from "zod/v4";
 
 export const TAGGING_MODEL = "claude-opus-5-5";
 
-export const SIGN_CATEGORIES = ["grocery", "trains", "restaurants", "streets", "health", "other"] as const;
+/** sign_categories ids seeded by the DB workstream. */
+export const SIGN_CATEGORIES = ["grocery", "trains", "restaurants", "streets", "health"] as const;
 
 const BBox = z.object({ x: z.number().int(), y: z.number().int(), w: z.number().int(), h: z.number().int() });
 
@@ -128,10 +131,10 @@ const IGNORABLE = new Set(["っ", "ッ", "々", "・", "〜", "～", "、", "。
  * combo glyphs (きゃ, ティ) win over their parts. Returns missing glyphs so
  * the admin can see that a word needs content that isn't seeded yet.
  */
-export function linkCharacters(text: string, glyphToId: Map<string, number>): { character_ids: number[]; missing: string[] } {
+export function linkCharacters(text: string, glyphToId: Map<string, string>): { character_ids: string[]; missing: string[] } {
   const maxLen = Math.max(1, ...[...glyphToId.keys()].map((g) => [...g].length));
   const chars = [...text.normalize("NFKC")];
-  const ids: number[] = [];
+  const ids: string[] = [];
   const missing: string[] = [];
   for (let i = 0; i < chars.length; ) {
     let matched = false;
