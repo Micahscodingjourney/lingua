@@ -39,6 +39,9 @@ export interface ZoomOptions {
 
 export const ZOOM_DEFAULTS: Required<ZoomOptions> = { padByHeight: 0.6, padMin: 0.04, minContext: 0.25, maxScale: 4 };
 
+/** Level 2 (context): more of the photo around the word, so neighbouring text is in view. */
+export const CONTEXT_ZOOM: ZoomOptions = { padByHeight: 2.5, minContext: 0.55 };
+
 export const FULL_VIEW: ZoomView = { window: { x: 0, y: 0, w: 1, h: 1 }, scale: 1, x: 0, y: 0 };
 
 /** Union of boxes, for framing several learned words in one view. */

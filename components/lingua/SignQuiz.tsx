@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import GlyphSequence from "./GlyphSequence";
 import PhotoStage from "./PhotoStage";
 import { Button, ChoiceGrid, TopBar } from "./ui";
-import type { SignQuestion } from "@/lib/lingua/types";
+import type { SignLevel, SignQuestion } from "@/lib/lingua/types";
 
 /**
  * Japan in the Wild: a real-world photo (sign, menu, packaging). For meaning
@@ -37,7 +37,10 @@ export default function SignQuiz({ questions, onAnswer }: { questions: SignQuest
   }
 
   const target = q.photo.words.find((w) => w.id === q.targetId)!;
-  const answer = q.type === "meaning" ? target.meaning : q.type === "reading" ? target.reading : target.id;
+  const level = q.level ?? 1;
+  // Level 3 asks every photo as find-it: the learner spots the word in the whole scene.
+  const type = level === 3 ? "find" : q.type;
+  const answer = type === "meaning" ? target.meaning : type === "reading" ? target.reading : target.id;
   const answered = picked !== null;
 
   const pick = (value: string) => {
@@ -55,7 +58,13 @@ export default function SignQuiz({ questions, onAnswer }: { questions: SignQuest
   };
 
   const heading =
-    q.type === "meaning" ? "What does the highlighted word mean?" : q.type === "reading" ? "How is the highlighted word read?" : q.prompt;
+    type === "meaning"
+      ? "What does the highlighted word mean?"
+      : type === "reading"
+        ? "How is the highlighted word read?"
+        : q.type === "find"
+          ? q.prompt
+          : `Find ${target.text} in the photo`;
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -70,16 +79,22 @@ export default function SignQuiz({ questions, onAnswer }: { questions: SignQuest
         >
           {phase === "ask" ? (
             <>
-              <h2 className="font-display text-[1.65rem] leading-tight">{heading}</h2>
+              <div className="flex flex-col gap-1">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest-500" data-testid="sign-level">
+                  {LEVEL_LABEL[level]}
+                </p>
+                <h2 className="font-display text-[1.65rem] leading-tight">{heading}</h2>
+              </div>
               <PhotoStage
                 photo={q.photo}
-                focusId={q.type === "find" ? undefined : target.id}
-                highlightId={q.type === "find" && answered ? target.id : undefined}
-                tappable={q.type === "find" && !answered}
-                wrongId={q.type === "find" && answered && picked !== answer ? picked ?? undefined : undefined}
+                focusId={type === "find" ? undefined : target.id}
+                context={level === 2}
+                highlightId={type === "find" && answered ? target.id : undefined}
+                tappable={type === "find" && !answered}
+                wrongId={type === "find" && answered && picked !== answer ? picked ?? undefined : undefined}
                 onTap={(w) => pick(w.id)}
               />
-              {q.type !== "find" && <ChoiceGrid choices={q.choices} answer={answer} picked={picked} onPick={pick} jp={q.type === "reading"} />}
+              {q.type !== "find" && type !== "find" && <ChoiceGrid choices={q.choices} answer={answer} picked={picked} onPick={pick} jp={type === "reading"} />}
               {answered && (
                 <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl bg-white p-4 shadow-card">
                   <p className="font-jp text-2xl" lang="ja">
@@ -122,3 +137,5 @@ export default function SignQuiz({ questions, onAnswer }: { questions: SignQuest
     </div>
   );
 }
+
+const LEVEL_LABEL: Record<SignLevel, string> = { 1: "Focus", 2: "In context", 3: "Find it" };

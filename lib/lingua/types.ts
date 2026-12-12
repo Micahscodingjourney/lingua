@@ -136,7 +136,11 @@ export interface SignPhoto {
   credit?: { author: string; license: string; sourceUrl?: string };
 }
 
-export type SignQuestion =
+/** 1 focus (zoomed in, rest dimmed), 2 context (wider view), 3 find it (whole photo, tap the word). */
+export type SignLevel = 1 | 2 | 3;
+
+export type SignQuestion = (
   | { type: "meaning"; photo: SignPhoto; targetId: string; choices: string[] }
   | { type: "reading"; photo: SignPhoto; targetId: string; choices: string[] }
-  | { type: "find"; photo: SignPhoto; targetId: string; prompt: string };
+  | { type: "find"; photo: SignPhoto; targetId: string; prompt: string }
+) & { level?: SignLevel };
