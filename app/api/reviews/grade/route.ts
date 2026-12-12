@@ -14,7 +14,7 @@ import { gradeReview, isSkillLearned, ratingForRead, ratingForWrite } from "@/li
 
 const Body = z.discriminatedUnion("skill", [
   z.object({ characterId: z.string().min(1).max(64), skill: z.literal("write"), mistakesPerStroke: z.array(z.number().int().min(0)).min(1), durationMs: z.number().int().min(0).optional() }),
-  z.object({ characterId: z.string().min(1).max(64), skill: z.literal("read"), correct: z.boolean(), responseMs: z.number().int().min(0).optional() }),
+  z.object({ characterId: z.string().min(1).max(64), skill: z.literal("read"), correct: z.boolean(), responseMs: z.number().int().min(0).optional(), typed: z.boolean().optional() }),
 ]);
 
 export async function POST(req: Request) {
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       xpAmount = XP.reviewWrite[t.grade];
       mistakes = body.mistakesPerStroke;
     } else {
-      rating = ratingForRead(body.correct, body.responseMs);
+      rating = ratingForRead(body.correct, body.responseMs, body.typed);
       score = body.correct ? 100 : 0;
       xpAmount = body.correct ? XP.reviewRead : 0;
     }
