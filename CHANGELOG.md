@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- TraceCard: stroke-checked writing on a genkō grid with watch, trace and blind modes, brush ink, hints and haptics; youyin stroke data for 124 characters.
 - Forest green design tokens, Noto Serif JP for characters, recolored bottom nav.
 - Contributing guide, PR template, CI workflow and this changelog (#3).
 
