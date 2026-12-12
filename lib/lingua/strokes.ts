@@ -50,14 +50,3 @@ export function charDataLoader(
 ) {
   loadStrokeData(char).then(onLoad, onError);
 }
-
-/** Light haptic tick. Android Chrome supports this; iOS Safari ignores it. */
-export function hapticTick(ms = 8) {
-  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-    try {
-      navigator.vibrate(ms);
-    } catch {
-      /* ignore */
-    }
-  }
-}

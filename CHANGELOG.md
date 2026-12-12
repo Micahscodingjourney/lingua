@@ -6,6 +6,10 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 
 ### Added
 - Public privacy policy (/privacy) and support (/support) pages, needed for the App Store listing.
+- `docs/ios.md`: step-by-step guide to deploy, build, TestFlight and submit the iOS app.
+- iOS app: Taptic Engine haptics while tracing (tick, success, mistake) and an optional daily practice reminder.
+- iOS app sign-in: Sign in with Apple and Google in the system sign-in sheet (native plugin in `ios/App/App/LinguaAuthPlugin.swift`).
+- iOS app shell (Capacitor 9) that loads the live site, with an offline screen, app icon, splash and safe-area padding.
 - Sign in with Google (Supabase OAuth) replaces email and password sign-in.
 - Combo kana (きゃ, ファ) and multi-character sign words are traced one square at a time and scored as one.
 - Stroke data for dakuten and handakuten kana, っ, ッ, ー and ヴ.

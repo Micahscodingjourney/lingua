@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import WordOfDayCard from "@/components/WordOfDayCard";
 import ModuleCard from "@/components/ModuleCard";
 import { signout } from "@/app/auth/actions";
+import { ReminderCard } from "@/components/native/ReminderCard";
 
 const MODULES = [
   {
@@ -103,6 +104,9 @@ export default async function DashboardPage() {
         </div>
         <p className="mt-1.5 text-xs text-[#9B9BAD]">470 XP until Level 8</p>
       </div>
+
+      {/* iOS app only */}
+      <ReminderCard />
 
       {/* Word of the Day */}
       <WordOfDayCard />
