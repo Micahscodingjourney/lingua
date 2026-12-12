@@ -1,0 +1,115 @@
+/**
+ * Spaced repetition for Lingua v2.
+ *
+ * Every character has two FSRS cards: `write` (blind writing) and `read`
+ * (reading quiz). They are scheduled independently so each skill decays and
+ * recovers on its own schedule. Rows map 1:1 onto the `reviews` table.
+ */
+import {
+  createEmptyCard,
+  fsrs,
+  generatorParameters,
+  Rating,
+  State,
+  type Card,
+  type Grade,
+} from "ts-fsrs";
+import type { TraceGrade } from "./scoring";
+
+export type Skill = "write" | "read";
+
+/** A `reviews` row as stored in Postgres (snake_case, timestamps as ISO strings). */
+export interface ReviewRow {
+  user_id: string;
+  character_id: number;
+  skill: Skill;
+  due: string;
+  stability: number;
+  difficulty: number;
+  elapsed_days: number;
+  scheduled_days: number;
+  learning_steps: number;
+  reps: number;
+  lapses: number;
+  state: number;
+  last_review: string | null;
+}
+
+/** Days a card must be scheduled out (in Review state) to count as "Learned". Mirrored by the DB view `learned_characters`. */
+export const LEARNED_MIN_INTERVAL_DAYS = 7;
+
+const scheduler = fsrs(
+  generatorParameters({
+    request_retention: 0.9,
+    maximum_interval: 365,
+    enable_fuzz: true,
+    enable_short_term: true,
+  }),
+);
+
+export function rowToCard(row: ReviewRow): Card {
+  return {
+    due: new Date(row.due),
+    stability: row.stability,
+    difficulty: row.difficulty,
+    elapsed_days: row.elapsed_days,
+    scheduled_days: row.scheduled_days,
+    learning_steps: row.learning_steps,
+    reps: row.reps,
+    lapses: row.lapses,
+    state: row.state as State,
+    last_review: row.last_review ? new Date(row.last_review) : undefined,
+  } as Card;
+}
+
+export function cardToRow(
+  card: Card,
+  key: { user_id: string; character_id: number; skill: Skill },
+): ReviewRow {
+  return {
+    ...key,
+    due: card.due.toISOString(),
+    stability: card.stability,
+    difficulty: card.difficulty,
+    elapsed_days: (card as Card & { elapsed_days?: number }).elapsed_days ?? 0,
+    scheduled_days: card.scheduled_days,
+    learning_steps: card.learning_steps,
+    reps: card.reps,
+    lapses: card.lapses,
+    state: card.state,
+    last_review: card.last_review ? card.last_review.toISOString() : null,
+  };
+}
+
+export function newReviewRow(
+  user_id: string,
+  character_id: number,
+  skill: Skill,
+  now = new Date(),
+): ReviewRow {
+  return cardToRow(createEmptyCard(now), { user_id, character_id, skill });
+}
+
+/** Blind writing: the trace grade decides the FSRS rating. Hints shown (2+ misses on a stroke) cap it at Hard. */
+export function ratingForWrite(grade: TraceGrade, hintsShown = 0): Grade {
+  if (grade === "repeat") return Rating.Again;
+  if (grade === "pass" || hintsShown > 0) return Rating.Hard;
+  return Rating.Good;
+}
+
+/** Reading quiz: wrong is Again; right and quick (< 3 s) is Easy; otherwise Good. */
+export function ratingForRead(correct: boolean, responseMs?: number): Grade {
+  if (!correct) return Rating.Again;
+  if (responseMs !== undefined && responseMs < 3000) return Rating.Easy;
+  return Rating.Good;
+}
+
+export function gradeReview(row: ReviewRow, rating: Grade, now = new Date()): ReviewRow {
+  const { card } = scheduler.next(rowToCard(row), now, rating);
+  return cardToRow(card, row);
+}
+
+/** Pure check used both for unlock math and to mirror the `learned_characters` view. */
+export function isSkillLearned(row: Pick<ReviewRow, "state" | "scheduled_days">): boolean {
+  return row.state === State.Review && row.scheduled_days >= LEARNED_MIN_INTERVAL_DAYS;
+}
