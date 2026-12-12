@@ -22,7 +22,8 @@ seed for every learnable character.
 - **Word links are automatic.** Inserting into `words` fills `word_characters` with a trigger, and sets `has_unknown_glyphs` when a glyph is not a Lingua character. The tagging pipeline only inserts the word text.
 - **Reviews** hold one ts-fsrs v6 `Card` per user, character and skill (`write` or `read`). Column names match the `Card` fields.
 - **Learned** means both cards are in Review (`state = 2`) with `scheduled_days >= 7`. The `learned_characters` view and the TS `isLearned()` must agree.
-- **Unlocks**: `module_progress()` returns, for the signed-in user, each module's learned share and whether it is unlocked (previous module at 80%+). The first kanji module unlocks when the last katakana module reaches 80%.
+- **Unlocks**: `module_progress()` is a convenience that returns each module's learned share and whether the previous module is at 80%+. The authoritative gate (kanji after both kana scripts, each tier after 80% of the previous tier, placement via `current_tier`) is `computeProgress()` in `lib/server/progress.ts`.
+- **Answers stay server-side**: learners cannot select `sign_items.answer` (column grants), and neither `get_sign_feed` nor `sign_items_with_bbox` returns it. Check answers with the service role.
 - **Sign feed**: `get_sign_feed(p_user, p_limit, p_category)` returns approved sign items whose word is written only with learned characters. It runs as the caller, so another user's id returns nothing.
 - **XP and streaks** are not writable by learners (column grants). The server updates `profiles.xp`, `streak`, `longest_streak`, `last_active_date` and `attempts.xp_awarded` with the service role key.
 - **Sign photos** live in the private `signs` bucket: `curated/<category>/...` for admin photos and `uploads/<user id>/...` for learner uploads. Read them with signed URLs.

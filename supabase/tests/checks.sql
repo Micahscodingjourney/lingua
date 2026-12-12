@@ -82,6 +82,13 @@ begin
   -- feed with someone else's id returns nothing (their reviews are hidden)
   select count(*) into n from get_sign_feed('00000000-0000-0000-0000-00000000000b'); assert n = 0, 'feed for B via A';
   select count(*) into n from module_progress(); assert n > 300, 'module_progress rows ' || n;
+  -- answers are not readable by learners; the rest of the item is
+  select count(*) into n from sign_items_with_bbox; assert n = 1, 'A reads approved items via view';
+  begin
+    perform answer from sign_items limit 1;
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner read sign_items.answer';
   -- cannot give yourself xp or admin
   begin
     update profiles set xp = 9999 where user_id = auth.uid();
