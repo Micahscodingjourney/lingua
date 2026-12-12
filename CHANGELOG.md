@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Subtle background accent across the web app: washi paper grain, a faint green wash and an asanoha (hemp leaf) pattern.
 - Account page with sign out and permanent account deletion (App Store guideline 5.1.1(v)).
 - `docs/ios.md`: step-by-step guide to deploy, build, TestFlight and submit the iOS app.
 - iOS app: Taptic Engine haptics while tracing (tick, success, mistake) and an optional daily practice reminder.
@@ -58,4 +59,5 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [0.1.0] - 2026-12-04
 
 ### Added
+- Subtle background accent across the web app: washi paper grain, a faint green wash and an asanoha (hemp leaf) pattern.
 - v1: reading, listening, speaking, vocab flashcards, kana and kanji tracing, kana assessment, Supabase auth, SM-2 scheduling.
