@@ -30,7 +30,7 @@ The server always computes scores and FSRS ratings; clients send only raw result
 | Route | Body / query | Returns |
 |---|---|---|
 | `GET /api/signs/feed?category=&limit=20` | | `{ items: SignFeedItem[] }`, 403 `sign_quiz_locked` before katakana is 80% learned |
-| `POST /api/signs/answer` | `{ signItemId, value? , tap?: { x, y } }` (tap in original image pixels) | `{ correct, word, bbox, xp }` |
+| `POST /api/signs/answer` | `{ signItemId, value? , tap?: { x, y } }` (tap in original image pixels; level 3 items are always find-it, so send `tap`) | `{ correct, word, bbox, xp, level }` |
 
 ## Admin (profiles.is_admin)
 
@@ -48,6 +48,7 @@ The server always computes scores and FSRS ratings; clients send only raw result
 - Streaks count days in `profiles.timezone`; daily bonus is `min(streak, 10) * 2` XP. A time zone moving back a day counts as the same day. Empty modules never block the next one. XP and streaks are written atomically by the `award_xp()` RPC.
 - Anti-farming: lesson step XP only the first time; review XP only for due cards; sign XP once per item per 24 h (`sign_answers`); sign write items earn none.
 - Sign approval runs in one `approve_sign()` transaction.
+- Sign item levels (`sign_item_level()`, mirrored by `levelFromHistory`): 1 focus, 2 context, 3 find it. Two right in a row move up, a miss moves down one. Derived from `sign_answers`, so nothing extra is stored. Feed items carry `level`; at level 3 `questionType` is `find` and choices are empty.
 - Traces must report one non-negative integer per stroke in `characters.stroke_count` (400 `stroke_count_mismatch`). Counts are schoolbook (KanjiVG). Combos such as きゃ count both glyphs (4 + 3 = 7), so send the mistakes for each glyph concatenated in writing order.
 - Sign boxes and find-it taps are in source-image pixels. Find-it pads by the larger of 10% of the box or 4% of the photo's short side. Reading items carry 4 kana choices.
 
