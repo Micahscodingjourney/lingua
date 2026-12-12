@@ -30,8 +30,9 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Browser extensions (e.g. Katalon Recorder) add attributes to <html> before React loads; ignore those.
   return (
-    <html lang="en" className={`${dmSans.variable} ${dmSerifDisplay.variable} ${notoSerifJp.variable} h-full`}>
+    <html lang="en" suppressHydrationWarning className={`${dmSans.variable} ${dmSerifDisplay.variable} ${notoSerifJp.variable} h-full`}>
       <body className="min-h-full bg-paper text-ink font-sans antialiased">{children}</body>
     </html>
   );
