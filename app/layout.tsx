@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { DM_Sans, DM_Serif_Display, Noto_Serif_JP } from "next/font/google";
 import "./globals.css";
 
@@ -23,6 +23,15 @@ const notoSerifJp = Noto_Serif_JP({
 export const metadata: Metadata = {
   title: "Lingua — Read and write Japanese",
   description: "Learn to write Japanese stroke by stroke, then find it in the wild",
+};
+
+// viewport-fit=cover lets the iOS app and home-screen PWA draw edge to edge;
+// globals.css pads for the safe areas.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#f7f4ec",
 };
 
 export default function RootLayout({

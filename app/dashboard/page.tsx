@@ -1,8 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import WordOfDayCard from "@/components/WordOfDayCard";
 import ModuleCard from "@/components/ModuleCard";
 import { signout } from "@/app/auth/actions";
+import { ReminderCard } from "@/components/native/ReminderCard";
 
 const MODULES = [
   {
@@ -104,6 +106,9 @@ export default async function DashboardPage() {
         <p className="mt-1.5 text-xs text-[#9B9BAD]">470 XP until Level 8</p>
       </div>
 
+      {/* iOS app only */}
+      <ReminderCard />
+
       {/* Word of the Day */}
       <WordOfDayCard />
 
@@ -119,15 +124,20 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {/* Sign out */}
-      <form action={signout} className="pt-2">
-        <button
-          type="submit"
-          className="text-xs text-[#9B9BAD] hover:text-[#6B6B80] transition-colors"
-        >
-          Sign out
-        </button>
-      </form>
+      {/* Account */}
+      <div className="flex items-center gap-4 pt-2">
+        <form action={signout}>
+          <button
+            type="submit"
+            className="text-xs text-[#9B9BAD] hover:text-[#6B6B80] transition-colors"
+          >
+            Sign out
+          </button>
+        </form>
+        <Link href="/dashboard/account" className="text-xs text-[#9B9BAD] hover:text-[#6B6B80] transition-colors">
+          Account
+        </Link>
+      </div>
     </div>
   );
 }
