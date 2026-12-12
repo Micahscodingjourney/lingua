@@ -2,16 +2,19 @@
  * POST /api/signs/answer { signItemId, value?, tap?: {x,y} }
  * Checks a sign quiz answer, awards XP, and returns the full word so the
  * client can show the reading, meaning and the "write it" trace.
+ *
  * Learners have no SELECT on sign_items.answer (#6), so the item is read
- * with the service role, filtered to approved signs.
+ * with the service role. Because that skips RLS, this route re-applies the
+ * feed's rules itself: the sign must be approved, the sign quiz unlocked,
+ * and every character of the word learned.
  */
 import { NextResponse } from "next/server";
 import * as z from "zod/v4";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { awardXp, errorResponse, HttpError, requireUser } from "@/lib/server/db";
+import { awardXp, errorResponse, getLearnedSet, getModules, getProfile, HttpError, requireUser } from "@/lib/server/db";
 import { log } from "@/lib/server/log";
-import { XP } from "@/lib/server/progress";
-import { checkSignAnswer, type BBox, type SignQuestionType } from "@/lib/server/signs";
+import { computeProgress, XP } from "@/lib/server/progress";
+import { checkSignAnswer, isReadyFor, type SignQuestionType } from "@/lib/server/signs";
 
 const Body = z.object({
   signItemId: z.string().uuid(),
@@ -22,27 +25,46 @@ const Body = z.object({
 interface Row {
   id: string;
   question_type: SignQuestionType;
-  bbox: BBox;
+  bbox_x: number;
+  bbox_y: number;
+  bbox_w: number;
+  bbox_h: number;
   answer: string;
-  word: { text: string; reading: string; meaning: string } | null;
+  word: { text: string; reading: string; meaning: string; has_unknown_glyphs: boolean; word_characters: { character_id: string }[] } | null;
 }
 
 export async function POST(req: Request) {
   try {
-    const { user } = await requireUser();
+    const { supabase, user } = await requireUser();
     const body = Body.parse(await req.json());
-    const { data, error } = await createAdminClient()
-      .from("sign_items_with_bbox")
-      .select("id, question_type, bbox, answer, word:words(text, reading, meaning), sign:signs!inner(status)")
-      .eq("id", body.signItemId)
-      .eq("sign.status", "approved")
-      .single();
-    if (error || !data) throw new HttpError(404, "sign_item_not_found");
+
+    const [{ data, error }, profile, learned, modules] = await Promise.all([
+      createAdminClient()
+        .from("sign_items")
+        .select("id, question_type, bbox_x, bbox_y, bbox_w, bbox_h, answer, word:words(text, reading, meaning, has_unknown_glyphs, word_characters(character_id)), sign:signs!inner(status)")
+        .eq("id", body.signItemId)
+        .eq("sign.status", "approved")
+        .maybeSingle(),
+      getProfile(supabase, user.id),
+      getLearnedSet(supabase, user.id),
+      getModules(supabase),
+    ]);
+    if (error) throw error;
+    if (!data) throw new HttpError(404, "sign_item_not_found");
     const item = data as unknown as Row;
-    const correct = checkSignAnswer(item, body);
-    const xp = correct ? await awardXp(user.id, XP.signCorrect) : null;
-    log.info("sign_answered", { user: user.id, item: body.signItemId, type: item.question_type, correct });
-    return NextResponse.json({ correct, word: item.word, bbox: item.bbox, xp });
+
+    if (!computeProgress(modules, learned, profile.current_tier).signQuizUnlocked) throw new HttpError(403, "sign_quiz_locked");
+    const charIds = item.word?.word_characters.map((c) => c.character_id) ?? [];
+    if (!item.word || item.word.has_unknown_glyphs || !isReadyFor(charIds, learned)) throw new HttpError(403, "sign_item_not_ready");
+
+    const bbox = { x: item.bbox_x, y: item.bbox_y, w: item.bbox_w, h: item.bbox_h };
+    const correct = checkSignAnswer({ question_type: item.question_type, bbox, answer: item.answer }, body);
+    // Write items are graded by the trace scorer, so they earn nothing here.
+    const earns = correct && item.question_type !== "write";
+    const xp = earns ? await awardXp(user.id, XP.signCorrect) : null;
+    log.info("sign_answered", { user: user.id, item: body.signItemId, type: item.question_type, correct, xp: xp?.granted ?? 0 });
+    const { text, reading, meaning } = item.word;
+    return NextResponse.json({ correct, word: { text, reading, meaning }, bbox, xp });
   } catch (e) {
     return errorResponse(e, "/api/signs/answer");
   }
