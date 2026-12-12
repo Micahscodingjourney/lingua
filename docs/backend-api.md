@@ -39,6 +39,8 @@ The server always computes scores and FSRS ratings; clients send only raw result
 |---|---|---|
 | `POST /api/admin/signs/:id/suggest` | | Claude's suggestion (text, category, face/plate flag, words with reading, meaning, bbox, distractors, `character_ids`, `missing`, `box_source`, and from OCR `quad` + `char_boxes`) |
 | `POST /api/admin/signs/:id/approve` | category, license, author, `contains_faces_or_plates`, `items[]`, `force?` | `{ ok, items }`, 409 for faces/plates or unknown glyphs |
+| `POST /api/admin/articles/draft` | `{ sources: [{ outlet, title, url, text }] }` (1-5 reports; text used once, not stored) | 201 `{ id, slug, facts, versions, copyCheck }`; article saved `pending` |
+| `POST /api/admin/articles/:id/approve` | `{ versions?, sourceTexts? (required with edits), correction? }` | `{ ok, copyCheck }`; 409 `too_close_to_source` if any version shares over 10% of its text with a source |
 
 ## Rules (in `lib/server/`)
 
@@ -55,4 +57,4 @@ The server always computes scores and FSRS ratings; clients send only raw result
 
 ## Logs
 
-One JSON line per event: `lesson_complete`, `review_graded`, `sign_answered`, `streak_day`, `tagging_suggested`, `tagging_failed`, `ocr_failed`, `sign_approved`, `photo_uploaded`, `http_rejected`, `invalid_body`, `unhandled_error`.
+One JSON line per event: `lesson_complete`, `review_graded`, `sign_answered`, `streak_day`, `tagging_suggested`, `tagging_failed`, `ocr_failed`, `sign_approved`, `article_drafted`, `article_approved`, `photo_uploaded`, `http_rejected`, `invalid_body`, `unhandled_error`.
