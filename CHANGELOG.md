@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Share a photo screen (camera or file, what it is, where, photo terms) and a public Photos in Lingua page with credits and an English/Japanese removal request link.
 - Community photo uploads (`POST /api/signs/upload`): upload terms with a version, server-side EXIF and GPS stripping, size checks, 20 pending per learner.
 - Real-world media in the sign feed: photo kinds (menu, packaging, notice, board), Shops and Notices categories, word outlines and per-character boxes, and source titles for credits.
 - Sign in with Google (Supabase OAuth) replaces email and password sign-in.
