@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Share a photo screen (camera or file, what it is, where, photo terms) and a public Photos in Lingua page with credits and an English/Japanese removal request link.
 - Community photo uploads (`POST /api/signs/upload`): upload terms with a version, server-side EXIF and GPS stripping, size checks, 20 pending per learner.
 - `npm run signs:import-commons`: queues Wikimedia Commons photos (CC0, public domain, CC BY, CC BY-SA only) for tagging and review, with licence, author, title and source.
 - Photo tagging uses Google Vision OCR for tight per-character outlines when GOOGLE_VISION_API_KEY is set; Claude groups the characters into words and falls back to its own boxes.
