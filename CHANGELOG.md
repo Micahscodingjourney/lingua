@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Articles schema for easy-Japanese news written by Lingua: tiered versions, character counts, a reading feed that picks the hardest version a learner can read at 95% coverage, and a copied-text check against sources.
 - Sign quiz levels on screen: Focus (zoomed in), In context (wider view) and Find it (whole photo, tap the word).
 - Sign quiz photos glide in to the highlighted word and dim the rest, with a Whole photo / Zoom in toggle; mock izakaya menu photo.
 - Share a photo screen (camera or file, what it is, where, photo terms) and a public Photos in Lingua page with credits and an English/Japanese removal request link.
