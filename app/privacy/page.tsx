@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import { LegalPage } from "@/components/legal/LegalPage";
+
+export const metadata: Metadata = { title: "Privacy policy · Lingua" };
+
+const ISSUES_URL = "https://github.com/Micahscodingjourney/lingua/issues";
+
+export default function PrivacyPage() {
+  return (
+    <LegalPage title="Privacy policy" updated="December 12, 2026">
+      <p>
+        Lingua helps you learn to read and write Japanese. This page explains what we store about you, why, and how
+        to delete it. It covers the website and the iOS app.
+      </p>
+
+      <h2>What we collect</h2>
+      <ul>
+        <li>
+          <strong>Account details</strong>{" "}from Google or Apple when you sign in: your email address (or Apple&apos;s
+          private relay address if you chose to hide it), your name if you shared it, and an account id.
+        </li>
+        <li>
+          <strong>Learning progress</strong>: the characters you practice, your traced strokes and scores, review
+          schedules, answers in quizzes, XP, streak and time zone.
+        </li>
+      </ul>
+      <p>
+        Daily reminder settings in the iOS app stay on your phone. We don&apos;t collect your location, contacts,
+        photos, advertising identifier or device contents.
+      </p>
+
+      <h2>How we use it</h2>
+      <p>
+        Only to run Lingua: to sign you in, save your progress, schedule reviews and unlock lessons. We don&apos;t
+        show ads, we don&apos;t track you across other apps or websites, and we don&apos;t sell or share your data
+        for marketing.
+      </p>
+
+      <h2>Who processes it</h2>
+      <ul>
+        <li>Supabase stores your account and progress.</li>
+        <li>Our web host serves the site and app.</li>
+        <li>Google or Apple handle sign-in, under their own privacy policies.</li>
+      </ul>
+
+      <h2>Deleting your data</h2>
+      <p>
+        Open <strong>Dashboard › Account › Delete account</strong>. This permanently deletes your account and all
+        learning progress right away. You can also ask us to delete it via the contact link below.
+      </p>
+
+      <h2>Children</h2>
+      <p>Lingua isn&apos;t directed at children under 13, and we don&apos;t knowingly collect their data.</p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions or requests: <a href={ISSUES_URL}>open an issue on GitHub</a>. We&apos;ll update this page if
+        anything changes and note the date above.
+      </p>
+    </LegalPage>
+  );
+}
