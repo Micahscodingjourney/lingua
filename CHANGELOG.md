@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Community photo uploads (`POST /api/signs/upload`): upload terms with a version, server-side EXIF and GPS stripping, size checks, 20 pending per learner.
 - `npm run signs:import-commons`: queues Wikimedia Commons photos (CC0, public domain, CC BY, CC BY-SA only) for tagging and review, with licence, author, title and source.
 - Photo tagging uses Google Vision OCR for tight per-character outlines when GOOGLE_VISION_API_KEY is set; Claude groups the characters into words and falls back to its own boxes.
 - Per-learner sign item levels (focus, context, find it) derived from answer history; the feed and answer check use them.
@@ -45,6 +46,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Kana choices for sign reading questions; finger-sized find-it tap padding.
 
 ### Changed
+- Learners can no longer insert sign rows or Storage objects directly; uploads go through the upload route.
 - Free tracing practice now checks every stroke instead of self-grading.
 - App copy, metadata and README now describe a Japanese-only reading and writing app (#2).
 

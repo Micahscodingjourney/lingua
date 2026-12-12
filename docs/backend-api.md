@@ -31,6 +31,7 @@ The server always computes scores and FSRS ratings; clients send only raw result
 |---|---|---|
 | `GET /api/signs/feed?category=&limit=20` | | `{ items: SignFeedItem[] }`, 403 `sign_quiz_locked` before katakana is 80% learned |
 | `POST /api/signs/answer` | `{ signItemId, value? , tap?: { x, y } }` (tap in original image pixels; level 3 items are always find-it, so send `tap`) | `{ correct, word, bbox, xp, level }` |
+| `POST /api/signs/upload` | multipart: `photo` (JPEG/PNG/WebP, 10 MB), `category`, `kind?`, `location?`, `accept_terms` (= `UPLOAD_TERMS_VERSION`) | 201 `{ id, status: "pending" }`; 400 `terms_not_accepted`, 413, 415, 422 `photo_too_small` / `not_an_image`, 429 `too_many_pending_uploads` (20). Re-encoded without EXIF/GPS, at most 3000 px. |
 
 ## Admin (profiles.is_admin)
 
@@ -54,4 +55,4 @@ The server always computes scores and FSRS ratings; clients send only raw result
 
 ## Logs
 
-One JSON line per event: `lesson_complete`, `review_graded`, `sign_answered`, `streak_day`, `tagging_suggested`, `tagging_failed`, `ocr_failed`, `sign_approved`, `http_rejected`, `invalid_body`, `unhandled_error`.
+One JSON line per event: `lesson_complete`, `review_graded`, `sign_answered`, `streak_day`, `tagging_suggested`, `tagging_failed`, `ocr_failed`, `sign_approved`, `photo_uploaded`, `http_rejected`, `invalid_body`, `unhandled_error`.

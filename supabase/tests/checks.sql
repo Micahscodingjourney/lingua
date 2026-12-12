@@ -140,9 +140,13 @@ begin
   assert ok, 'learner awarded xp';
   insert into attempts (user_id, character_id, skill, score, mistakes_per_stroke)
     values (auth.uid(), 'hira-3042', 'trace', 100, array[0,0,0]);
-  -- uploads only into own folder, only pending
-  insert into signs (storage_path, width, height, category, license, author, uploaded_by)
-    values ('uploads/' || auth.uid() || '/a.jpg', 100, 100, 'grocery', 'own', 'A', auth.uid());
+  -- uploads go through the upload route (service role): no direct inserts
+  begin
+    insert into signs (storage_path, width, height, category, license, author, uploaded_by)
+      values ('uploads/' || auth.uid() || '/a.jpg', 100, 100, 'grocery', 'own', 'A', auth.uid());
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner inserted a signs row directly';
   begin
     insert into signs (storage_path, width, height, category, license, author, uploaded_by, status)
       values ('uploads/' || auth.uid() || '/b.jpg', 100, 100, 'grocery', 'own', 'A', auth.uid(), 'approved');
@@ -154,7 +158,11 @@ begin
     ok := false;
   exception when insufficient_privilege then ok := true; end;
   assert ok, 'learner uploaded into another folder';
-  insert into storage.objects (bucket_id, name) values ('signs', 'uploads/' || auth.uid() || '/a.jpg');
+  begin
+    insert into storage.objects (bucket_id, name) values ('signs', 'uploads/' || auth.uid() || '/a.jpg');
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner uploaded directly to storage';
 end $$;
 
 -- learner B sees no reviews of A and an empty feed
