@@ -51,15 +51,19 @@ create table public.sign_items (
 create index sign_items_sign_idx on public.sign_items (sign_id);
 create index sign_items_word_idx on public.sign_items (word_id);
 
--- Spec shape: bbox as one value.
+-- Spec shape: bbox as one value. Leaves out answer, which learners cannot read
+-- (see the column grants in the RLS migration); check answers server-side.
 create view public.sign_items_with_bbox
 with (security_invoker = true) as
-select si.*, jsonb_build_object('x', bbox_x, 'y', bbox_y, 'w', bbox_w, 'h', bbox_h) as bbox
+select si.id, si.sign_id, si.word_id, si.bbox_x, si.bbox_y, si.bbox_w, si.bbox_h,
+       si.question_type, si.prompt, si.choices, si.created_at,
+       jsonb_build_object('x', bbox_x, 'y', bbox_y, 'w', bbox_w, 'h', bbox_h) as bbox
 from public.sign_items si;
 
 -- The sign feed: approved sign items whose highlighted word is written only
 -- with characters this learner has learned. p_user must be the caller
 -- (RLS on reviews hides everyone else's cards, so another id returns nothing).
+-- The answer is not returned; the server checks it with the service role.
 create or replace function public.get_sign_feed(
   p_user uuid default auth.uid(),
   p_limit int default 20,
@@ -71,7 +75,7 @@ returns table (
   license text, license_url text, author text, source_url text,
   word_id bigint, word_text text, word_reading text, word_meaning text,
   bbox_x int, bbox_y int, bbox_w int, bbox_h int,
-  question_type text, prompt text, choices text[], answer text
+  question_type text, prompt text, choices text[]
 )
 language sql
 stable
@@ -83,7 +87,7 @@ as $$
          s.license, s.license_url, s.author, s.source_url,
          w.id, w.text, w.reading, w.meaning,
          si.bbox_x, si.bbox_y, si.bbox_w, si.bbox_h,
-         si.question_type, si.prompt, si.choices, si.answer
+         si.question_type, si.prompt, si.choices
   from public.sign_items si
   join public.signs s on s.id = si.sign_id
   join public.words w on w.id = si.word_id
