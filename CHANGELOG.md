@@ -7,6 +7,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ### Added
 - Per-learner sign item levels (focus, context, find it) derived from answer history; the feed and answer check use them.
 - Real-world media in the sign feed: photo kinds (menu, packaging, notice, board), Shops and Notices categories, word outlines and per-character boxes, and source titles for credits.
+- Subtle background accent across the web app: washi paper grain, a faint green wash and an asanoha (hemp leaf) pattern.
 - Public privacy policy (/privacy) and support (/support) pages, needed for the App Store listing.
 - Account page with sign out and permanent account deletion (App Store guideline 5.1.1(v)).
 - `docs/ios.md`: step-by-step guide to deploy, build, TestFlight and submit the iOS app.
@@ -61,4 +62,5 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [0.1.0] - 2026-12-04
 
 ### Added
+- Subtle background accent across the web app: washi paper grain, a faint green wash and an asanoha (hemp leaf) pattern.
 - v1: reading, listening, speaking, vocab flashcards, kana and kanji tracing, kana assessment, Supabase auth, SM-2 scheduling.
