@@ -4,7 +4,7 @@ import path from "node:path";
 export default defineConfig({
   resolve: { alias: { "@": path.resolve(__dirname, ".") } },
   test: {
-    include: ["tests/unit/**/*.test.ts", "evals/**/*.test.ts"],
+    include: ["lib/**/*.test.ts", "tests/unit/**/*.test.ts", "evals/**/*.test.ts"],
     environment: "node",
     coverage: { provider: "v8", include: ["lib/**"] },
   },
