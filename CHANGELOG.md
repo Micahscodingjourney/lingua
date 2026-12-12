@@ -6,6 +6,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 
 ### Added
 - Public privacy policy (/privacy) and support (/support) pages, needed for the App Store listing.
+- Account page with sign out and permanent account deletion (App Store guideline 5.1.1(v)).
 - `docs/ios.md`: step-by-step guide to deploy, build, TestFlight and submit the iOS app.
 - iOS app: Taptic Engine haptics while tracing (tick, success, mistake) and an optional daily practice reminder.
 - iOS app sign-in: Sign in with Apple and Google in the system sign-in sheet (native plugin in `ios/App/App/LinguaAuthPlugin.swift`).

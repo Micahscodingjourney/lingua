@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { NATIVE_AUTH_CALLBACK } from "@/lib/native/platform";
 
 /** Where the browser came from, e.g. http://localhost:3000 or http://192.168.1.23:3000. */
@@ -85,4 +86,29 @@ export async function signout() {
   await supabase.auth.signOut();
   revalidatePath("/", "layout");
   redirect("/login");
+}
+
+/**
+ * Permanently deletes the signed-in user. Profiles, review cards, attempts and
+ * sign answers go with it (on delete cascade); sign photos they uploaded stay,
+ * with uploaded_by set to null. Required by App Store guideline 5.1.1(v).
+ */
+export async function deleteAccount(formData: FormData) {
+  if (formData.get("confirm") !== "DELETE") {
+    redirect("/dashboard/account?error=confirm");
+  }
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { error } = await createAdminClient().auth.admin.deleteUser(user.id);
+  if (error) redirect("/dashboard/account?error=failed");
+
+  // The session's tokens are now invalid; clear its cookies locally.
+  await supabase.auth.signOut({ scope: "local" });
+  revalidatePath("/", "layout");
+  redirect("/login?deleted=1");
 }
