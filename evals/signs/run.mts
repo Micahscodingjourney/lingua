@@ -61,11 +61,8 @@ function mockPredict(l: Label, i: number): Prediction {
 }
 
 async function realPredict(l: Label): Promise<Prediction & { model?: string }> {
-  // Path held in a variable so this file type-checks before the pipeline lands.
-  const pipeline = "../../lib/server/tagging.ts";
-  const { suggestTags } = (await import(pipeline)) as {
-    suggestTags: (img: { base64: string; mediaType: string; width: number; height: number }) => Promise<Prediction & { model?: string }>;
-  };
+  // Loaded lazily so --mock runs without the SDK or an API key.
+  const { suggestTags } = await import("../../lib/server/tagging.ts");
   const file = path.join(photoDir, l.file);
   const base64 = readFileSync(file).toString("base64");
   return suggestTags({ base64, mediaType: mediaType(file), width: l.width, height: l.height });
