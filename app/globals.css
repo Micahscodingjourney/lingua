@@ -82,7 +82,7 @@ body::after {
 body::before {
   background-image:
     url("/textures/washi.svg"),
-    radial-gradient(120% 60% at 100% 0%, rgb(143 185 161 / 0.22), transparent 60%),
+    radial-gradient(120% 60% at 100% 0%, rgb(143 185 161 / 0.32), transparent 65%),
     radial-gradient(90% 50% at 0% 100%, rgb(184 145 58 / 0.08), transparent 65%);
   background-size: 240px 240px, 100% 100%, 100% 100%;
 }
@@ -90,9 +90,9 @@ body::before {
 /* Asanoha (hemp leaf): a traditional motif for growth, fading from the top corner. */
 body::after {
   background: url("/textures/asanoha.svg") 0 0 / 36px auto;
-  opacity: 0.16;
-  -webkit-mask-image: radial-gradient(120% 60% at 100% 0%, #000, transparent 75%);
-  mask-image: radial-gradient(120% 60% at 100% 0%, #000, transparent 75%);
+  opacity: 0.26;
+  -webkit-mask-image: radial-gradient(150% 85% at 100% 0%, #000 10%, transparent 80%);
+  mask-image: radial-gradient(150% 85% at 100% 0%, #000 10%, transparent 80%);
 }
 
 /* The writing surface must not scroll or select on touch. */
