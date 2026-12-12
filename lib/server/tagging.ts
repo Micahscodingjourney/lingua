@@ -33,6 +33,9 @@ export const TagSuggestion = z.object({
       bbox: BBox.describe("Tight box around the word, in absolute pixels of the image as you see it."),
       suggested_question: z.enum(["meaning", "reading", "find"]),
       distractors: z.array(z.string()).describe("Three plausible but wrong English meanings for a multiple-choice quiz."),
+      reading_distractors: z
+        .array(z.string())
+        .describe("Three plausible but wrong readings in hiragana, close to the real one (e.g. でくち, いりぐち for でぐち)."),
     }),
   ),
 });

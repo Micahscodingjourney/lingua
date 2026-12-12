@@ -34,6 +34,8 @@ const Body = z.object({
         prompt: z.string().max(200).optional(),
         /** Wrong options for meaning questions; the right meaning is added here. */
         distractors: z.array(z.string().min(1)).max(5).default([]),
+        /** Wrong options for reading questions, in kana; the right reading is added here. */
+        reading_distractors: z.array(z.string().min(1)).max(5).default([]),
       }),
     )
     .min(1),
@@ -80,7 +82,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       bbox_h: it.bbox.h,
       question_type: it.question_type,
       prompt: it.prompt ?? null,
-      choices: it.question_type === "meaning" ? [it.meaning, ...it.distractors] : [],
+      // Pick-the-answer for both meaning and reading: beginners often have no Japanese keyboard.
+      choices:
+        it.question_type === "meaning" ? [it.meaning, ...it.distractors]
+        : it.question_type === "reading" ? [it.reading, ...it.reading_distractors]
+        : [],
       answer: it.question_type === "reading" ? it.reading : it.question_type === "meaning" ? it.meaning : it.text,
     }));
 
