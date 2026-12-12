@@ -29,11 +29,13 @@ export interface TraceResult {
 export function scoreTrace(mistakesPerStroke: number[]): TraceResult {
   const total = mistakesPerStroke.length;
   if (total === 0) throw new Error("mistakesPerStroke must have one entry per stroke");
+  if (!mistakesPerStroke.every((m) => Number.isInteger(m) && m >= 0)) throw new Error("mistakesPerStroke entries must be non-negative integers");
   const clean = mistakesPerStroke.filter((m) => m === 0).length;
   const score = Math.round((clean / total) * 100);
   return {
     score,
-    grade: gradeFromScore(score),
+    // Exact, so a rounded 100 with a miss can't grade clean.
+    grade: clean === total ? "clean" : gradeFromScore(Math.min(score, 99)),
     strokesClean: clean,
     totalStrokes: total,
     hintsShown: mistakesPerStroke.filter((m) => m >= HINT_AFTER_MISSES).length,
@@ -107,10 +109,22 @@ export function scoreStroke(drawn: Point[], expected: Point[], opts: StrokeCheck
   const a = resample(drawn);
   const b = resample(expected);
   const mean = a.reduce((s, p, i) => s + dist(p, b[i]), 0) / a.length;
-  if (dist(a[0], b[0]) > endTol || dist(a[a.length - 1], b[b.length - 1]) > endTol) {
+  // Short strokes (dots, dakuten) get a tolerance scaled to their length,
+  // or a reversed dot would land within tolerance at both ends.
+  // Floor at 8% of the box so a correctly drawn but slightly offset dot still passes.
+  const tol = Math.max(Math.min(endTol, 0.5 * length(expected)), 0.08 * box);
+  if (dist(a[0], b[0]) > tol || dist(a[a.length - 1], b[b.length - 1]) > tol) {
     return { ok: false, reason: "direction", meanDistance: mean };
   }
+  // The start-to-end vectors must point the same way.
+  const dv = { x: a[a.length - 1].x - a[0].x, y: a[a.length - 1].y - a[0].y };
+  const ev = { x: b[b.length - 1].x - b[0].x, y: b[b.length - 1].y - b[0].y };
+  if (dv.x * ev.x + dv.y * ev.y <= 0) return { ok: false, reason: "direction", meanDistance: mean };
   if (mean > shapeTol) return { ok: false, reason: "shape", meanDistance: mean };
+  // A zig-zag can land near a short stroke at both ends and on average; its
+  // path is much longer than the stroke. Allow wobble, with slack for dots.
+  const expLen = length(expected);
+  if (length(drawn) > Math.max(2.5 * expLen, expLen + 0.15 * box)) return { ok: false, reason: "shape", meanDistance: mean };
   return { ok: true, meanDistance: mean };
 }
 

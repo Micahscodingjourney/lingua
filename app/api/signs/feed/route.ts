@@ -10,6 +10,8 @@ import { errorResponse, getLearnedSet, getModules, getProfile, HttpError, requir
 import { computeProgress } from "@/lib/server/progress";
 import { toFeedItem, type SignFeedRow } from "@/lib/server/signs";
 
+// TODO(signs): signed URLs expire, so offline sign review in the PWA will need
+// photos cached as blobs or a longer-lived public CDN path.
 const SIGNED_URL_TTL_S = 3600;
 
 export async function GET(req: Request) {
