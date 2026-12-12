@@ -39,6 +39,22 @@ begin
   assert ids = array['ファ','ミ','マ'], 'ファミマ ' || ids::text;
 end $$;
 
+-- 2b. Upsert ... RETURNING sees the unknown-glyph flag (sign approve relies on it)
+do $$
+declare flag boolean; n int;
+begin
+  insert into words (text, reading, meaning, source) values ('鬱金', 'うこん', 'turmeric', 'sign')
+    returning has_unknown_glyphs into flag;
+  assert flag, 'RETURNING missed has_unknown_glyphs on insert';
+  insert into words (text, reading, meaning, source) values ('鬱金', 'うこん', 'turmeric', 'sign')
+    on conflict (text, reading) do update set text = excluded.text
+    returning has_unknown_glyphs into flag;
+  assert flag, 'RETURNING missed has_unknown_glyphs on upsert';
+  select count(*) into n from word_characters wc join words w on w.id = wc.word_id where w.text = '鬱金';
+  assert n = 1, '鬱金 should link only 金, got ' || n;
+  delete from words where text = '鬱金';
+end $$;
+
 -- 3. RLS and the sign feed -------------------------------------------------
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@test'),
