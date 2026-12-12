@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "eval:strokes": "node evals/strokes/run.mts",
     "eval:signs": "node evals/signs/run.mts",
+    "signs:import-commons": "node scripts/signs/import-commons.mts",
     "ios:sync": "cap sync ios && node scripts/ios/stamp-offline-url.mjs",
     "ios:open": "cap open ios"
   },
@@ -29,6 +30,7 @@
     "next": "16.2.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "sharp": "^0.34.5",
     "ts-fsrs": "^6.0.1",
     "zod": "^4.6.7"
   },

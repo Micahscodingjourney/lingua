@@ -29,6 +29,10 @@ insert into public.sign_categories (id,title,sort_order,unlock_hint) values ('st
 on conflict (id) do update set title=excluded.title, sort_order=excluded.sort_order, unlock_hint=excluded.unlock_hint;
 insert into public.sign_categories (id,title,sort_order,unlock_hint) values ('health','Health and services','5','N4 to N3')
 on conflict (id) do update set title=excluded.title, sort_order=excluded.sort_order, unlock_hint=excluded.unlock_hint;
+insert into public.sign_categories (id,title,sort_order,unlock_hint) values ('shops','Shops and packaging','6','Katakana + N5')
+on conflict (id) do update set title=excluded.title, sort_order=excluded.sort_order, unlock_hint=excluded.unlock_hint;
+insert into public.sign_categories (id,title,sort_order,unlock_hint) values ('notices','Notices and public info','7','N4 to N3')
+on conflict (id) do update set title=excluded.title, sort_order=excluded.sort_order, unlock_hint=excluded.unlock_hint;
 
 -- Modules
 insert into public.modules (id,script,tier,sort_order,title,is_checkpoint) values ('hiragana-01','hiragana','hiragana',1,'あ row',false)

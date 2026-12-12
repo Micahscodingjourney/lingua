@@ -12,10 +12,16 @@ import * as z from "zod/v4";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { log } from "@/lib/server/log";
 import { errorResponse, HttpError, requireAdmin } from "@/lib/server/db";
-import { SIGN_CATEGORIES } from "@/lib/server/tagging";
+import { MEDIA_KINDS, SIGN_CATEGORIES } from "@/lib/server/tagging";
+
+const Point = z.tuple([z.number().min(0), z.number().min(0)]);
+const Quad = z.tuple([Point, Point, Point, Point]);
 
 const Body = z.object({
   category: z.enum(SIGN_CATEGORIES),
+  kind: z.enum(MEDIA_KINDS).optional(),
+  /** Source title (e.g. the Commons file name), shown in the credit line. */
+  title: z.string().max(300).optional(),
   location: z.string().max(200).optional(),
   license: z.string().min(1),
   license_url: z.string().url().optional(),
@@ -30,6 +36,8 @@ const Body = z.object({
         reading: z.string().min(1).max(80),
         meaning: z.string().min(1).max(120),
         bbox: z.object({ x: z.number().int().min(0), y: z.number().int().min(0), w: z.number().int().min(1), h: z.number().int().min(1) }),
+        quad: Quad.optional(),
+        char_boxes: z.array(z.object({ ch: z.string().min(1).max(2), quad: Quad })).max(40).optional(),
         question_type: z.enum(["meaning", "reading", "find", "write"]),
         prompt: z.string().max(200).optional(),
         /** Wrong options for meaning questions; the right meaning is added here. */
@@ -50,6 +58,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
     const payload = {
       category: body.category,
+      kind: body.kind ?? null,
+      title: body.title ?? null,
       location: body.location ?? null,
       license: body.license,
       license_url: body.license_url ?? null,
@@ -65,6 +75,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         bbox_y: it.bbox.y,
         bbox_w: it.bbox.w,
         bbox_h: it.bbox.h,
+        quad: it.quad ?? null,
+        char_boxes: it.char_boxes ?? null,
         question_type: it.question_type,
         prompt: it.prompt ?? null,
         // Pick-the-answer for both meaning and reading: beginners often have no Japanese keyboard.
