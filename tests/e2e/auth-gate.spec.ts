@@ -22,12 +22,21 @@ test("login page fits a phone screen without sideways scroll", async ({ page }) 
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
-  await expect(page.getByPlaceholder("you@example.com")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
 });
 
-test("login form can switch to sign up", async ({ page }) => {
+test("login page shows a friendly message when Google sign-in fails", async ({ page }) => {
+  await page.goto("/login?error=auth_callback_failed");
+  await expect(page.getByRole("alert")).toHaveText(/didn't finish/);
+});
+
+test("Continue with Google goes to Supabase's Google sign-in", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("button", { name: /sign up|create/i }).first().click();
-  await expect(page.getByRole("heading", { name: "Create an account" })).toBeVisible();
-  await expect(page.locator('input[name="name"]')).toBeVisible();
+  const [request] = await Promise.all([
+    page.waitForRequest((r) => r.url().includes("/auth/v1/authorize")),
+    page.getByRole("button", { name: "Continue with Google" }).click(),
+  ]);
+  const url = new URL(request.url());
+  expect(url.searchParams.get("provider")).toBe("google");
+  expect(url.searchParams.get("redirect_to")).toMatch(/^http:\/\/localhost:\d+\/auth\/callback$/);
 });

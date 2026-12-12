@@ -1,22 +1,17 @@
-"use client";
+import { signInWithGoogle } from "@/app/auth/actions";
 
-import { useState } from "react";
-import { login, signup } from "@/app/auth/actions";
+const ERRORS: Record<string, string> = {
+  auth_callback_failed: "Google sign-in didn't finish. Please try again.",
+  google_unavailable: "Google sign-in isn't available right now. Please try again.",
+};
 
-export default function LoginPage() {
-  const [mode, setMode] = useState<"login" | "signup">("login");
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  async function handleSubmit(formData: FormData) {
-    setLoading(true);
-    setError(null);
-    const result = mode === "login" ? await login(formData) : await signup(formData);
-    if (result?.error) {
-      setError(result.error);
-      setLoading(false);
-    }
-  }
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  const message = error ? (ERRORS[error] ?? ERRORS.auth_callback_failed) : null;
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-6 bg-[#F7F5F0]">
@@ -34,77 +29,32 @@ export default function LoginPage() {
       </div>
 
       <div className="w-full max-w-sm bg-white rounded-3xl shadow-sm p-8">
-        <h2 className="text-xl font-semibold text-[#1A1A2E] mb-6">
-          {mode === "login" ? "Welcome back" : "Create an account"}
-        </h2>
+        <h2 className="text-xl font-semibold text-[#1A1A2E] mb-2">Welcome</h2>
+        <p className="text-sm text-[#6B6B80] mb-6">
+          Sign in or create your account with Google.
+        </p>
 
-        <form action={handleSubmit} className="space-y-4">
-          {mode === "signup" && (
-            <div>
-              <label className="block text-sm font-medium text-[#4A4A5A] mb-1">
-                Your name
-              </label>
-              <input
-                name="name"
-                type="text"
-                required
-                placeholder="Sofia"
-                className="w-full rounded-xl border border-[#E4E2DD] bg-[#FAFAF8] px-4 py-3 text-sm text-[#1A1A2E] placeholder-[#B0AFBB] focus:outline-none focus:ring-2 focus:ring-[#6C63FF]/40"
-              />
-            </div>
-          )}
+        {message && (
+          <p role="alert" className="mb-4 text-sm text-red-500 bg-red-50 rounded-lg px-3 py-2">
+            {message}
+          </p>
+        )}
 
-          <div>
-            <label className="block text-sm font-medium text-[#4A4A5A] mb-1">
-              Email
-            </label>
-            <input
-              name="email"
-              type="email"
-              required
-              placeholder="you@example.com"
-              className="w-full rounded-xl border border-[#E4E2DD] bg-[#FAFAF8] px-4 py-3 text-sm text-[#1A1A2E] placeholder-[#B0AFBB] focus:outline-none focus:ring-2 focus:ring-[#6C63FF]/40"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-[#4A4A5A] mb-1">
-              Password
-            </label>
-            <input
-              name="password"
-              type="password"
-              required
-              minLength={6}
-              placeholder="••••••••"
-              className="w-full rounded-xl border border-[#E4E2DD] bg-[#FAFAF8] px-4 py-3 text-sm text-[#1A1A2E] placeholder-[#B0AFBB] focus:outline-none focus:ring-2 focus:ring-[#6C63FF]/40"
-            />
-          </div>
-
-          {error && (
-            <p className="text-sm text-red-500 bg-red-50 rounded-lg px-3 py-2">
-              {error}
-            </p>
-          )}
-
+        {/* A plain server-action form: it works even before the page's JavaScript loads. */}
+        <form action={signInWithGoogle}>
           <button
             type="submit"
-            disabled={loading}
-            className="w-full rounded-xl bg-[#6C63FF] text-white font-semibold py-3 text-sm hover:bg-[#5A52E0] transition-colors disabled:opacity-60 mt-2"
+            className="w-full flex items-center justify-center gap-3 rounded-xl border border-[#E4E2DD] bg-white py-3 text-sm font-semibold text-[#1A1A2E] hover:bg-[#FAFAF8] active:bg-[#F2F1EC] transition-colors"
           >
-            {loading ? "Just a moment…" : mode === "login" ? "Sign in" : "Get started"}
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48">
+              <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z" />
+              <path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17z" />
+              <path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z" />
+              <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z" />
+            </svg>
+            Continue with Google
           </button>
         </form>
-
-        <p className="mt-5 text-center text-sm text-[#6B6B80]">
-          {mode === "login" ? "New to Lingua? " : "Already have an account? "}
-          <button
-            onClick={() => { setMode(mode === "login" ? "signup" : "login"); setError(null); }}
-            className="text-[#6C63FF] font-medium hover:underline"
-          >
-            {mode === "login" ? "Create account" : "Sign in"}
-          </button>
-        </p>
       </div>
     </div>
   );
