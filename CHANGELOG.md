@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Real-world media in the sign feed: photo kinds (menu, packaging, notice, board), Shops and Notices categories, word outlines and per-character boxes, and source titles for credits.
 - Subtle background accent across the web app: washi paper grain, a faint green wash and an asanoha (hemp leaf) pattern.
 - Public privacy policy (/privacy) and support (/support) pages, needed for the App Store listing.
 - Account page with sign out and permanent account deletion (App Store guideline 5.1.1(v)).

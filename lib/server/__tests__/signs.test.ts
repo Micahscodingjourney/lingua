@@ -28,7 +28,7 @@ describe("answers", () => {
 describe("toFeedItem", () => {
   it("hides the reading, meaning and answer", () => {
     const item = toFeedItem(
-      { item_id: "i", sign_id: "s", storage_path: "curated/trains/a.jpg", image_url: null, width: 4032, height: 3024, category: "trains", location: null, license: "own", license_url: null, author: "NI", source_url: null, word_id: 1, word_text: "出口", word_reading: "でぐち", word_meaning: "exit", bbox_x: 1, bbox_y: 2, bbox_w: 3, bbox_h: 4, question_type: "meaning", prompt: null, choices: ["exit", "entrance", "toilet", "ticket"] },
+      { item_id: "i", sign_id: "s", storage_path: "curated/trains/a.jpg", image_url: null, width: 4032, height: 3024, category: "trains", kind: "board", location: null, title: null, license: "own", license_url: null, author: "NI", source_url: null, word_id: 1, word_text: "出口", word_reading: "でぐち", word_meaning: "exit", bbox_x: 1, bbox_y: 2, bbox_w: 3, bbox_h: 4, quad: [[1, 2], [4, 2], [4, 6], [1, 6]], char_boxes: null, question_type: "meaning", prompt: null, choices: ["exit", "entrance", "toilet", "ticket"] },
       "https://signed",
     );
     const json = JSON.stringify(item);
@@ -36,6 +36,9 @@ describe("toFeedItem", () => {
     expect(json).not.toContain('"answer"');
     expect(item.choices.sort()).toEqual(["entrance", "exit", "ticket", "toilet"]);
     expect(item.bbox).toEqual({ x: 1, y: 2, w: 3, h: 4 });
+    expect(item.quad).toEqual([[1, 2], [4, 2], [4, 6], [1, 6]]);
+    expect(item.chars).toBeNull();
+    expect(item.sign.kind).toBe("board");
   });
 });
 

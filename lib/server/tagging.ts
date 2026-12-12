@@ -17,7 +17,10 @@ import * as z from "zod/v4";
 export const TAGGING_MODEL = "claude-opus-5-5";
 
 /** sign_categories ids seeded by the DB workstream. */
-export const SIGN_CATEGORIES = ["grocery", "trains", "restaurants", "streets", "health"] as const;
+export const SIGN_CATEGORIES = ["grocery", "trains", "restaurants", "streets", "health", "shops", "notices"] as const;
+
+/** signs.kind: what the photo shows (real-world reading media). */
+export const MEDIA_KINDS = ["sign", "menu", "packaging", "notice", "board"] as const;
 
 const BBox = z.object({ x: z.number().int(), y: z.number().int(), w: z.number().int(), h: z.number().int() });
 

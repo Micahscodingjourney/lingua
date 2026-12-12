@@ -16,6 +16,18 @@ export interface BBox {
   h: number;
 }
 
+/** Four corners in source pixels, clockwise from the text's top-left. Follows tilted or vertical text. */
+export type Quad = [[number, number], [number, number], [number, number], [number, number]];
+
+/** One character's outline inside a word, in reading order. */
+export interface CharBox {
+  ch: string;
+  quad: Quad;
+}
+
+/** signs.kind */
+export type MediaKind = "sign" | "menu" | "packaging" | "notice" | "board";
+
 /** One row of get_sign_feed() (supabase/migrations/..._signs.sql). */
 export interface SignFeedRow {
   item_id: string;
@@ -25,7 +37,9 @@ export interface SignFeedRow {
   width: number;
   height: number;
   category: string;
+  kind: MediaKind;
   location: string | null;
+  title: string | null;
   license: string;
   license_url: string | null;
   author: string;
@@ -38,6 +52,8 @@ export interface SignFeedRow {
   bbox_y: number;
   bbox_w: number;
   bbox_h: number;
+  quad: Quad | null;
+  char_boxes: CharBox[] | null;
   question_type: SignQuestionType;
   prompt: string | null;
   choices: string[];
@@ -52,14 +68,19 @@ export interface SignFeedItem {
   word: { text: string };
   /** Source-image pixels. Divide by sign.width/height for 0..1 fractions; send taps back in the same pixel space. */
   bbox: BBox;
+  /** Tighter outline than bbox when the tagger had one (OCR); null for older items. */
+  quad: Quad | null;
+  /** Per-character outlines, for highlighting only the learned kanji of a word. */
+  chars: CharBox[] | null;
   sign: {
     id: string;
     imageUrl: string;
     width: number;
     height: number;
     category: string;
+    kind: MediaKind;
     location: string | null;
-    credit: { author: string; license: string; licenseUrl: string | null; sourceUrl: string | null };
+    credit: { title: string | null; author: string; license: string; licenseUrl: string | null; sourceUrl: string | null };
   };
 }
 
@@ -72,14 +93,17 @@ export function toFeedItem(r: SignFeedRow, imageUrl: string): SignFeedItem {
     choices: shuffle(r.choices ?? []),
     word: { text: r.word_text },
     bbox: { x: r.bbox_x, y: r.bbox_y, w: r.bbox_w, h: r.bbox_h },
+    quad: r.quad ?? null,
+    chars: r.char_boxes ?? null,
     sign: {
       id: r.sign_id,
       imageUrl,
       width: r.width,
       height: r.height,
       category: r.category,
+      kind: r.kind ?? "sign",
       location: r.location,
-      credit: { author: r.author, license: r.license, licenseUrl: r.license_url, sourceUrl: r.source_url },
+      credit: { title: r.title ?? null, author: r.author, license: r.license, licenseUrl: r.license_url, sourceUrl: r.source_url },
     },
   };
 }

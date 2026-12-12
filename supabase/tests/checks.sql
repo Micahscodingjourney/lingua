@@ -100,6 +100,8 @@ begin
   select count(*) into n from module_progress(); assert n > 300, 'module_progress rows ' || n;
   -- answers are not readable by learners; the rest of the item is
   select count(*) into n from sign_items_with_bbox; assert n = 1, 'A reads approved items via view';
+  select count(*) into n from get_sign_feed(auth.uid()) where kind = 'sign' and quad is null; assert n = 1, 'feed has kind/quad';
+  perform quad, char_boxes from sign_items limit 1; -- learners can read the new shape columns
   begin
     perform answer from sign_items limit 1;
     ok := false;
@@ -279,6 +281,51 @@ begin
     select u, id, true, 5 from sign_items limit 1;
 end $$;
 reset role;
+
+-- 6. Real-world media: kind, title, quads and per-character boxes ----------
+do $$
+declare n int; m text; ok boolean; q jsonb := '[[10,20],[60,20],[60,40],[10,40]]';
+begin
+  perform approve_sign('22222222-2222-2222-2222-222222222222', jsonb_build_object(
+    'category', 'restaurants', 'kind', 'menu', 'title', 'Ramen shop menu', 'author', 'NI', 'license', 'own',
+    'items', jsonb_build_array(jsonb_build_object('text', '出口', 'reading', 'でぐち', 'meaning', 'exit',
+      'bbox_x', 10, 'bbox_y', 20, 'bbox_w', 50, 'bbox_h', 20, 'quad', q,
+      'char_boxes', jsonb_build_array(
+        jsonb_build_object('ch', '出', 'quad', '[[10,20],[35,20],[35,40],[10,40]]'::jsonb),
+        jsonb_build_object('ch', '口', 'quad', '[[35,20],[60,20],[60,40],[35,40]]'::jsonb)),
+      'question_type', 'find', 'answer', '出口'))));
+  select kind || '|' || title into m from signs where id = '22222222-2222-2222-2222-222222222222';
+  assert m = 'menu|Ramen shop menu', 'kind/title ' || coalesce(m, 'null');
+  select count(*) into n from sign_items
+   where sign_id = '22222222-2222-2222-2222-222222222222' and quad = q and jsonb_array_length(char_boxes) = 2;
+  assert n = 1, 'quad/char_boxes saved ' || n;
+
+  -- old payloads without quad still work, and leave quad null
+  perform approve_sign('22222222-2222-2222-2222-222222222222', jsonb_build_object('items', jsonb_build_array(
+    jsonb_build_object('text', '出口', 'reading', 'でぐち', 'meaning', 'exit',
+      'bbox_x', 1, 'bbox_y', 2, 'bbox_w', 3, 'bbox_h', 4, 'question_type', 'find', 'answer', '出口'))));
+  select count(*) into n from sign_items where sign_id = '22222222-2222-2222-2222-222222222222' and quad is null;
+  assert n = 1, 'quad null for old payload ' || n;
+  select kind into m from signs where id = '22222222-2222-2222-2222-222222222222';
+  assert m = 'menu', 'kind kept when omitted ' || m;
+
+  -- malformed shapes are rejected
+  begin
+    perform approve_sign('22222222-2222-2222-2222-222222222222', jsonb_build_object('items', jsonb_build_array(
+      jsonb_build_object('text', '出口', 'reading', 'でぐち', 'meaning', 'exit',
+        'bbox_x', 1, 'bbox_y', 2, 'bbox_w', 3, 'bbox_h', 4, 'quad', '[[1,2],[3,4]]'::jsonb,
+        'question_type', 'find', 'answer', '出口'))));
+    ok := false;
+  exception when check_violation then ok := true; end;
+  assert ok, 'three-point quad accepted';
+  begin
+    update signs set kind = 'billboard' where id = '22222222-2222-2222-2222-222222222222';
+    ok := false;
+  exception when check_violation then ok := true; end;
+  assert ok, 'unknown kind accepted';
+  assert public.is_char_boxes('[]'::jsonb), 'empty char_boxes valid';
+  assert not public.is_quad('[[1,2],[3,4],[5,6],[-1,0]]'::jsonb), 'negative point valid';
+end $$;
 
 select tier, count(*) as modules, sum(n) as characters
 from (select m.tier, m.sort_order, count(c.id) n from modules m join characters c on c.module_id = m.id group by m.id) t
