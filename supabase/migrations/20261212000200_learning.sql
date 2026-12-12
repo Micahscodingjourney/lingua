@@ -121,3 +121,21 @@ as $$
   from counts
   order by sort_order;
 $$;
+
+-- Keep profiles.timezone a real IANA zone (a CHECK cannot look it up).
+create or replace function public.profiles_check_timezone()
+returns trigger language plpgsql as $$
+begin
+  if not exists (select 1 from pg_timezone_names where name = new.timezone) then
+    raise exception 'unknown timezone: %', new.timezone using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger profiles_check_timezone
+before insert or update of timezone on public.profiles
+for each row execute function public.profiles_check_timezone();
+
+comment on column public.reviews.elapsed_days is
+  'Deprecated in ts-fsrs v6 (derived from last_review); kept for Card compatibility, stays 0.';
