@@ -90,8 +90,11 @@ where r.state = 2 and r.scheduled_days >= 7
 group by r.user_id, r.character_id
 having count(distinct r.skill) = 2;
 
--- Per-module progress for the signed-in learner. A module unlocks when the
--- previous one is at least 80% learned.
+-- Per-module progress for the signed-in learner, a convenience for dashboards.
+-- "unlocked" is only the module-to-module rule (previous module >= 80%).
+-- The authoritative gate (kanji after both kana scripts, each tier after 80%
+-- of the previous tier, placement via current_tier) is computeProgress() in
+-- lib/server/progress.ts.
 create or replace function public.module_progress()
 returns table (
   module_id text, script text, tier text, sort_order int, title text,
