@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Bouncing mascot on the dashboard: an onigiri that jumps while holding an あ stamp overhead (still when reduced motion is on), with a git-ignored public/local/ slot for personal art.
 - Sign quiz levels on screen: Focus (zoomed in), In context (wider view) and Find it (whole photo, tap the word).
 - Sign quiz photos glide in to the highlighted word and dim the rest, with a Whole photo / Zoom in toggle; mock izakaya menu photo.
 - Share a photo screen (camera or file, what it is, where, photo terms) and a public Photos in Lingua page with credits and an English/Japanese removal request link.
