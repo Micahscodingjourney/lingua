@@ -8,9 +8,9 @@ const ERRORS: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; deleted?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, deleted } = await searchParams;
   const message = error ? (ERRORS[error] ?? ERRORS.auth_callback_failed) : null;
 
   return (
@@ -33,6 +33,12 @@ export default async function LoginPage({
         <p className="text-sm text-[#6B6B80] mb-6">
           Sign in or create your account with Google.
         </p>
+
+        {deleted && !message && (
+          <p role="status" className="mb-4 text-sm text-forest-700 bg-forest-50 rounded-lg px-3 py-2">
+            Your account and progress were deleted.
+          </p>
+        )}
 
         {message && (
           <p role="alert" className="mb-4 text-sm text-red-500 bg-red-50 rounded-lg px-3 py-2">
