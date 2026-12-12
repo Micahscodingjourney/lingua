@@ -2,6 +2,10 @@ import { defineConfig } from "vitest/config";
 import path from "node:path";
 
 export default defineConfig({
-  resolve: { alias: { "@": path.resolve(__dirname) } },
-  test: { include: ["lib/**/*.test.ts", "tests/unit/**/*.test.ts"], environment: "node" },
+  resolve: { alias: { "@": path.resolve(__dirname, ".") } },
+  test: {
+    include: ["lib/**/*.test.ts", "tests/unit/**/*.test.ts", "evals/**/*.test.ts"],
+    environment: "node",
+    coverage: { provider: "v8", include: ["lib/**"] },
+  },
 });
