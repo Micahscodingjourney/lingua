@@ -29,7 +29,7 @@ interface Props {
   replayKey?: number;
   /** Brush overlay that thickens with speed. Off falls back to Hanzi Writer's flat line. */
   brush?: boolean;
-  /** Hanzi Writer leniency; defaults to 1 for trace and 1.1 for blind. Lower is stricter. */
+  /** Hanzi Writer leniency; defaults to TRACE_LENIENCY / BLIND_LENIENCY. Lower is stricter. */
   leniency?: number;
   /** Row of numbered cells under the grid that turn green or vermilion per stroke. */
   showStrokeCells?: boolean;
@@ -44,6 +44,15 @@ const HIGHLIGHT = "#8fb9a1"; // forest-300, used for hints
 const COMPLETE = "#2f6b4f"; // forest-500 flash on finish
 const SHU = "#c8553d";
 const PADDING_RATIO = 0.08;
+
+/**
+ * Tuned with `npm run eval:strokes` (1,875 seeded traces, Dec 12 2026):
+ * false rejects on good traces were 3.2% at 1.0, 1.5% at 1.1, 1.2% at 1.2
+ * and 0.8% at 1.3, with 0% false accepts at every level. Trace mode is the
+ * more forgiving of the two, since the learner is following a guide.
+ */
+export const TRACE_LENIENCY = 1.3;
+export const BLIND_LENIENCY = 1.2;
 
 /**
  * Writes one character on a genkō grid using Hanzi Writer with youyin stroke data.
@@ -257,7 +266,7 @@ export default function TraceCard({
       const missed = new Map<number, number>();
       setCoach(mode === "trace" ? "Trace stroke 1 over the faded guide." : "From memory: write it in the empty square.");
       writer.quiz({
-        leniency: leniency ?? (mode === "blind" ? 1.1 : 1),
+        leniency: leniency ?? (mode === "blind" ? BLIND_LENIENCY : TRACE_LENIENCY),
         showHintAfterMisses: 2,
         onCorrectStroke: (s) => {
           if (cancelled) return;
