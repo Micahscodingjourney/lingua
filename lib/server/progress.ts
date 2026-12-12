@@ -115,7 +115,6 @@ export const XP = {
   streakBonusCap: 10,
 } as const;
 
-
 // ---------- Streaks ----------
 
 /** YYYY-MM-DD for `now` in the learner's IANA time zone. */
