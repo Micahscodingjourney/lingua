@@ -40,6 +40,15 @@ const navItems = [
       </svg>
     ),
   },
+  {
+    href: "/dashboard/signs",
+    label: "Signs",
+    icon: (active: boolean) => (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M4 5h16v10H4zM12 15v5M8 20h8M8 9h3M13 9h3M8 12h8" stroke={active ? "var(--color-forest-700)" : "var(--color-ink-soft)"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
 ];
 
 /** Full-screen flows hide the nav so the writing area gets the whole screen. */
