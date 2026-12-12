@@ -38,6 +38,14 @@ describe("unlocks", () => {
     expect(p.modules.every((m) => m.unlocked)).toBe(true);
     expect(p.signQuizUnlocked).toBe(true);
   });
+  it("an empty module doesn't block the next one", () => {
+    const withEmpty: ModuleInfo[] = [
+      { id: "a", script: "hiragana", tier: "hiragana", order: 1, character_ids: ["c1"] },
+      { id: "b", script: "hiragana", tier: "hiragana", order: 2, character_ids: [] },
+      { id: "c", script: "hiragana", tier: "hiragana", order: 3, character_ids: ["c2"] },
+    ];
+    expect(computeProgress(withEmpty, new Set(["c1"])).modules.map((m) => m.unlocked)).toEqual([true, true, true]);
+  });
   it("marks every third module as a checkpoint", () => {
     expect(computeProgress(mods, new Set()).modules.map((m) => m.isCheckpoint)).toEqual([false, false, true, false, false]);
   });
@@ -58,6 +66,11 @@ describe("streaks", () => {
     expect(s.streak).toBe(2);
     s = applyActivity(s, new Date("2026-12-16T01:00:00Z"), tz);
     expect(s).toMatchObject({ streak: 1, longest_streak: 2 });
+  });
+  it("ignores a time zone moving backward a day", () => {
+    const s = { streak: 12, longest_streak: 12, last_active_date: "2027-01-06" };
+    const la = applyActivity(s, new Date("2027-01-06T03:00:00Z"), "America/Los_Angeles"); // Jan 5 in LA
+    expect(la).toMatchObject({ streak: 12, last_active_date: "2027-01-06", bonusXp: 0, newDay: false });
   });
   it("shows a lapsed streak as 0", () => {
     const s = { streak: 5, longest_streak: 5, last_active_date: "2026-12-10" };
