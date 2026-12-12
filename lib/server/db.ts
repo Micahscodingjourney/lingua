@@ -9,7 +9,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { errorFields, log } from "./log";
-import { applyActivity, computeProgress, type ModuleInfo, type PathTier } from "./progress";
+import { computeProgress, localDate, type ModuleInfo, type PathTier } from "./progress";
 import type { ReviewRow, Skill } from "./srs";
 
 export class HttpError extends Error {
@@ -68,22 +68,18 @@ export async function requireAdmin() {
 }
 
 /**
- * Add XP and record today's activity for the streak. Returns the XP actually
- * granted, streak bonus included. Read-modify-write: fine for one learner on
- * one device; move to an RPC if concurrent writes become a problem.
+ * Add XP and record today's activity for the streak, atomically, through the
+ * award_xp() RPC (service role only). Streak math runs in one statement, so
+ * two requests at once can't lose XP or double-count a day.
  */
 export async function awardXp(userId: string, amount: number, now = new Date()) {
-  const supabase = createAdminClient();
-  const p = await getProfile(supabase, userId);
-  const s = applyActivity(p, now, p.timezone || "UTC");
-  const total = amount + s.bonusXp;
-  const { error } = await supabase
-    .from("profiles")
-    .update({ xp: p.xp + total, streak: s.streak, longest_streak: s.longest_streak, last_active_date: s.last_active_date })
-    .eq("user_id", userId);
+  const admin = createAdminClient();
+  const p = await getProfile(admin, userId);
+  const { data, error } = await admin.rpc("award_xp", { p_user: userId, p_amount: amount, p_today: localDate(now, p.timezone || "UTC") });
   if (error) throw error;
-  if (s.newDay) log.info("streak_day", { user: userId, streak: s.streak, bonus: s.bonusXp });
-  return { granted: total, streakBonus: s.bonusXp, xp: p.xp + total, streak: s.streak };
+  const row = (Array.isArray(data) ? data[0] : data) as { xp: number; streak: number; longest_streak: number; bonus: number; new_day: boolean };
+  if (row.new_day) log.info("streak_day", { user: userId, streak: row.streak, bonus: row.bonus });
+  return { granted: amount + row.bonus, streakBonus: row.bonus, xp: row.xp, streak: row.streak };
 }
 
 export async function getLearnedSet(supabase: SupabaseClient, userId: string): Promise<Set<string>> {
