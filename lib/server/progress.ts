@@ -115,3 +115,48 @@ export const XP = {
   streakBonusCap: 10,
 } as const;
 
+
+// ---------- Streaks ----------
+
+/** YYYY-MM-DD for `now` in the learner's IANA time zone. */
+export function localDate(now: Date, timeZone = "UTC"): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  } catch {
+    return now.toISOString().slice(0, 10);
+  }
+}
+
+function dayDiff(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+}
+
+export interface StreakState {
+  streak: number;
+  longest_streak: number;
+  last_active_date: string | null;
+}
+
+/**
+ * Apply one day of activity. Same day: unchanged. Next day: +1. Gap: reset to 1.
+ * Returns the bonus XP to grant (only on the first activity of a day).
+ */
+export function applyActivity(s: StreakState, now: Date, timeZone = "UTC"): StreakState & { bonusXp: number; newDay: boolean } {
+  const today = localDate(now, timeZone);
+  if (s.last_active_date === today) return { ...s, bonusXp: 0, newDay: false };
+  const gap = s.last_active_date ? dayDiff(s.last_active_date, today) : Infinity;
+  const streak = gap === 1 ? s.streak + 1 : 1;
+  return {
+    streak,
+    longest_streak: Math.max(s.longest_streak, streak),
+    last_active_date: today,
+    bonusXp: Math.min(streak, XP.streakBonusCap) * XP.streakBonusPerDay,
+    newDay: true,
+  };
+}
+
+/** Streak as displayed: a streak whose last day is before yesterday has lapsed. */
+export function displayStreak(s: StreakState, now: Date, timeZone = "UTC"): number {
+  if (!s.last_active_date) return 0;
+  return dayDiff(s.last_active_date, localDate(now, timeZone)) <= 1 ? s.streak : 0;
+}
