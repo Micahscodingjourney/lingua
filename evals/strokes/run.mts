@@ -1,9 +1,9 @@
 // Stroke scorer eval: draws synthetic good and bad traces into the real
 // Hanzi Writer quiz in headless Chrome and checks which strokes it accepts.
 //
-//   npm run eval:strokes                      # all fixtures, leniency 1 and 1.1
+//   npm run eval:strokes                      # every bundled character, both scorers
 //   npm run eval:strokes -- --chars あカ日      # a subset
-//   STROKE_DIR=public/strokes npm run eval:strokes   # every bundled character
+//   STROKE_DIR=some/dir npm run eval:strokes  # other stroke data (default public/stroke-data)
 //
 // Writes evals/strokes/results/<timestamp>.json and exits non-zero when the
 // false reject or false accept rate goes over the thresholds below.
@@ -11,7 +11,8 @@
 import { chromium } from "@playwright/test";
 import { readdirSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { makeAttempt, summarize, SHOULD_PASS, type CaseKind, type CharData, type StrokeOutcome } from "./traces.mts";
+import { makeAttempt, summarize, toPts, SHOULD_PASS, type CaseKind, type CharData, type StrokeOutcome } from "./traces.mts";
+import { scoreStroke } from "../../lib/server/scoring.ts";
 
 // Gates. Clean and sloppy traces are what a learner who knows the character
 // draws; rejecting them is the failure learners notice most.
@@ -19,7 +20,7 @@ const MAX_FALSE_REJECT = 0.05;
 const MAX_FALSE_ACCEPT = 0.15;
 
 const root = path.resolve(import.meta.dirname, "../..");
-const strokeDir = path.resolve(root, process.env.STROKE_DIR || "evals/strokes/fixtures");
+const strokeDir = path.resolve(root, process.env.STROKE_DIR || "public/stroke-data");
 const argChars = (() => {
   const i = process.argv.indexOf("--chars");
   return i > 0 ? [...process.argv[i + 1]] : null;
@@ -28,7 +29,7 @@ const leniencies = (process.env.LENIENCY || "1,1.1").split(",").map(Number);
 const KINDS = Object.keys(SHOULD_PASS) as CaseKind[];
 
 const chars: [string, CharData][] = readdirSync(strokeDir)
-  .filter((f) => f.endsWith(".json"))
+  .filter((f) => /^[0-9a-f]+\.json$/.test(f))
   .map((f) => [String.fromCodePoint(parseInt(f, 16)), JSON.parse(readFileSync(path.join(strokeDir, f), "utf8"))] as [string, CharData])
   .filter(([c]) => !argChars || argChars.includes(c));
 
@@ -88,16 +89,22 @@ async function runJob(job: Job): Promise<boolean> {
   }, { job, SIZE, PAD });
 }
 
-const outcomes: (StrokeOutcome & { leniency: number })[] = [];
-let seed = 1;
-for (const leniency of leniencies) {
+// Scorers: Hanzi Writer's quiz (what TraceCard uses) at each leniency, and the
+// server-side geometric fallback in lib/server/scoring.ts. Same seeded traces for all.
+type Scored = StrokeOutcome & { scorer: string };
+const outcomes: Scored[] = [];
+const scorers = [...leniencies.map((l) => `hanzi-writer@${l}`), "server-scoreStroke"];
+for (const scorer of scorers) {
+  let seed = 1;
   for (const [char, data] of chars) {
     for (const kind of KINDS) {
       for (let k = 0; k < data.medians.length; k++) {
         const attempt = makeAttempt(data, k, kind, seed++);
         if (!attempt) continue;
-        const accepted = await runJob({ char, data, leniency, stroke: k, prefix: data.medians.slice(0, k), attempt });
-        outcomes.push({ char, stroke: k, kind, expected: SHOULD_PASS[kind], accepted, leniency });
+        const accepted = scorer.startsWith("hanzi-writer@")
+          ? await runJob({ char, data, leniency: Number(scorer.split("@")[1]), stroke: k, prefix: data.medians.slice(0, k), attempt })
+          : scoreStroke(attempt, toPts(data.medians[k])).ok;
+        outcomes.push({ char, stroke: k, kind, expected: SHOULD_PASS[kind], accepted, scorer });
       }
     }
   }
@@ -109,7 +116,7 @@ const report = {
   strokeDir: path.relative(root, strokeDir),
   characters: chars.map(([c]) => c).join(""),
   thresholds: { MAX_FALSE_REJECT, MAX_FALSE_ACCEPT },
-  byLeniency: Object.fromEntries(leniencies.map((l) => [l, summarize(outcomes.filter((o) => o.leniency === l))])),
+  byScorer: Object.fromEntries(scorers.map((sc) => [sc, summarize(outcomes.filter((o) => o.scorer === sc))])),
 };
 const outDir = path.join(root, "evals/strokes/results");
 mkdirSync(outDir, { recursive: true });
@@ -117,12 +124,12 @@ const outFile = path.join(outDir, `${report.ranAt.replace(/[:.]/g, "-")}.json`);
 writeFileSync(outFile, JSON.stringify({ ...report, outcomes }, null, 2));
 
 let failed = false;
-console.log(`Stroke scorer eval: ${chars.length} characters, ${outcomes.length} stroke attempts\n`);
-for (const [l, s] of Object.entries(report.byLeniency)) {
+console.log(`Stroke scorer eval: ${chars.length} characters, ${outcomes.length / scorers.length} stroke attempts per scorer\n`);
+for (const [l, s] of Object.entries(report.byScorer)) {
   const fr = s.falseRejectRate, fa = s.falseAcceptRate;
   const ok = fr <= MAX_FALSE_REJECT && fa <= MAX_FALSE_ACCEPT;
   failed ||= !ok;
-  console.log(`leniency ${l}: ${ok ? "PASS" : "FAIL"}  false reject ${(fr * 100).toFixed(1)}%  false accept ${(fa * 100).toFixed(1)}%`);
+  console.log(`${l}: ${ok ? "PASS" : "FAIL"}  false reject ${(fr * 100).toFixed(1)}%  false accept ${(fa * 100).toFixed(1)}%`);
   for (const [kind, k] of Object.entries(s.byKind))
     console.log(`  ${kind.padEnd(12)} accepted ${String(k.accepted).padStart(3)}/${String(k.n).padEnd(3)} (${(k.rate * 100).toFixed(0)}%)  ${SHOULD_PASS[kind as CaseKind] ? "should pass" : "should fail"}`);
   const misses = s.worst.reduce<Record<string, string[]>>((a, w) => ((a[w.kind] ??= []).push(`${w.char}#${w.stroke + 1}`), a), {});
