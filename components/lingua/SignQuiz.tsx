@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import GlyphSequence from "./GlyphSequence";
 import PhotoStage from "./PhotoStage";
-import { Button, ChoiceGrid, TopBar } from "./ui";
+import { Button, ChoiceGrid, EndScreen, TopBar } from "./ui";
 import type { SignLevel, SignQuestion } from "@/lib/lingua/types";
 
 /**
@@ -23,19 +22,14 @@ export default function SignQuiz({ questions, onAnswer }: { questions: SignQuest
 
   if (!q) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest-500">Japan in the Wild</p>
-        <h1 className="font-display text-4xl">
-          {score} of {questions.length} signs read
-        </h1>
-        <p className="text-ink-soft">New photos unlock as you learn more characters.</p>
-        <Link href="/dashboard/learn" className="text-forest-700 underline underline-offset-4">
-          Back to the path
-        </Link>
-        <Link href="/dashboard/signs/share" className="text-sm text-ink-soft underline underline-offset-4">
-          Seen Japanese out in the world? Share a photo
-        </Link>
-      </div>
+      <EndScreen
+        glyph="読"
+        eyebrow="Japan in the Wild"
+        title={`${score} of ${questions.length} signs read`}
+        body="New photos unlock as you learn more characters."
+        cta={{ href: "/dashboard/learn", label: "Back to the path" }}
+        secondary={{ href: "/dashboard/signs/share", label: "Seen Japanese out in the world? Share a photo" }}
+      />
     );
   }
 
@@ -70,8 +64,8 @@ export default function SignQuiz({ questions, onAnswer }: { questions: SignQuest
           : `Find ${target.text} in the photo`;
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <TopBar progress={i / questions.length} />
+    <div data-focus className="flex min-h-dvh flex-col">
+      <TopBar progress={i / questions.length} count={`${i + 1} / ${questions.length}`} />
       <AnimatePresence mode="wait">
         <motion.section
           key={`${i}-${phase}`}
@@ -106,7 +100,7 @@ export default function SignQuiz({ questions, onAnswer }: { questions: SignQuest
                   <p className="text-ink-soft">{target.meaning}</p>
                 </motion.div>
               )}
-              <div className="mt-auto flex gap-3">
+              <div className="mt-auto flex gap-3 pb-safe">
                 {answered && (
                   <>
                     <Button variant="ghost" className="flex-1" onClick={nextQuestion}>

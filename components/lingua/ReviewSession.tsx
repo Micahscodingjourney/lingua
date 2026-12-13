@@ -1,10 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import GlyphSequence from "./GlyphSequence";
-import { Button, ChoiceGrid, GradeStamp, TopBar } from "./ui";
+import { Button, ChoiceGrid, EndScreen, GradeStamp, TopBar } from "./ui";
 import { CHARACTERS, readChoices } from "@/lib/lingua/mock";
 import type { ReviewItem, ReviewOutcome, ReviewRating, TraceResult } from "@/lib/lingua/types";
 
@@ -36,14 +35,14 @@ export default function ReviewSession({ queue, onRate }: { queue: ReviewItem[]; 
 
   if (!item) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-        <span className="font-jp text-7xl text-forest-500">済</span>
-        <h1 className="font-display text-3xl">All reviews done</h1>
-        <p className="text-ink-soft">Come back tomorrow, or learn something new.</p>
-        <Link href="/dashboard/learn" className="text-forest-700 underline underline-offset-4">
-          Go to the path
-        </Link>
-      </div>
+      <EndScreen
+        glyph="済"
+        eyebrow={queue.length ? `${queue.length} reviewed` : "Nothing due"}
+        title="All reviews done"
+        body="Your memory is fresh for today. Keep the streak going with something new."
+        cta={{ href: "/dashboard/learn", label: "Learn something new" }}
+        secondary={{ href: "/dashboard", label: "Back home" }}
+      />
     );
   }
 
@@ -60,10 +59,10 @@ export default function ReviewSession({ queue, onRate }: { queue: ReviewItem[]; 
   };
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <TopBar progress={i / queue.length} />
-      <p className="px-5 text-sm text-ink-soft">
-        {queue.length - i} due · {item.kind === "write" ? "Write from memory" : "Read"}
+    <div data-focus className="flex min-h-dvh flex-col">
+      <TopBar progress={i / queue.length} count={`${i + 1} / ${queue.length}`} />
+      <p className="px-5 text-xs font-semibold uppercase tracking-[0.18em] text-forest-500">
+        {item.kind === "write" ? "Write from memory" : "Read"}
       </p>
       <AnimatePresence mode="wait">
         <motion.section
@@ -104,15 +103,15 @@ export default function ReviewSession({ queue, onRate }: { queue: ReviewItem[]; 
             )
           )}
 
-          <div className="mt-auto">
+          <div className="mt-auto pb-safe">
             {answered ? (
-              <div className="grid grid-cols-4 gap-2">
+              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-4 gap-2">
                 {RATINGS.map((r) => (
                   <Button key={r.value} variant={r.value === suggested ? "primary" : "ghost"} className="px-2" onClick={() => rate(r.value)}>
                     {r.label}
                   </Button>
                 ))}
-              </div>
+              </motion.div>
             ) : (
               <Button variant="quiet" className="w-full" onClick={() => {
                   if (item.kind === "write") return rate(1);

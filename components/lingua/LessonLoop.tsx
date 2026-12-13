@@ -1,10 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import GlyphSequence from "./GlyphSequence";
-import { Button, ChoiceGrid, GradeStamp, StepLabel, TopBar } from "./ui";
+import { Button, ChoiceGrid, EndScreen, GradeStamp, StepLabel, TopBar } from "./ui";
 import { readChoices } from "@/lib/lingua/mock";
 import type { CharacterItem, ModuleSummary, TraceResult } from "@/lib/lingua/types";
 
@@ -60,8 +59,8 @@ export default function LessonLoop({
   if (done) return <LessonSummary module={module} results={results} />;
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <TopBar progress={progress} backHref="/dashboard/learn" />
+    <div data-focus className="flex min-h-dvh flex-col">
+      <TopBar progress={progress} backHref="/dashboard/learn" count={`${ci + 1} / ${chars.length}`} />
       <AnimatePresence mode="wait">
         <motion.section
           key={`${ci}-${step}`}
@@ -252,34 +251,35 @@ function Prompt({ title, sub }: { title: string; sub?: string }) {
 function LessonSummary({ module, results }: { module: ModuleSummary; results: CharacterLessonResult[] }) {
   const xp = results.reduce((sum, r) => sum + 5 + (r.blind?.grade === "clean" ? 5 : 0) + (r.readCorrect ? 2 : 0), 0);
   return (
-    <div className="flex min-h-dvh flex-col gap-6 px-5 py-10">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest-500">Module complete</p>
-      <h1 className="font-display text-4xl leading-tight">{module.title}</h1>
-      <p className="text-ink-soft">These characters now join your review queue. Reviews alternate writing and reading.</p>
-      <ul className="grid grid-cols-5 gap-2">
-        {results.map((r) => {
+    <EndScreen
+      glyph="完"
+      eyebrow="Module complete"
+      title={module.title}
+      body="These characters now join your review queue. Reviews alternate writing and reading."
+      cta={{ href: "/dashboard/learn", label: "Back to the path" }}
+      secondary={{ href: "/dashboard/review", label: "Review now" }}
+    >
+      <ul className="mx-auto mt-2 grid max-w-sm grid-cols-5 gap-2">
+        {results.map((r, i) => {
           const c = module.characters.find((x) => x.id === r.characterId)!;
           const g = r.blind?.grade ?? "repeat";
           const ring = g === "clean" ? "ring-kin" : g === "pass" ? "ring-forest-300" : "ring-shu/50";
           return (
-            <li key={r.characterId} className={`grid aspect-square place-items-center rounded-xl bg-white ring-2 ${ring}`}>
+            <motion.li
+              key={r.characterId}
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.35 + i * 0.06, type: "spring", stiffness: 380, damping: 20 }}
+              className={`grid aspect-square place-items-center rounded-xl bg-white ring-2 ${ring}`}
+            >
               <span className="font-jp text-3xl" lang="ja">
                 {c.char}
               </span>
-            </li>
+            </motion.li>
           );
         })}
       </ul>
-      <div className="rounded-2xl bg-forest-700 p-5 text-white">
-        <p className="text-sm opacity-80">Earned</p>
-        <p className="font-display text-4xl">+{xp} XP</p>
-      </div>
-      <Link
-        href="/dashboard/learn"
-        className="mt-auto grid min-h-12 place-items-center rounded-full bg-forest-700 px-6 text-[15px] font-semibold text-white hover:bg-forest-900"
-      >
-        Back to the path
-      </Link>
-    </div>
+      <p className="mt-5 font-display text-3xl text-forest-700">+{xp} XP</p>
+    </EndScreen>
   );
 }
