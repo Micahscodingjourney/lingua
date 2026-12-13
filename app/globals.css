@@ -95,6 +95,17 @@ body::after {
   mask-image: radial-gradient(150% 85% at 100% 0%, #000 10%, transparent 80%);
 }
 
+::selection {
+  background: var(--color-forest-100);
+  color: var(--color-forest-900);
+}
+
+/* Keyboard focus: one consistent forest ring, never on mouse or touch. */
+:where(a, button, [role="button"], input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-forest-500);
+  outline-offset: 2px;
+}
+
 /* The writing surface must not scroll or select on touch. */
 .trace-surface,
 .trace-surface * {
