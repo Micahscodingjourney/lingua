@@ -27,7 +27,8 @@ test("login page fits a phone screen without sideways scroll", async ({ page }) 
 
 test("login page shows a friendly message when Google sign-in fails", async ({ page }) => {
   await page.goto("/login?error=auth_callback_failed");
-  await expect(page.getByRole("alert")).toHaveText(/didn't finish/);
+  // Next.js also renders an empty role="alert" route announcer, so match ours by its text.
+  await expect(page.getByRole("alert").filter({ hasText: /didn't finish/ })).toBeVisible();
 });
 
 test("Continue with Google goes to Supabase's Google sign-in", async ({ page }) => {
