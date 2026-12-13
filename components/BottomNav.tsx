@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
+import { useRef, useState, type MouseEvent } from "react";
+import { NavThrow, THROW_MS } from "@/components/lingua/NavThrow";
 
 const navItems = [
   {
@@ -54,24 +57,84 @@ const navItems = [
 /** Full-screen flows hide the nav so the writing area gets the whole screen. */
 const FOCUS_ROUTES = ["/dashboard/lesson", "/dashboard/review", "/dashboard/signs"];
 
+function isActive(href: string, pathname: string) {
+  return href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+}
+
+type Throw = { from: number; to: number; key: number };
+
 export default function BottomNav() {
   const pathname = usePathname();
+  const router = useRouter();
+  const reduceMotion = useReducedMotion();
+  const navRef = useRef<HTMLElement>(null);
+  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const [pending, setPending] = useState<number | null>(null);
+  const [toss, setToss] = useState<Throw | null>(null);
+  const [lastPath, setLastPath] = useState(pathname);
+
+  // Once the route changes, the tapped tab is the real active tab again.
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setPending(null);
+    setToss(null);
+  }
+
   if (FOCUS_ROUTES.some((r) => pathname.startsWith(r))) return null;
 
+  const routeIndex = navItems.findIndex((item) => isActive(item.href, pathname));
+  const activeIndex = pending ?? routeIndex;
+
+  function centerOf(i: number) {
+    const el = itemRefs.current[i];
+    const nav = navRef.current;
+    if (!el || !nav) return 0;
+    const a = el.getBoundingClientRect();
+    return a.left + a.width / 2 - nav.getBoundingClientRect().left;
+  }
+
+  function onTap(e: MouseEvent<HTMLAnchorElement>, i: number, href: string) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (i === activeIndex || pending !== null || reduceMotion) return;
+    e.preventDefault();
+    const from = routeIndex >= 0 ? routeIndex : i;
+    setPending(i);
+    setToss({ from: centerOf(from), to: centerOf(i), key: i });
+    router.prefetch(href);
+    window.setTimeout(() => router.push(href), THROW_MS);
+  }
+
   return (
-    <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-paper/95 backdrop-blur border-t border-rule px-2 pb-safe">
+    <nav
+      ref={navRef}
+      className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-paper/95 backdrop-blur border-t border-rule px-2 pb-safe"
+    >
+      {toss && <NavThrow key={toss.key} from={toss.from} to={toss.to} />}
       <div className="flex items-center justify-around py-2">
-        {navItems.map((item) => {
-          const active = item.href === "/dashboard" ? pathname === item.href : pathname.startsWith(item.href);
+        {navItems.map((item, i) => {
+          const active = i === activeIndex;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className="flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-colors"
+              ref={(el) => {
+                itemRefs.current[i] = el;
+              }}
+              onClick={(e) => onTap(e, i, item.href)}
+              aria-current={active ? "page" : undefined}
+              className="relative flex flex-col items-center gap-1 px-4 py-2 rounded-xl"
             >
-              {item.icon(active)}
+              {active && (
+                <motion.span
+                  layoutId="nav-active-pill"
+                  aria-hidden
+                  className="absolute inset-0 rounded-xl bg-[var(--color-forest-50)] shadow-[0_2px_10px_rgba(31,77,58,0.16)]"
+                  transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
+                />
+              )}
+              <span className="relative">{item.icon(active)}</span>
               <span
-                className={`text-[10px] font-medium tracking-wide ${
+                className={`relative text-[10px] font-medium tracking-wide transition-colors ${
                   active ? "text-[var(--color-forest-700)]" : "text-[var(--color-ink-soft)]"
                 }`}
               >
