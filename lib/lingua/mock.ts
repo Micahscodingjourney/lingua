@@ -201,3 +201,9 @@ export function getSignQuestions(): SignQuestion[] {
     { type: "find", photo: s1, targetId: "w-kitaguchi", prompt: "Tap the word for north exit" },
   ];
 }
+
+/** The module a learner should open next: the first unlocked one not yet learned. */
+export function getNextModule(): ModuleSummary | undefined {
+  for (const s of STAGES) for (const m of s.modules) if (!m.locked && m.learnedRatio < 1) return m;
+  return undefined;
+}
