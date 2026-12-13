@@ -57,6 +57,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ### Changed
 - Dashboard and free-writing picker use the forest and paper look throughout (no more purple v1 cards or emoji): an Up next card with one Continue lesson button, a Reviews due row, a level bar, a word of the day with furigana, and Practice links, all easing in on load.
 - Learners can no longer insert sign rows or Storage objects directly; uploads go through the upload route.
+- Learning path points at what to do next: the next module is outlined with a Continue button, learned modules and finished stages get a check, locked rows sit back on solid paper, and rows ease in on load.
 - Free tracing practice now checks every stroke instead of self-grading.
 - App copy, metadata and README now describe a Japanese-only reading and writing app (#2).
 - Lesson, review and sign quiz screens: top bar turns translucent only once you scroll, a step counter sits next to the progress bar, answer cards rise in and show a check on the right answer, and each session ends on a stamp-style finish screen with one clear next step. Full-screen flows no longer leave extra scroll space at the bottom.
