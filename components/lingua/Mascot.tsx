@@ -80,7 +80,7 @@ export function Mascot({ size = 120, label = "Lingua mascots あ and い" }: { s
 const KANA_FONT = { fontFamily: "var(--font-noto-serif-jp), serif", fontWeight: 700 } as const;
 
 /** あ on a paper tile, both arms up, feet planted. */
-function Lifter() {
+export function Lifter() {
   return (
     <svg viewBox="0 0 120 120" className="w-full h-auto overflow-visible">
       {/* arms up to the hands overhead */}
@@ -108,7 +108,7 @@ function Lifter() {
 }
 
 /** い on a red tile, little legs kicking, having a great time. */
-function Thrown() {
+export function Thrown() {
   return (
     <svg viewBox="0 0 80 84" className="w-full h-auto overflow-visible">
       <path d="M28 66 L22 80" stroke="var(--color-forest-900)" strokeWidth="5" strokeLinecap="round" />
