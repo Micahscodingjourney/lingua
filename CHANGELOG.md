@@ -54,10 +54,10 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Kana choices for sign reading questions; finger-sized find-it tap padding.
 
 ### Changed
+- Dashboard and free-writing picker use the forest and paper look throughout (no more purple v1 cards or emoji): an Up next card with one Continue lesson button, a Reviews due row, a level bar, a word of the day with furigana, and Practice links, all easing in on load.
 - Learners can no longer insert sign rows or Storage objects directly; uploads go through the upload route.
 - Free tracing practice now checks every stroke instead of self-grading.
 - App copy, metadata and README now describe a Japanese-only reading and writing app (#2).
-- Dashboard and free-writing picker use the forest and paper look throughout (no more purple v1 cards or emoji): an Up next card with one Continue lesson button, a Reviews due row, a level bar, a word of the day with furigana, and Practice links, all easing in on load.
 
 ### Removed
 - Speaking and listening modules, ElevenLabs TTS route, and Pronounce buttons (#2).
