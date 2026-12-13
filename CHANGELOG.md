@@ -55,6 +55,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 
 ### Changed
 - Learners can no longer insert sign rows or Storage objects directly; uploads go through the upload route.
+- Learning path points at what to do next: the next module is outlined with a Continue button, learned modules and finished stages get a check, locked rows sit back on solid paper, and rows ease in on load.
 - Free tracing practice now checks every stroke instead of self-grading.
 - App copy, metadata and README now describe a Japanese-only reading and writing app (#2).
 
