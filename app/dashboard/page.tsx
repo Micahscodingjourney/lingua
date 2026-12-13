@@ -5,6 +5,7 @@ import WordOfDayCard from "@/components/WordOfDayCard";
 import ModuleCard from "@/components/ModuleCard";
 import { signout } from "@/app/auth/actions";
 import { ReminderCard } from "@/components/native/ReminderCard";
+import { Mascot } from "@/components/lingua/Mascot";
 
 const MODULES = [
   {
@@ -88,6 +89,9 @@ export default async function DashboardPage() {
           <span className="text-sm font-semibold text-[#E65100]">7 day streak</span>
         </div>
       </div>
+
+      {/* Mascot */}
+      <Mascot size={96} />
 
       {/* Total XP bar */}
       <div className="bg-white rounded-2xl px-4 py-3.5 shadow-sm">
