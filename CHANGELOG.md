@@ -5,7 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
-- Bouncing mascot on the dashboard: an onigiri that jumps while holding an あ stamp overhead (still when reduced motion is on), with a git-ignored public/local/ slot for personal art.
+- Bouncing mascot on the dashboard: two kana friends, あ lifts い overhead, winds up, throws it into a spinning arc and catches it (still when reduced motion is on).
 - News reader (Reading → Read today's news): Lingua's own articles at the hardest level you can read, furigana only on kanji you haven't learned, words you can read underlined, tap a word for its reading and meaning, plus sources (参考) and corrections.
 - Admin article drafting: Claude extracts a fact sheet from pasted reports, writes beginner, intermediate and advanced versions from the facts only, and approval is blocked while a version is too close to a source.
 - Articles schema for easy-Japanese news written by Lingua: tiered versions, character counts, a reading feed that picks the hardest version a learner can read at 95% coverage, and a copied-text check against sources.

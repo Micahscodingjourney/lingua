@@ -48,7 +48,3 @@ next-env.d.ts
 /coverage/
 /evals/**/results/
 /evals/signs/dataset/photos/
-
-# personal local-only art (see public/local/README.md)
-/public/local/*
-!/public/local/README.md

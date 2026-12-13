@@ -91,7 +91,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* Mascot */}
-      <Mascot size={96} />
+      <Mascot size={84} />
 
       {/* Total XP bar */}
       <div className="bg-white rounded-2xl px-4 py-3.5 shadow-sm">
