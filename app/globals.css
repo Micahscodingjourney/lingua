@@ -93,12 +93,46 @@ body::before {
   background-size: 240px 240px, 100% 100%, 100% 100%;
 }
 
-/* Asanoha (hemp leaf): a traditional motif for growth, fading from the top corner. */
+/*
+ * Asanoha (hemp leaf): a traditional motif for growth. Always faintly there,
+ * strongest in the top corner, with a soft wave of extra boldness that sweeps
+ * from the bottom-left corner to the top-right and then rests.
+ * Three mask layers, added together: a faint floor everywhere, the top-corner
+ * glow, and the moving band (oversized so it can travel off both corners).
+ */
 body::after {
   background: url("/textures/asanoha.svg") 0 0 / 36px auto;
-  opacity: 0.26;
-  -webkit-mask-image: radial-gradient(150% 85% at 100% 0%, #000 10%, transparent 80%);
-  mask-image: radial-gradient(150% 85% at 100% 0%, #000 10%, transparent 80%);
+  opacity: 0.3;
+  --asanoha-floor: linear-gradient(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.22));
+  --asanoha-corner: radial-gradient(150% 85% at 100% 0%, rgb(0 0 0 / 0.78) 10%, transparent 80%);
+  --asanoha-wave: linear-gradient(to top right, transparent 38%, rgb(0 0 0 / 0.85) 50%, transparent 62%);
+  -webkit-mask-image: var(--asanoha-floor), var(--asanoha-corner), var(--asanoha-wave);
+  mask-image: var(--asanoha-floor), var(--asanoha-corner), var(--asanoha-wave);
+  -webkit-mask-size: 100% 100%, 100% 100%, 300% 300%;
+  mask-size: 100% 100%, 100% 100%, 300% 300%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 0 0, 0 0, 100% 0%;
+  mask-position: 0 0, 0 0, 100% 0%;
+  animation: asanoha-wave 9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* The band starts beyond the bottom-left corner, crosses the screen, then rests. */
+@keyframes asanoha-wave {
+  0% {
+    -webkit-mask-position: 0 0, 0 0, 100% 0%;
+    mask-position: 0 0, 0 0, 100% 0%;
+  }
+  70%, 100% {
+    -webkit-mask-position: 0 0, 0 0, 0% 100%;
+    mask-position: 0 0, 0 0, 0% 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::after {
+    animation: none;
+  }
 }
 
 ::selection {
