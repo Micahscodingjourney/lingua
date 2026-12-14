@@ -67,6 +67,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Speaking and listening modules, ElevenLabs TTS route, and Pronounce buttons (#2).
 
 ### Fixed
+- Builds no longer fail when Google Fonts can't be reached: DM Sans, DM Serif Display and Noto Serif JP are self-hosted from @fontsource.
 - Sign-in callback only follows same-site `next` paths, so a crafted link can't send you to another site after signing in.
 - Photo sharing on Vercel: photos over 4 MB are scaled to 3000 px and re-encoded in the browser before upload, so phone photos no longer hit Vercel's 4.5 MB request limit.
 - The dev server can be opened from a phone on the same Wi-Fi; buttons such as Sign in no longer do nothing there.

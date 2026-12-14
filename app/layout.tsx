@@ -1,24 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, DM_Serif_Display, Noto_Serif_JP } from "next/font/google";
+// Fonts are self-hosted from @fontsource (OFL) instead of next/font/google, so
+// production builds never depend on fetching from Google Fonts. The CSS
+// variables they fill are set in globals.css.
+import "@fontsource-variable/dm-sans/wght.css";
+import "@fontsource/dm-serif-display/400.css";
+import "@fontsource/noto-serif-jp/400.css";
+import "@fontsource/noto-serif-jp/600.css";
 import "./globals.css";
-
-const dmSans = DM_Sans({
-  variable: "--font-dm-sans",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-});
-
-const dmSerifDisplay = DM_Serif_Display({
-  variable: "--font-dm-serif",
-  subsets: ["latin"],
-  weight: "400",
-});
-
-const notoSerifJp = Noto_Serif_JP({
-  variable: "--font-noto-serif-jp",
-  weight: ["400", "600"],
-  preload: false,
-});
 
 export const metadata: Metadata = {
   title: "Lingua — Read and write Japanese",
@@ -41,7 +29,7 @@ export default function RootLayout({
 }>) {
   // Browser extensions (e.g. Katalon Recorder) add attributes to <html> before React loads; ignore those.
   return (
-    <html lang="en" suppressHydrationWarning className={`${dmSans.variable} ${dmSerifDisplay.variable} ${notoSerifJp.variable} h-full`}>
+    <html lang="en" suppressHydrationWarning className="h-full">
       <body className="min-h-full bg-paper text-ink font-sans antialiased">{children}</body>
     </html>
   );
