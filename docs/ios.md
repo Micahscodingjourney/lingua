@@ -30,11 +30,12 @@ The app loads the website, so it has to be reachable from any phone. Vercel is t
 
 1. Go to [vercel.com](https://vercel.com), choose **Sign up › Continue with GitHub**.
 2. **Add New › Project**, pick `lingua`, click **Import**.
-3. Before clicking Deploy, open **Environment Variables** and add the same four values you have in `.env.local`:
+3. Before clicking Deploy, open **Environment Variables** and add the values you have in `.env.local`:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `ANTHROPIC_API_KEY`
+   - `GOOGLE_VISION_API_KEY` (optional: sharper word outlines when tagging photos)
 4. v2 lives on `v2/m1-strip-v1` until PR #2 merges. Either merge #2 first, or after the first deploy go to **Settings › Git › Production Branch** and set it to `v2/m1-strip-v1`, then **Deployments › Redeploy**.
 5. Note your address, e.g. `https://lingua-abc123.vercel.app`. Open it on your phone and sign in with Google to check it works.
 
