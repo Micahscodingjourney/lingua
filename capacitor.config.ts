@@ -6,12 +6,12 @@ import type { CapacitorConfig } from "@capacitor/cli";
  * working), and adds native pieces the web can't do on iPhone: Sign in with
  * Apple, a system sign-in sheet for Google, real haptics and reminders.
  *
- * Set LINGUA_APP_URL when you run `npx cap sync ios`, or change the default
- * below once the site has its production address. For testing against your
+ * Set LINGUA_APP_URL when you run `npx cap sync ios` to point it elsewhere.
+ * The default is the production site on Vercel. For testing against your
  * Mac's dev server, use http://<Mac LAN IP>:3000 (cleartext is allowed only
  * for http URLs).
  */
-const appUrl = process.env.LINGUA_APP_URL ?? "https://lingua.vercel.app";
+const appUrl = process.env.LINGUA_APP_URL ?? "https://lingua-xi-rust.vercel.app";
 
 const config: CapacitorConfig = {
   appId: "com.micahscodingjourney.lingua",
