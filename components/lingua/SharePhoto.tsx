@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button, TopBar } from "./ui";
 import { UPLOAD_TERMS, UPLOAD_TERMS_VERSION } from "@/lib/lingua/upload-terms";
+import { shrinkPhoto } from "@/lib/lingua/shrink-photo";
 
 const KINDS = [
   { id: "menu", label: "Menu", category: "restaurants" },
@@ -15,7 +16,7 @@ const KINDS = [
 
 const ERRORS: Record<string, string> = {
   terms_not_accepted: "Please agree to the photo terms first.",
-  photo_too_large: "That photo is over 10 MB. Try a smaller one.",
+  photo_too_large: "That photo is too large. Try a smaller one.",
   unsupported_image_type: "Use a JPEG, PNG or WebP photo.",
   photo_too_small: "That photo is too small to read. Use one at least 800 pixels on its short side.",
   not_an_image: "That file doesn't look like a photo.",
@@ -45,7 +46,7 @@ export default function SharePhoto() {
     setError(null);
     const k = KINDS.find((x) => x.id === kind)!;
     const body = new FormData();
-    body.set("photo", file);
+    body.set("photo", await shrinkPhoto(file));
     body.set("kind", k.id);
     body.set("category", k.category);
     if (location.trim()) body.set("location", location.trim());
@@ -53,6 +54,11 @@ export default function SharePhoto() {
     try {
       const res = await fetch("/api/signs/upload", { method: "POST", body });
       if (res.ok) return setState("done");
+      // Vercel answers an oversized body itself, with a non-JSON 413.
+      if (res.status === 413) {
+        setError(ERRORS.photo_too_large);
+        return setState("idle");
+      }
       const j = (await res.json().catch(() => ({}))) as { error?: string };
       setError(ERRORS[j.error ?? ""] ?? "Something went wrong. Please try again.");
     } catch {
