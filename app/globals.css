@@ -6,6 +6,12 @@
  * Noto Serif JP for the characters themselves, forest green as the brand,
  * shu (vermilion, the colour of hanko seals and torii) for mistakes.
  */
+:root {
+  --font-dm-sans: "DM Sans Variable", "DM Sans", system-ui, sans-serif;
+  --font-dm-serif: "DM Serif Display", Georgia, serif;
+  --font-noto-serif-jp: "Noto Serif JP";
+}
+
 @theme inline {
   --font-sans: var(--font-dm-sans);
   --font-serif: var(--font-dm-serif);
