@@ -1,137 +1,178 @@
-<div align="center">
+<p align="center">
+  <img src="docs/readme/banner.svg" alt="lingua: learn to write it, then find it in the wild" width="100%" />
+</p>
+
+<p align="center">
+  <b>書いて覚えて、街で読む。</b><br />
+  <sub>Write it to remember it. Read it out on the street.</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Micahscodingjourney/lingua/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Micahscodingjourney/lingua/ci.yml?branch=main&style=flat-square&label=CI&labelColor=12301f&color=2f6b4f" /></a>
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-1f4d3a?style=flat-square&logo=nextdotjs&logoColor=white&labelColor=12301f" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-1f4d3a?style=flat-square&logo=typescript&logoColor=white&labelColor=12301f" />
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-1f4d3a?style=flat-square&logo=supabase&logoColor=white&labelColor=12301f" />
+  <img alt="iOS" src="https://img.shields.io/badge/iOS-Capacitor-1f4d3a?style=flat-square&logo=apple&logoColor=white&labelColor=12301f" />
+  <img alt="Kana and kanji" src="https://img.shields.io/badge/kana%20%2B%20kanji-N5%E2%86%92N1-c8553d?style=flat-square&labelColor=12301f" />
+</p>
 
 <br />
 
-# lingua
+## あ　What is lingua?
 
-**Learn any language, naturally.**
+Most apps teach you to *recognise* Japanese. Lingua teaches you to **write** it, one stroke at a time, and then sends you out to **read** it on real menus, signs and packaging.
 
-A mobile-first language learning app with AI-powered conversation practice, spaced repetition, and handwriting recognition — built with Next.js 14, Supabase, and Tailwind CSS.
+Every character goes on the same little journey:
+
+<table align="center">
+  <tr>
+    <td align="center"><b>見る</b><br /><sub>watch</sub></td>
+    <td align="center">→</td>
+    <td align="center"><b>なぞる</b><br /><sub>trace</sub></td>
+    <td align="center">→</td>
+    <td align="center"><b>書く</b><br /><sub>write blind</sub></td>
+    <td align="center">→</td>
+    <td align="center"><b>読む</b><br /><sub>read</sub></td>
+    <td align="center">→</td>
+    <td align="center"><b>探す</b><br /><sub>find it in the wild</sub></td>
+  </tr>
+</table>
+
+Hiragana first, then katakana, then 2,211 kanji from N5 to N1. Each one keeps two spaced repetition cards, one for writing and one for reading, so you can't coast on recognition alone.
 
 <br />
 
-[![Next.js](https://img.shields.io/badge/Next.js_16-black?style=flat-square&logo=next.js)](https://nextjs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-[![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com)
+## い　See it move
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/readme/trace.gif" alt="Tracing あ stroke by stroke in Lingua" width="320" /><br />
+      <sub><b>Trace every stroke.</b> Order and direction are checked as you write.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/readme/nav-throw.gif" alt="あ throws い across the bottom bar and a daruma catches it" width="320" /><br />
+      <sub><b>Meet あ and い.</b> Switch tabs and あ throws い over. A daruma makes the catch.</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Captured from the real app with Playwright.</sub>
 
 <br />
 
-</div>
+## う　Inside the app
 
----
+<p align="center">
+  <img src="docs/readme/showcase.jpg" alt="Lingua's learning path, home screen and tracing screen on a phone" width="100%" />
+</p>
 
-## Features
+<table>
+  <tr>
+    <td width="30%"><b>Stroke-checked writing</b></td>
+    <td>A genkō grid with watch, trace and blind modes, brush ink, hints and haptics. Combos like きゃ and multi-character words are written square by square.</td>
+  </tr>
+  <tr>
+    <td width="30%"><b>A path that knows what's next</b></td>
+    <td>Stages, modules and checkpoints. A module unlocks once you've learned 80% of the one before it.</td>
+  </tr>
+  <tr>
+    <td width="30%"><b>Reviews that test both ways</b></td>
+    <td>FSRS scheduling with separate <i>write</i> and <i>read</i> cards per character, alternating blind writing and reading.</td>
+  </tr>
+  <tr>
+    <td width="30%"><b>Japan in the Wild</b></td>
+    <td>A sign quiz built from real photos: <i>Focus</i> zooms in on a word, <i>In context</i> pulls back, <i>Find it</i> asks you to tap the word in the whole photo. Only words you can already read show up.</td>
+  </tr>
+  <tr>
+    <td width="30%"><b>Easy news</b></td>
+    <td>Lingua's own articles at the hardest level you can read, with furigana only on kanji you haven't learned yet.</td>
+  </tr>
+  <tr>
+    <td width="30%"><b>On your iPhone</b></td>
+    <td>A Capacitor app with Sign in with Apple and Google, Taptic feedback while you trace, and a daily reminder.</td>
+  </tr>
+</table>
 
-| Module | Description |
-|--------|-------------|
-| 📖 **Reading** | Interactive passages with tap-to-reveal word translations and comprehension quizzes |
-| 🎧 **Listening** | Audio playback with word-level highlighting and English dictation exercises |
-| 🎤 **Speaking** | Phrase practice with live microphone transcription and accuracy scoring |
-| 🗂 **Vocab** | SM-2 spaced repetition flashcards across JLPT levels N5–N1 |
-| ✍️ **Tracing** | Canvas-based kana and kanji handwriting practice with SM-2 scheduling |
-| 📝 **Assessment** | Custom kana quiz builder — select individual characters, rows, or full sets |
+<br />
 
----
+## え　Under the hood
 
-## Tech Stack
+| Layer | What we use |
+|---|---|
+| **App** | [Next.js 16](https://nextjs.org) App Router, React 19, TypeScript, Server Actions |
+| **Look and feel** | [Tailwind CSS v4](https://tailwindcss.com), [Framer Motion](https://motion.dev), DM Serif Display, DM Sans and Noto Serif JP on forest green, washi and asanoha |
+| **Writing** | [Hanzi Writer](https://hanziwriter.org) with self-hosted youyin stroke data, plus a server-side stroke scorer |
+| **Memory** | [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) v6, two cards per character |
+| **Data** | [Supabase](https://supabase.com) Postgres with row level security, Storage for sign photos, Google sign-in |
+| **Signs** | Claude vision groups characters into words, with Google Vision OCR for tight outlines when available |
+| **iOS** | [Capacitor 9](https://capacitorjs.com) shell with native sign-in, haptics and notifications |
+| **Quality** | Vitest, Playwright on Pixel 7 and desktop, database tests, plus stroke and sign evals |
 
-- **Framework** — [Next.js 16](https://nextjs.org) (App Router, Server Actions)
-- **Auth & Database** — [Supabase](https://supabase.com) (email/password auth, SSR session management)
-- **Styling** — [Tailwind CSS v4](https://tailwindcss.com), DM Sans + DM Serif Display
-- **Language** — TypeScript throughout
-- **Spaced Repetition** — SM-2 algorithm with `localStorage` persistence
+<br />
 
----
-
-## Getting Started
-
-### 1. Clone and install
+## お　Run it locally
 
 ```bash
 git clone https://github.com/Micahscodingjourney/lingua.git
 cd lingua
-npm install
+npm ci
 ```
 
-### 2. Set up Supabase
-
-Create a project at [supabase.com](https://supabase.com), then copy your credentials:
-
-```bash
-cp .env.local.example .env.local
-```
-
-Open `.env.local` and fill in:
+Create `.env.local` with your [Supabase](https://supabase.com) project keys:
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+
+# Server only, needed for XP, reviews and sign tagging
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+ANTHROPIC_API_KEY=your-anthropic-key
+# Optional: tighter character outlines on sign photos
+GOOGLE_VISION_API_KEY=
 ```
 
-### 3. Run the dev server
+Set up the database (schema, policies and the full kana and kanji seed) as described in [`supabase/README.md`](supabase/README.md), then:
 
 ```bash
-npm run dev
+npm run dev            # http://localhost:3000
+npm test               # unit tests
+npm run test:e2e       # Playwright, phone + desktop
+npm run eval:strokes   # how fair is the stroke grader?
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Building the iPhone app? The full guide is in [`docs/ios.md`](docs/ios.md).
 
----
+<br />
 
-## Project Structure
+## か　Where we're headed
 
-```
-lingua/
-├── app/
-│   ├── auth/               # Server actions (login, signup, signout) + callback route
-│   ├── dashboard/
-│   │   ├── page.tsx        # Home — greeting, streak, XP, word of the day, modules
-│   │   ├── reading/        # Reading module
-│   │   ├── listening/      # Listening module
-│   │   ├── speaking/       # Speaking module
-│   │   ├── vocab/          # Vocabulary flashcards (N5–N1)
-│   │   ├── trace/          # Kana & kanji tracing
-│   │   └── assess/         # Kana assessment builder
-│   └── login/              # Login / signup page
-├── components/
-│   ├── BottomNav.tsx       # App-wide bottom navigation
-│   ├── WordOfDayCard.tsx   # Word of the day card
-│   └── ModuleCard.tsx      # Learning module card with XP bar
-├── lib/
-│   ├── supabase/           # Browser + server Supabase clients
-│   ├── sm2.ts              # SM-2 spaced repetition algorithm
-│   ├── vocab.ts            # JLPT N5–N1 vocabulary data
-│   ├── trace-data.ts       # Hiragana, katakana, kanji N5 character sets
-│   └── kana-data.ts        # Kana grouped by Main / Dakuten / Combination
-└── middleware.ts            # Route protection (redirects unauthenticated users)
-```
+- [x] **M1** Trace あ, stroke by stroke
+- [ ] **M2** All of hiragana, with FSRS reviews
+- [ ] **M3** Katakana and N5 kanji
+- [ ] **M4** Japan in the Wild sign quiz
+- [ ] **M5** N4 to N1 kanji tiers
 
----
+The details live in [`CHANGELOG.md`](CHANGELOG.md).
 
-## Spaced Repetition
+<br />
 
-Lingua uses the **SM-2 algorithm** (the same one powering Anki) for both the vocab flashcards and kana tracing sessions.
+## き　Contributing
 
-- **Again** — resets the card's interval to 1 day, re-queues it 4 positions ahead in the current session
-- **Got it / Nailed it** — interval grows: `1d → 6d → interval × ease factor (default 2.5)`
-- Card state is persisted per level/set in `localStorage`
-- Sessions only show cards that are actually due today
+Lingua is built in small, reviewed pull requests with [Conventional Commits](https://www.conventionalcommits.org/). Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before you open one: it covers branches, commit scopes, the PR template and the changelog.
 
----
+<br />
 
-## Roadmap
+## く　Credits
 
-- [ ] AI conversation practice (Claude API)
-- [ ] Persistent XP + leaderboards (Supabase)
-- [ ] Stroke order animations for kanji
-- [ ] Multi-language support beyond Japanese
-- [ ] Vercel deployment
+- Stroke data: [hanzi-writer-data-youyin](https://github.com/MadLadSquad/hanzi-writer-data-youyin) (MIT), with a few looped kana merged using [KanjiVG](https://kanjivg.tagaini.net) medians (CC BY-SA 3.0). See [`public/stroke-data/README.md`](public/stroke-data/README.md).
+- Kanji readings and example words: KANJIDIC2 and JMdict from the [EDRDG](https://www.edrdg.org) (CC BY-SA 4.0). See [`supabase/SEED_LICENSE.md`](supabase/SEED_LICENSE.md).
+- Sign photos are credited on the in-app *Photos in Lingua* page.
+- あ, い and the daruma are Lingua's own characters.
 
----
+<br />
 
-<div align="center">
-
-Built by [@Micahscodingjourney](https://github.com/Micahscodingjourney)
-
-</div>
+<p align="center">
+  <sub>あ and い say またね!</sub><br />
+  <sub>Made by <a href="https://github.com/Micahscodingjourney">@Micahscodingjourney</a></sub>
+</p>

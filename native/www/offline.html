@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Lingua</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #F7F4EC; color: #1A1A2E;
+        font-family: -apple-system, system-ui, sans-serif; }
+      main { min-height: 100%; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; padding: 24px; box-sizing: border-box; text-align: center; }
+      .kana { font-size: 96px; line-height: 1; color: #2F6B4F; font-family: "Hiragino Mincho ProN", serif; }
+      h1 { font-size: 22px; margin: 24px 0 8px; }
+      p { color: #6B6B80; font-size: 15px; max-width: 280px; margin: 0 0 24px; }
+      button { border: 0; border-radius: 14px; background: #2F6B4F; color: #fff; font-size: 16px;
+        font-weight: 600; padding: 14px 28px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="kana" aria-hidden="true">あ</div>
+      <h1>You're offline</h1>
+      <p>Lingua needs a connection to save your progress. Check your Wi-Fi or mobile data and try again.</p>
+      <button type="button" onclick="location.replace('__LINGUA_APP_URL__')">Try again</button>
+    </main>
+  </body>
+</html>

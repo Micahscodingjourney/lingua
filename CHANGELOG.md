@@ -1,0 +1,83 @@
+# Changelog
+
+All notable changes to Lingua are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- Bottom bar: a highlight slides to the tapped tab while あ throws い toward it and a daruma catches it (skipped under reduced motion).
+- Bouncing mascot on the dashboard: two kana friends, あ lifts い overhead, winds up, throws it into a spinning arc and catches it (still when reduced motion is on).
+- News reader (Reading → Read today's news): Lingua's own articles at the hardest level you can read, furigana only on kanji you haven't learned, words you can read underlined, tap a word for its reading and meaning, plus sources (参考) and corrections.
+- Admin article drafting: Claude extracts a fact sheet from pasted reports, writes beginner, intermediate and advanced versions from the facts only, and approval is blocked while a version is too close to a source.
+- Articles schema for easy-Japanese news written by Lingua: tiered versions, character counts, a reading feed that picks the hardest version a learner can read at 95% coverage, and a copied-text check against sources.
+- Sign quiz levels on screen: Focus (zoomed in), In context (wider view) and Find it (whole photo, tap the word).
+- Sign quiz photos glide in to the highlighted word and dim the rest, with a Whole photo / Zoom in toggle; mock izakaya menu photo.
+- Share a photo screen (camera or file, what it is, where, photo terms) and a public Photos in Lingua page with credits and an English/Japanese removal request link.
+- Community photo uploads (`POST /api/signs/upload`): upload terms with a version, server-side EXIF and GPS stripping, size checks, 20 pending per learner.
+- `npm run signs:import-commons`: queues Wikimedia Commons photos (CC0, public domain, CC BY, CC BY-SA only) for tagging and review, with licence, author, title and source.
+- Photo tagging uses Google Vision OCR for tight per-character outlines when GOOGLE_VISION_API_KEY is set; Claude groups the characters into words and falls back to its own boxes.
+- Per-learner sign item levels (focus, context, find it) derived from answer history; the feed and answer check use them.
+- Real-world media in the sign feed: photo kinds (menu, packaging, notice, board), Shops and Notices categories, word outlines and per-character boxes, and source titles for credits.
+- Background accent is a little stronger: the asanoha pattern reaches further down the screen.
+- Subtle background accent across the web app: washi paper grain, a faint green wash and an asanoha (hemp leaf) pattern.
+- Public privacy policy (/privacy) and support (/support) pages, needed for the App Store listing.
+- Account page with sign out and permanent account deletion (App Store guideline 5.1.1(v)).
+- `docs/ios.md`: step-by-step guide to deploy, build, TestFlight and submit the iOS app.
+- iOS app: Taptic Engine haptics while tracing (tick, success, mistake) and an optional daily practice reminder.
+- iOS app sign-in: Sign in with Apple and Google in the system sign-in sheet (native plugin in `ios/App/App/LinguaAuthPlugin.swift`).
+- iOS app shell (Capacitor 9) that loads the live site, with an offline screen, app icon, splash and safe-area padding.
+- Sign in with Google (Supabase OAuth) replaces email and password sign-in.
+- Combo kana (きゃ, ファ) and multi-character sign words are traced one square at a time and scored as one.
+- Stroke data for dakuten and handakuten kana, っ, ッ, ー and ヴ.
+- Signed-in e2e via a stub Supabase API, and a touch tracing spec for あ (#33).
+- Sign-tagging eval: text, box, reading and category scores for the vision pipeline (#32).
+- Stroke scorer eval: seeded good and bad traces graded by Hanzi Writer and the server scorer (#31).
+- Unit checks that stroke data matches the seed's stroke counts (#30).
+- Japan in the Wild sign quiz with meaning, reading and find-it questions.
+- Review session alternating blind writing and reading, with suggested FSRS ratings.
+- Five-step lesson loop: see, watch, trace, write blind, read.
+- Learning path screen with stages, modules, unlock rule and checkpoints.
+- TraceCard: stroke-checked writing on a genkō grid with watch, trace and blind modes, brush ink, hints and haptics; youyin stroke data for 124 characters.
+- Forest green design tokens, Noto Serif JP for characters, recolored bottom nav.
+- Contributing guide, PR template, CI workflow and this changelog (#3).
+- Vitest unit test harness, SM-2 tests, and a unit test step in CI (#4).
+- Playwright e2e on Pixel 7 and desktop, with auth-gate and phone layout specs (#9).
+- Supabase schema for modules, characters, words, profiles, FSRS review cards and attempts (#5).
+- Sign photo tables, the get_sign_feed RPC, row level security and a private signs Storage bucket (#6).
+- Seed for all kana (22 modules) and 2,211 N5-N1 kanji with KANJIDIC2 readings and JMdict example words (#7).
+- Database tests for RLS, the sign feed and seed shape, plus supabase/README.md (#8).
+- Server-side trace scoring with a geometric fallback scorer (#10).
+- Spaced repetition with separate write and read FSRS cards per character (#11).
+- Module and tier unlocks at 80% learned, XP table and time-zone-aware streaks (#12).
+- Lesson, review and progress API routes with structured JSON logging (#13).
+- Japan in the Wild sign feed and server-side answer checking (#14).
+- Sign photo tagging with Claude vision and an admin approval step (#15).
+- Kana choices for sign reading questions; finger-sized find-it tap padding.
+
+### Changed
+- README is redone in the app's look: an animated banner where あ writes itself and the mascots play catch, Playwright-captured GIFs of tracing and the tab throw, phone screenshots, and kana-numbered sections. Social preview image in `docs/readme/`.
+- Dashboard and free-writing picker use the forest and paper look throughout (no more purple v1 cards or emoji): an Up next card with one Continue lesson button, a Reviews due row, a level bar, a word of the day with furigana, and Practice links, all easing in on load.
+- Learners can no longer insert sign rows or Storage objects directly; uploads go through the upload route.
+- Learning path points at what to do next: the next module is outlined with a Continue button, learned modules and finished stages get a check, locked rows sit back on solid paper, and rows ease in on load.
+- Free tracing practice now checks every stroke instead of self-grading.
+- App copy, metadata and README now describe a Japanese-only reading and writing app (#2).
+- Lesson, review and sign quiz screens: top bar turns translucent only once you scroll, a step counter sits next to the progress bar, answer cards rise in and show a check on the right answer, and each session ends on a stamp-style finish screen with one clear next step. Full-screen flows no longer leave extra scroll space at the bottom.
+
+### Removed
+- Speaking and listening modules, ElevenLabs TTS route, and Pronounce buttons (#2).
+
+### Fixed
+- The dev server can be opened from a phone on the same Wi-Fi; buttons such as Sign in no longer do nothing there.
+- Trace mode is more forgiving than blind writing (leniency 1.3 vs 1.2), cutting false rejects on good traces from 3.2% to 0.8%.
+- Demo data uses seed-format character and module ids.
+- Looped hiragana (あ, の, ぬ and 12 more) can be written as one stroke, matching schoolbook stroke counts.
+- Backend rejects traces whose stroke count doesn't match the character, reversed short strokes, and pick-one reading guesses rated Easy.
+- Streaks survive a time zone moving back a day; empty modules no longer block a stage.
+- XP and streaks are written atomically, sign XP is granted once per item per day, and sign approval is one transaction.
+- Sign tagging ignores punctuation that NFKC turns into ASCII (～, ㈱, ①).
+
+## [0.1.0] - 2026-12-04
+
+### Added
+- Subtle background accent across the web app: washi paper grain, a faint green wash and an asanoha (hemp leaf) pattern.
+- v1: reading, listening, speaking, vocab flashcards, kana and kanji tracing, kana assessment, Supabase auth, SM-2 scheduling.

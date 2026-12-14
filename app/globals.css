@@ -1,14 +1,122 @@
 @import "tailwindcss";
 
+/*
+ * Lingua v2 design tokens.
+ * Editorial look: DM Serif Display for headlines, DM Sans for UI,
+ * Noto Serif JP for the characters themselves, forest green as the brand,
+ * shu (vermilion, the colour of hanko seals and torii) for mistakes.
+ */
 @theme inline {
   --font-sans: var(--font-dm-sans);
   --font-serif: var(--font-dm-serif);
+  --font-display: var(--font-dm-serif);
+  --font-jp: var(--font-noto-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+
+@theme {
+  --color-paper: #f7f4ec;
+  --color-paper-2: #efeadc;
+  --color-ink: #1c2420;
+  --color-ink-soft: #55605a;
+  --color-rule: #d9d2c0;
+
+  --color-forest-50: #eef4f0;
+  --color-forest-100: #d5e6dc;
+  --color-forest-300: #8fb9a1;
+  --color-forest-500: #2f6b4f;
+  --color-forest-700: #1f4d3a;
+  --color-forest-900: #12301f;
+
+  --color-shu: #c8553d;
+  --color-shu-50: #fbeae5;
+  --color-kin: #b8913a;
+
+  --shadow-card: 0 1px 0 rgb(28 36 32 / 0.04), 0 8px 24px -12px rgb(28 36 32 / 0.18);
+
+  --animate-shake: shake 0.36s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  @keyframes shake {
+    10%, 90% { transform: translateX(-1px); }
+    20%, 80% { transform: translateX(3px); }
+    30%, 50%, 70% { transform: translateX(-6px); }
+    40%, 60% { transform: translateX(6px); }
+  }
 }
 
 * {
   box-sizing: border-box;
 }
 
+/* Bottom bars sit above the iPhone home indicator. */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pb-safe-8 {
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+}
+
 body {
   font-family: var(--font-dm-sans), sans-serif;
+  /* Keep content clear of the notch / Dynamic Island when the page fills the
+     whole screen (iOS app, home-screen PWA). Zero in a normal browser tab. */
+  padding-top: env(safe-area-inset-top);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * Background accent: washi grain with a faint green wash, plus the asanoha
+ * pattern. Two fixed layers behind everything, never interactive,
+ * kept quiet enough that the tracing canvas and sign photos stay the focus.
+ */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+body::before {
+  background-image:
+    url("/textures/washi.svg"),
+    radial-gradient(120% 60% at 100% 0%, rgb(143 185 161 / 0.32), transparent 65%),
+    radial-gradient(90% 50% at 0% 100%, rgb(184 145 58 / 0.08), transparent 65%);
+  background-size: 240px 240px, 100% 100%, 100% 100%;
+}
+
+/* Asanoha (hemp leaf): a traditional motif for growth, fading from the top corner. */
+body::after {
+  background: url("/textures/asanoha.svg") 0 0 / 36px auto;
+  opacity: 0.26;
+  -webkit-mask-image: radial-gradient(150% 85% at 100% 0%, #000 10%, transparent 80%);
+  mask-image: radial-gradient(150% 85% at 100% 0%, #000 10%, transparent 80%);
+}
+
+::selection {
+  background: var(--color-forest-100);
+  color: var(--color-forest-900);
+}
+
+/* Keyboard focus: one consistent forest ring, never on mouse or touch. */
+:where(a, button, [role="button"], input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-forest-500);
+  outline-offset: 2px;
+}
+
+/* The writing surface must not scroll or select on touch. */
+.trace-surface,
+.trace-surface * {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

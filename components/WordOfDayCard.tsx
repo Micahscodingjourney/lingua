@@ -1,62 +1,33 @@
+// TODO: rotate daily from the vocabulary seed once the backend serves it.
+const WORD = { text: "木漏れ日", reading: "こもれび", romaji: "komorebi", meaning: "Sunlight filtering through the leaves of trees" };
+
 export default function WordOfDayCard() {
   return (
-    <div
-      className="relative rounded-3xl overflow-hidden p-5"
-      style={{
-        background: "linear-gradient(135deg, #1A1A2E 0%, #2D2B55 100%)",
-      }}
-    >
-      {/* Decorative circle */}
-      <div className="absolute -top-8 -right-8 w-32 h-32 rounded-full bg-[#6C63FF]/20" />
-      <div className="absolute -bottom-6 -right-2 w-20 h-20 rounded-full bg-[#A78BFA]/10" />
-
-      <div className="relative">
-        <div className="flex items-center justify-between mb-4">
-          <span className="text-xs font-semibold text-[#A78BFA] uppercase tracking-widest">
-            Word of the day
-          </span>
-          <span className="text-xs bg-[#6C63FF]/30 text-[#C4BFFF] rounded-full px-2.5 py-0.5 font-medium">
-            🇯🇵 Japanese
-          </span>
-        </div>
-
-        <div className="mb-3">
-          <h3
-            className="text-4xl text-white mb-1"
-            style={{ fontFamily: "var(--font-dm-serif)" }}
-          >
-            木漏れ日
-          </h3>
-          <p className="text-[#C4BFFF] text-sm font-medium">komorebi</p>
-        </div>
-
-        <p className="text-[#E0DEFF] text-sm leading-relaxed mb-4">
-          The interplay of light and leaves when sunlight filters through trees
-        </p>
-
-        <div className="flex items-center gap-2">
-          <button className="flex items-center gap-1.5 bg-[#6C63FF] text-white text-xs font-semibold rounded-full px-4 py-2 hover:bg-[#5A52E0] transition-colors">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 18.5C15.5899 18.5 18.5 15.5899 18.5 12V9C18.5 5.41015 15.5899 2.5 12 2.5C8.41015 2.5 5.5 5.41015 5.5 9V12C5.5 15.5899 8.41015 18.5 12 18.5Z"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-              <path
-                d="M3 12C3 12 3 21 12 21C21 21 21 12 21 12"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
-            Pronounce
-          </button>
-          <button className="flex items-center gap-1.5 bg-white/10 text-white text-xs font-semibold rounded-full px-4 py-2 hover:bg-white/20 transition-colors">
-            + Save word
-          </button>
-        </div>
+    <div className="relative overflow-hidden rounded-3xl border border-rule bg-white p-5 shadow-[0_1px_0_var(--color-rule)]">
+      <div className="flex items-start justify-between gap-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest-500">Word of the day</p>
+        {/* Little red seal, like the stamp on a calendar page */}
+        <span lang="ja" aria-hidden="true" className="font-jp grid h-8 w-8 rotate-[-6deg] place-items-center rounded-md border-2 border-shu/70 text-sm text-shu">
+          今
+        </span>
       </div>
+      <p lang="ja" className="font-jp mt-2 text-4xl leading-tight">
+        <ruby>
+          {WORD.text}
+          <rt className="text-xs tracking-widest text-ink-soft">{WORD.reading}</rt>
+        </ruby>
+      </p>
+      <p className="mt-1 text-sm font-medium text-forest-700">{WORD.romaji}</p>
+      <p className="mt-3 text-sm leading-relaxed text-ink-soft">{WORD.meaning}</p>
+      <button
+        type="button"
+        className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-forest-700/40 px-4 py-2 text-xs font-semibold text-forest-700 transition-colors hover:border-forest-700 hover:bg-forest-50"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Save word
+      </button>
     </div>
   );
 }

@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# seed source datasets (scripts/db/fetch-sources.sh)
+/.data/
+# test output
+/test-results/
+/playwright-report/
+/coverage/
+/evals/**/results/
+/evals/signs/dataset/photos/

@@ -244,6 +244,12 @@ export default function ReadingPage() {
 
       {/* Passage */}
       <div className="flex-1 px-5 pb-32 overflow-y-auto">
+        <Link
+          href="/dashboard/reading/news"
+          className="mb-6 block rounded-2xl bg-[#E8F7EE] px-4 py-3 text-sm font-semibold text-[#1F7A47]"
+        >
+          Read today&apos;s news in easy Japanese →
+        </Link>
         <div className="mb-6">
           <h1
             className="text-3xl text-[#1A1A2E]"
@@ -321,7 +327,7 @@ export default function ReadingPage() {
       )}
 
       {/* CTA */}
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md px-5 pb-8 pt-4 bg-gradient-to-t from-[#F7F5F0] to-transparent">
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md px-5 pb-safe-8 pt-4 bg-gradient-to-t from-[#F7F5F0] to-transparent">
         <button
           onClick={() => setScreen("quiz")}
           className="w-full rounded-xl bg-[#6C63FF] text-white font-semibold py-3.5 text-sm hover:bg-[#5A52E0] transition-colors"
