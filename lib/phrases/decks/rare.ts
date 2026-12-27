@@ -223,7 +223,7 @@ export const fourCharacters: DeckSource = {
       scene: "The café is closing, and she's still reading the menu. {}",
       guesses: ["Always in a hurry", "Never satisfied"],
       tone: "anyone",
-      note: "People mostly say it about themselves, with a sigh.",
+      note: "People often say it about themselves, with a sigh.",
     },
     {
       id: "rinki-ouhen",
@@ -286,7 +286,7 @@ export const oldWisdom: DeckSource = {
   title: "Old wisdom",
   titleJa: "ことわざ",
   glyph: "諺",
-  blurb: "Proverbs. Some are on the oldest karuta cards of all.",
+  blurb: "Proverbs. Half of them are on the classic karuta cards, too.",
   phrases: [
     {
       id: "hana-yori-dango",
