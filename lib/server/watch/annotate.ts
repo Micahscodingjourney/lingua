@@ -10,7 +10,7 @@ import * as z from "zod/v4";
 import type { RawLine, WatchLine, WatchWord } from "@/lib/lingua/watch/types";
 import { hasKanji, isKana, toHiragana } from "@/lib/speech/kana";
 import { toWords, type JapaneseWord } from "../japanese";
-import { meaningOf } from "./dictionary";
+import { commonness, meaningOf } from "./dictionary";
 
 /** Set WATCH_MODEL to trade quality for cost, e.g. claude-haiku-5-5. */
 export const WATCH_MODEL = process.env.WATCH_MODEL || "claude-opus-5-6";
@@ -18,12 +18,13 @@ export const WATCH_MODEL = process.env.WATCH_MODEL || "claude-opus-5-6";
 export const GLOSS_VERSION = 1;
 
 async function toWatchWord(w: JapaneseWord): Promise<WatchWord> {
-  const meaning = await meaningOf(w);
+  const [meaning, common] = await Promise.all([meaningOf(w), w.base && commonness(w.base)]);
   return {
     text: w.text,
     ...(w.reading ? { reading: w.reading } : {}),
     ...(w.base ? { base: w.base } : {}),
     ...(meaning ? { meaning } : {}),
+    ...(common ? { common } : {}),
   };
 }
 

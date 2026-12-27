@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toWords } from "../../japanese";
-import { meaningOf } from "../dictionary";
+import { commonness, meaningOf } from "../dictionary";
 import { inEnglish } from "../english";
 
 /** "公園=park 行きました=went" */
@@ -53,5 +53,15 @@ describe("inEnglish", () => {
   it("handles adjectives and leaves nouns alone", () => {
     expect(inEnglish("cold", "a", { past: true })).toBe("was cold");
     expect(inEnglish("walk", "v", { past: true })).toBe("walk");
+  });
+});
+
+describe("how much a word is used", () => {
+  it("sorts words into the first thousand, everyday, familiar and rare", async () => {
+    expect(await Promise.all(["食べる", "公園", "おにぎり", "掘削"].map(commonness))).toEqual([1, 2, 3, undefined]);
+  });
+
+  it("sees through a polite お", async () => {
+    expect(await commonness("お弁当")).toBe(await commonness("弁当"));
   });
 });

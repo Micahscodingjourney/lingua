@@ -24,11 +24,11 @@ describe("quick", () => {
       start: 0,
       end: 3000,
       words: [
-        { text: "昨日", reading: "きのう", base: "昨日", meaning: "yesterday" },
+        { text: "昨日", reading: "きのう", base: "昨日", meaning: "yesterday", common: 1 },
         { text: "は" },
-        { text: "公園", reading: "こうえん", base: "公園", meaning: "park" },
+        { text: "公園", reading: "こうえん", base: "公園", meaning: "park", common: 2 },
         { text: "に" },
-        { text: "行った", reading: "いった", base: "行く", meaning: "went" },
+        { text: "行った", reading: "いった", base: "行く", meaning: "went", common: 1 },
         { text: "。" },
       ],
     });

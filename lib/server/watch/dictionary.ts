@@ -1,10 +1,11 @@
 /**
  * Everyday words with one short English meaning each (data/words/common.tsv,
- * from JMdict). Gives every subtitle meanings straight away, with no API
+ * from JMdict), and how much each is used. Gives every subtitle meanings straight away, with no API
  * calls; meanings that fit the sentence replace them once they are ready.
  */
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import type { WatchWord } from "@/lib/lingua/watch/types";
 import { toHiragana } from "@/lib/speech/kana";
 import type { JapaneseWord, WordKind } from "../japanese";
 import { inEnglish } from "./english";
@@ -38,6 +39,28 @@ function dictionary(): Promise<Map<string, Entry[]>> {
     },
   );
   return loading;
+}
+
+/** The most used words, most used first (data/words/everyday.txt, from wordfreq). */
+const RANKED = path.join(process.cwd(), "data", "words", "everyday.txt");
+let ranking: Promise<Map<string, number>> | undefined;
+function ranks(): Promise<Map<string, number>> {
+  ranking ??= readFile(RANKED, "utf8").then(
+    (list) => new Map(list.trim().split("\n").map((w, i) => [w, i])),
+    (e) => {
+      ranking = undefined;
+      throw e;
+    },
+  );
+  return ranking;
+}
+
+/** How much people use a word. Undefined past the 8,000 most used. */
+export async function commonness(base: string): Promise<WatchWord["common"]> {
+  const all = await ranks();
+  // お弁当 is as common as 弁当.
+  const rank = all.get(base) ?? all.get(base.replace(/^[おご]/, ""));
+  return rank === undefined ? undefined : rank < 1000 ? 1 : rank < 3000 ? 2 : 3;
 }
 
 /** How many kana two readings share from the start: picks あく or ひらく for 開いた. */

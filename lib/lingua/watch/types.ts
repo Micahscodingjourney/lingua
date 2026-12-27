@@ -14,6 +14,8 @@ export interface WatchWord {
   base?: string;
   /** Every character of the word is learned in Lingua, so it needs no furigana. */
   known?: boolean;
+  /** How much it is used: 1 for the 1,000 most used words, 2 for the next 2,000, 3 for the next 5,000. Rarer words have none. */
+  common?: 1 | 2 | 3;
 }
 
 /** A subtitle line, in milliseconds from the start of the video. */
@@ -41,6 +43,9 @@ export type Treatment = "plain" | "english" | "spot" | "say";
 
 /** How much the learner wants to speak. */
 export type Pace = "watch" | "join" | "speak";
+
+/** Which words need no English: none, the 1,000 most used, or the 3,000 most used. Counted like `common`. */
+export type Knows = 0 | 1 | 2;
 
 /**
  * How well a learner knows a word from watching:

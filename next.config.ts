@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 /** Files the server reads from disk while it runs, so they have to be shipped with it. */
-const DICTIONARIES = ["./node_modules/kuromoji/dict/*.dat.gz", "./data/words/common.tsv"];
+const DICTIONARIES = ["./node_modules/kuromoji/dict/*.dat.gz", "./data/words/*.{tsv,txt}"];
 
 const nextConfig: NextConfig = {
   // Dev only: let phones and tablets on the same Wi-Fi load the dev server's
