@@ -6,7 +6,7 @@
  * result final. So a short silence after the last word ends the turn here,
  * and whatever was heard by then is the answer.
  *
- * iPhones need more care. Since iOS 27, cutting a turn short leaves the next
+ * iPhones need more care. On iOS 27, cutting a turn short leaves the next
  * ones deaf for a minute or two, with no error to show for it
  * (https://bugs.webkit.org/show_bug.cgi?id=321436). Two things help: never
  * stopping a turn ourselves, and letting the phone say something right before
@@ -86,13 +86,14 @@ const ERRORS: Record<string, ListenError> = {
   aborted: "aborted",
 };
 
-/** iPhones and iPads since iOS 27. The app's own web view doesn't say its version, so assume the worst there. */
+/** iPhones and iPads from iOS 26.6, the first version anyone saw it on. The app's own web view doesn't say which it is, so assume the worst there. */
 function isFragile(): boolean {
   if (typeof navigator === "undefined") return false;
   const { userAgent, platform, maxTouchPoints } = navigator;
   // iPads call themselves Macs, but no Mac has a touch screen.
   const apple = /iP(hone|ad|od)/.test(userAgent) || (platform === "MacIntel" && maxTouchPoints > 1);
-  return apple && +(/Version\/(\d+)/.exec(userAgent)?.[1] ?? 27) >= 27;
+  const [major, minor] = (/Version\/(\d+)\.(\d+)/.exec(userAgent)?.slice(1) ?? [27, 0]).map(Number);
+  return apple && (major > 26 || (major === 26 && minor >= 6));
 }
 
 const CUE = "はい、どうぞ";
