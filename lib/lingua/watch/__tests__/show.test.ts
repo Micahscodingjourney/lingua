@@ -3,7 +3,7 @@ import { WatchError, type SaveBody, type ShelfVideo } from "../client";
 import * as memory from "../memory";
 import { REEL_MS } from "../reels";
 import { Show, type ShowOptions } from "../show";
-import type { RawLine, WatchLine, WordState } from "../types";
+import type { Knows, RawLine, WatchLine, WordState } from "../types";
 import { FakeScreen, fakeStorage } from "./fakes";
 
 const ID = "aaaaaaaaaaa";
@@ -14,7 +14,7 @@ const settle = async () => {
 };
 const shelfVideo = (patch: Partial<ShelfVideo> = {}): ShelfVideo => ({ id: ID, title: "", channel: "", positionMs: 0, durationMs: null, finished: false, hasScript: false, updatedAt: "2030-01-01T00:00:00Z", ...patch });
 
-function setup(options: ShowOptions = {}, server: { script?: RawLine[]; words?: WordState[]; canListen?: boolean; video?: Partial<ShelfVideo> & { nudgeMs?: number } } = {}) {
+function setup(options: ShowOptions = {}, server: { script?: RawLine[]; words?: WordState[]; canListen?: boolean; video?: Partial<ShelfVideo> & { nudgeMs?: number }; knows?: Knows } = {}) {
   const screen = new FakeScreen();
   const saved: SaveBody[] = [];
   const api = {
@@ -22,6 +22,7 @@ function setup(options: ShowOptions = {}, server: { script?: RawLine[]; words?: 
       video: server.video || server.script ? { ...shelfVideo(server.video), nudgeMs: server.video?.nudgeMs ?? 0, script: server.script ?? null } : null,
       words: server.words ?? [],
       canListen: server.canListen ?? false,
+      knows: server.knows ?? 0,
     })),
     saveVideo: vi.fn(async (_id: string, body: SaveBody) => {
       saved.push(body);
@@ -158,6 +159,37 @@ describe("coming back", () => {
     const { show } = setup({ lines: [line(raw(1000))] }, { words: [{ base: "公園", rung: 4, seen: 8, said: 5, missed: 0 }] });
     await show.open();
     expect(show.theater.getState().ladder.get("公園")?.rung).toBe(4);
+  });
+});
+
+describe("the learner's level", () => {
+  const easy = { ...line(raw(1000)), words: [{ text: "公園", base: "公園", meaning: "park", reading: "こうえん", common: 2 as const }] };
+  const taped = (show: Show) => show.theater.getState().plans[0].treatments[0];
+
+  it("comes from Lingua until they choose, and then stays as they chose", async () => {
+    const first = setup({ lines: [easy] }, { knows: 2 });
+    await first.show.open();
+    expect(first.show.getState().knows).toBe(2);
+    expect(taped(first.show)).toBe("plain");
+
+    first.show.setPrefs({ knows: 1 });
+    expect(taped(first.show)).toBe("english");
+    const later = setup({ lines: [easy] }, { knows: 2 });
+    await later.show.open();
+    expect(later.show.getState().knows).toBe(1);
+    expect(taped(later.show)).toBe("english");
+  });
+
+  it("can be told that one word is known already", async () => {
+    const { show, saved } = setup({ lines: [easy] });
+    await show.open();
+    expect(taped(show)).toBe("english");
+    show.theater.know(0, 0);
+    expect(taped(show)).toBe("plain");
+    show.away();
+    await settle();
+    expect(saved[0].moments).toEqual([{ base: "公園", event: "known", atMs: 1000, reading: "こうえん", meaning: "park" }]);
+    expect(memory.getLocalWords()).toMatchObject([{ base: "公園", rung: 4 }]);
   });
 });
 

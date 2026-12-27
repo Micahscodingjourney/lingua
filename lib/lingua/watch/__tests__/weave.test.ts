@@ -62,10 +62,32 @@ describe("weave", () => {
     expect(weave(lines, new Map(), { pace: "speak" })[2].treatments).not.toContain("say");
   });
 
-  it("favours words the learner studies on phrase cards", () => {
-    const lines = script("公園 で 犬 と コーヒー");
-    const plan = weave(lines, new Map(), { pace: "join", studying: new Set(["コーヒー"]) })[0];
-    expect(lines[0].words[plan.focus!].base).toBe("コーヒー");
+  it("treats words from phrase cards as met: marked in Japanese, and first to be asked", () => {
+    const lines = script("公園 で 犬 と コーヒー", "犬 と 公園", "コーヒー と 公園");
+    const plans = weave(lines, new Map(), { pace: "speak", studying: new Set(["コーヒー"]) });
+    expect(show(lines, plans)).toEqual(["公園:english コーヒー:spot", "公園:say", "コーヒー:say"]);
+    expect(plans[2].support).toBe("meaning");
+  });
+
+  it("teaches words people use all the time before rare ones", () => {
+    const rare: WatchWord = { text: "掘削", reading: "くっさく", meaning: "digging", base: "掘削" };
+    const lines = script("です 公園");
+    lines[0].words = [rare, { text: "と" }, { ...V.犬, common: 1 }];
+    expect(show(lines, weave(lines, new Map(), { pace: "join" }))).toEqual(["犬:english"]);
+    // Unless the film keeps coming back to it.
+    const later = Array.from({ length: 3 }, (_, i) => ({ start: 4000 * (i + 1), end: 4000 * (i + 1) + 3000, words: [rare] }));
+    expect(show(lines, weave([...lines, ...later], new Map(), { pace: "join" }).slice(0, 1))).toEqual(["掘削:english"]);
+  });
+
+  it("puts no English on everyday words when the learner knows those", () => {
+    const lines = script("です", "です", "です");
+    for (const l of lines) l.words = [{ ...V.犬, common: 1 }, { text: "と" }, { ...V.コーヒー, common: 2 }];
+    const taped = (knows: 0 | 1 | 2) => weave(lines, new Map(), { pace: "watch", knows }).flatMap((p, i) => (p.focus === null ? [] : [lines[i].words[p.focus].base]));
+    expect(taped(0)[0]).toBe("犬");
+    expect(taped(1)).toEqual(["コーヒー"]);
+    expect(taped(2)).toEqual([]);
+    // What happened here counts more than the level: a word they missed gets its help back.
+    expect(show(lines, weave(lines, ladder({ 犬: 1 }), { pace: "watch", knows: 2 }))[0]).toBe("犬:spot");
   });
 
   it("keeps earlier lines as they were when planning again after a miss", () => {

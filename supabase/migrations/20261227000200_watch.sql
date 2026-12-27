@@ -36,7 +36,8 @@ create table public.video_words (
   reading    text not null default '' check (char_length(reading) <= 120),
   meaning    text not null default '' check (char_length(meaning) <= 120),
   rung       smallint not null default 0 check (rung between 0 and 4),
-  best       smallint not null default 0 check (best between 0 and 4),  -- highest rung ever, so XP is given once
+  -- Highest rung reached by learning it here, so XP is given once. Below rung when the learner told us they knew the word.
+  best       smallint not null default 0 check (best between 0 and 4),
   seen       int not null default 0,
   said       int not null default 0,
   missed     int not null default 0,
@@ -44,8 +45,7 @@ create table public.video_words (
   at_ms      int,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  primary key (user_id, base),
-  check (best >= rung)
+  primary key (user_id, base)
 );
 create index video_words_recent_idx on public.video_words (user_id, updated_at desc);
 

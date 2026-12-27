@@ -1,8 +1,9 @@
 /** What a learner brings to a video: kanji they can read, words they have met, videos on their shelf. */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { RawLine, WordState } from "@/lib/lingua/watch/types";
-import { getLearnedSet } from "../db";
+import type { Knows, RawLine, WordState } from "@/lib/lingua/watch/types";
+import { getLearnedSet, getProfile } from "../db";
 import { errorFields, log } from "../log";
+import type { PathTier } from "../progress";
 import type { StoredWord } from "./progress";
 import { isMissingTable } from "./store";
 
@@ -87,6 +88,13 @@ export async function getWords(supabase: SupabaseClient, userId: string, bases?:
     return bases ? q.in("base", bases) : q.order("updated_at", { ascending: false }).limit(1000);
   }, []);
   return new Map(rows.map((r) => [r.base, r]));
+}
+
+/** Someone learning N4 kanji already knows the most everyday words, so a film needn't put English on them. */
+const KNOWS: Partial<Record<PathTier, Knows>> = { N4: 1, N3: 1, N2: 2, N1: 2 };
+export async function getKnows(supabase: SupabaseClient, userId: string): Promise<Knows> {
+  const profile = await getProfile(supabase, userId).catch(() => null);
+  return (profile && KNOWS[profile.current_tier]) ?? 0;
 }
 
 /** Just what the player needs to plan the mix. */

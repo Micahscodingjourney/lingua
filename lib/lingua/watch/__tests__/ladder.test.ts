@@ -30,6 +30,7 @@ describe("the ladder", () => {
     expect(from(4, "missed")).toBe(2);
     expect(from(2, "missed")).toBe(1);
     expect(from(0, "missed")).toBe(1);
+    expect(from(0, "known")).toBe(4);
   });
 
   it("does not hold a skipped blank against the word", () => {

@@ -5,7 +5,9 @@ import { useState } from "react";
 import type { Prefs } from "@/lib/lingua/watch/memory";
 import type { Show, ShowState } from "@/lib/lingua/watch/show";
 import type { Cannot } from "@/lib/lingua/watch/ear";
-import { CANNOT_LISTEN, PACES, troubleText } from "@/lib/lingua/watch/words";
+import type { Fit } from "@/lib/lingua/watch/fit";
+import { SLOW_RATE } from "@/lib/lingua/watch/theater";
+import { CANNOT_LISTEN, fitText, isFast, PACES, troubleText } from "@/lib/lingua/watch/words";
 import { BubbleIcon, EyeIcon, MicIcon, MicOffIcon, ReelIcon } from "./icons";
 import { NightButton } from "./parts";
 import { ScriptPaste } from "./ScriptPaste";
@@ -14,7 +16,7 @@ const ICON = { watch: EyeIcon, join: BubbleIcon, speak: MicIcon };
 const minutes = (ms: number) => (ms < 60_000 ? "Under a minute" : `${Math.round(ms / 60_000)} min`);
 
 /** Tonight's ticket. The stub tears off when the film starts. */
-export function Ticket({ title, channel, durationMs, torn = false }: { title: string; channel: string; durationMs: number | null; torn?: boolean }) {
+export function Ticket({ title, channel, durationMs, fit = null, torn = false }: { title: string; channel: string; durationMs: number | null; fit?: Fit | null; torn?: boolean }) {
   const still = useReducedMotion();
   return (
     <div className="flex text-ink drop-shadow-[0_18px_24px_rgb(0_0_0/0.45)]">
@@ -22,10 +24,15 @@ export function Ticket({ title, channel, durationMs, torn = false }: { title: st
         <p className="text-[11px] font-semibold tracking-[0.18em] text-shu uppercase">
           Now showing <span lang="ja" className="font-jp tracking-normal">上映中</span>
         </p>
-        <h1 className="mt-1 line-clamp-2 font-display text-[21px] leading-[1.15] text-pretty short:line-clamp-1 short:text-lg" lang={/[ぁ-んァ-ヶ一-龠]/.test(title) ? "ja" : undefined}>
+        <h1 className="mt-1 line-clamp-2 font-display text-[21px] leading-[1.15] text-pretty [@media(max-height:700px)]:line-clamp-1 short:text-lg" lang={/[ぁ-んァ-ヶ一-龠]/.test(title) ? "ja" : undefined}>
           {title || <span className="inline-block h-6 w-44 max-w-full animate-pulse rounded bg-paper-2" />}
         </h1>
         <p className="mt-1 truncate text-[13px] text-ink-soft">{[channel, durationMs ? minutes(durationMs) : ""].filter(Boolean).join(" · ") || " "}</p>
+        {fit && (
+          <motion.p initial={still ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} className="mt-0.5 truncate text-[13px] font-semibold text-forest-700">
+            {fitText(fit)}
+          </motion.p>
+        )}
       </div>
       <motion.div
         className="ticket-stub relative grid w-[68px] shrink-0 place-items-center rounded-r-2xl bg-[#fbf8f0]"
@@ -45,6 +52,8 @@ export function Ticket({ title, channel, durationMs, torn = false }: { title: st
 export function Lobby({
   show,
   state,
+  fit,
+  rate,
   prefs,
   cannot,
   torn,
@@ -53,6 +62,9 @@ export function Lobby({
 }: {
   show: Show;
   state: ShowState;
+  /** Null while there is too little of the script to tell, and for our own scenes. */
+  fit: Fit | null;
+  rate: number;
   prefs: Prefs;
   cannot: Cannot | null;
   /** Start was pressed. */
@@ -85,7 +97,7 @@ export function Lobby({
   return (
     <div className="flex h-full flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4 pb-3 sm:gap-5 sm:pt-6 short:gap-2.5 short:pt-2">
-        <Ticket title={state.title} channel={state.channel} durationMs={state.durationMs} torn={torn} />
+        <Ticket title={state.title} channel={state.channel} durationMs={state.durationMs} fit={fit} torn={torn} />
 
         <div>
           <div role="radiogroup" aria-label="How do you want to watch?" className="grid grid-cols-3 gap-2">
@@ -141,6 +153,19 @@ export function Lobby({
               </>
             )}
           </NightButton>
+          {fit && isFast(fit) && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={rate === SLOW_RATE}
+              aria-label="Play it slower"
+              title="They talk fast. Play it slower."
+              onClick={() => show.theater.setRate(rate === SLOW_RATE ? 1 : SLOW_RATE)}
+              className={`grid h-13 w-13 shrink-0 place-items-center rounded-full border text-[13px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300 ${rate === SLOW_RATE ? "border-kin-light bg-kin-light text-night" : "border-night-3 bg-night-2 text-[#a9bab0] hover:text-paper"}`}
+            >
+              {SLOW_RATE}×
+            </button>
+          )}
         </div>
         {state.heard && (
           <button type="button" onClick={() => setPasting(true)} className="mt-1 py-1.5 text-[13px] text-[#a9bab0] underline-offset-4 hover:text-paper hover:underline">

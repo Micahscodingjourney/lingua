@@ -3,7 +3,7 @@
 import { playJapanese } from "@/lib/speech";
 import { RUNG_NAMES } from "@/lib/lingua/watch/ladder";
 import type { Prefs } from "@/lib/lingua/watch/memory";
-import type { Rung, WatchLine, WatchWord } from "@/lib/lingua/watch/types";
+import type { Knows, Rung, WatchLine, WatchWord } from "@/lib/lingua/watch/types";
 import type { LinePlan } from "@/lib/lingua/watch/weave";
 import { NO_CAPTIONS, PACES } from "@/lib/lingua/watch/words";
 import { SpeakerIcon } from "./icons";
@@ -25,7 +25,9 @@ export function Steps({ rung, onPaper = false }: { rung: Rung; onPaper?: boolean
   );
 }
 
-export function WordSheet({ word, rung, onHearLine, onClose }: { word: WatchWord; rung: Rung; onHearLine: () => void; onClose: () => void }) {
+const TEXT_BUTTON = "min-h-10 px-2 text-sm font-medium text-[#a9bab0] underline-offset-4 hover:text-paper hover:underline focus-visible:underline focus-visible:outline-none";
+
+export function WordSheet({ word, rung, onKnow, onHearLine, onClose }: { word: WatchWord; rung: Rung; onKnow: () => void; onHearLine: () => void; onClose: () => void }) {
   return (
     <Sheet title={word.meaning ?? "Word"} onClose={onClose}>
       <div className="flex items-center gap-4">
@@ -55,6 +57,13 @@ export function WordSheet({ word, rung, onHearLine, onClose }: { word: WatchWord
       <NightButton quiet className="mt-5 w-full" onClick={onHearLine}>
         Hear the line again
       </NightButton>
+      {word.base && rung < 4 && (
+        <p className="mt-1.5 text-center">
+          <button type="button" onClick={onKnow} className={TEXT_BUTTON}>
+            I know this word already
+          </button>
+        </p>
+      )}
     </Sheet>
   );
 }
@@ -64,6 +73,7 @@ export function SettingsSheet({
   speaks,
   rate,
   nudge,
+  knows,
   heard,
   youtube,
   onPrefs,
@@ -77,6 +87,7 @@ export function SettingsSheet({
   speaks: boolean;
   rate: number;
   nudge: number;
+  knows: Knows;
   /** Lingua wrote the subtitles by ear. */
   heard: boolean;
   /** It plays in YouTube's own player, which can show subtitles too. */
@@ -109,6 +120,21 @@ export function SettingsSheet({
               { value: "all", label: "All" },
             ]}
             onChange={(furigana) => onPrefs({ furigana })}
+          />
+        </div>
+      </div>
+      <div className={`${row} flex-wrap`}>
+        <span className="text-[15px] font-semibold">English on</span>
+        <div className="w-72 max-w-full">
+          <Segments
+            label="English on"
+            value={String(knows)}
+            options={[
+              { value: "0", label: "New words" },
+              { value: "1", label: "Less common" },
+              { value: "2", label: "Rare" },
+            ]}
+            onChange={(k) => onPrefs({ knows: Number(k) as Knows })}
           />
         </div>
       </div>

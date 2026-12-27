@@ -15,7 +15,7 @@ export interface Tonight {
   how: "said" | "met" | "again";
 }
 
-const BEST: Record<WordEvent, number> = { said: 3, helped: 2, missed: 1, spot: 1, english: 1, skipped: 0 };
+const BEST: Record<WordEvent, number> = { said: 3, helped: 2, missed: 1, spot: 1, english: 1, known: 0, skipped: 0 };
 
 /** One entry per word of the sitting, with the best thing that happened to it. Spoken ones first. */
 export function wordsOf({ turns, lines }: Pick<TheaterState, "turns" | "lines">): Tonight[] {

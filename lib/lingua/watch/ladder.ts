@@ -13,9 +13,10 @@ import type { Rung, WordState } from "./types";
  * - said: said right, first try, no help
  * - helped: said right after a hint or a second try, or picked from a list
  * - missed: asked to see the answer
+ * - known: the learner says they know it already
  * - skipped: couldn't talk just then; says nothing about the word
  */
-export type WordEvent = "english" | "spot" | "said" | "helped" | "missed" | "skipped";
+export type WordEvent = "english" | "spot" | "said" | "helped" | "missed" | "known" | "skipped";
 
 export const RUNG_NAMES: Record<Rung, string> = { 0: "New", 1: "Met", 2: "Heard", 3: "Said", 4: "Yours" };
 
@@ -34,6 +35,8 @@ function nextRung(rung: Rung, event: WordEvent): Rung {
     case "missed":
       // One slip on a word you know well shouldn't send you back to the English.
       return Math.max(1, rung - 2) as Rung;
+    case "known":
+      return 4;
     case "skipped":
       return rung;
   }

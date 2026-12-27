@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { splitMora } from "@/lib/speech/kana";
 import { choicesFor, cluesFor } from "@/lib/lingua/watch/clues";
 import { TRIES } from "@/lib/lingua/watch/ear";
+import { fitOf } from "@/lib/lingua/watch/fit";
 import { rungOf } from "@/lib/lingua/watch/ladder";
 import { coachOnce, getPrefs, type Prefs } from "@/lib/lingua/watch/memory";
 import type { PlayerScreen, Show, ShowOptions } from "@/lib/lingua/watch/show";
@@ -134,6 +135,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
   const { stage, lines, plans, line, ask, done } = film;
   const asking = stage === "asking" && !!ask;
   const now = lines[line];
+  const fit = useMemo(() => (youtube && stage === "lobby" ? fitOf(lines, film.ladder, { studying: show.studying, knows: state.knows }) : null), [youtube, stage, lines, film.ladder, show, state.knows]);
 
   // ---------- the blank ----------
   const plan = plans[line];
@@ -258,7 +260,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
           />
         ) : (
           <div className="mx-auto h-full max-w-lg">
-            <Lobby show={show} state={state} prefs={prefs} cannot={hearing.cannot} torn={begun === "yes"} onPrefs={changePrefs} onStart={start} />
+            <Lobby show={show} state={state} fit={fit} rate={film.rate} prefs={prefs} cannot={hearing.cannot} torn={begun === "yes"} onPrefs={changePrefs} onStart={start} />
           </div>
         )}
       </div>
@@ -412,6 +414,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
               word={lines[sheet.line].words[sheet.word]}
               rung={rungOf(film.ladder, lines[sheet.line].words[sheet.word].base ?? "")}
               onClose={closeSheet}
+              onKnow={() => theater.know(sheet.line, sheet.word)}
               onHearLine={() => {
                 setSheet(null);
                 theater.jump(sheet.line);
@@ -425,6 +428,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
               speaks={hearing.cannot !== "unsupported"}
               rate={film.rate}
               nudge={film.nudge}
+              knows={state.knows}
               heard={state.heard}
               youtube={youtube}
               onPrefs={changePrefs}

@@ -164,6 +164,8 @@ export class YouTubeScreen implements PlayerScreen {
     this.reported = -1;
     this.learnLength();
     if (state === PLAYING) {
+      // A speed chosen before the video had started doesn't stick.
+      if (!this.started && this.rate !== 1) this.player?.setPlaybackRate(this.rate);
       this.started = true;
       if (this.state.needsTap) this.learn({ needsTap: false });
       this.emit("playing");

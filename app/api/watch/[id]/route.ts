@@ -1,5 +1,5 @@
 /**
- * GET    /api/watch/:id → { video, words, canListen }
+ * GET    /api/watch/:id → { video, words, canListen, knows }
  * PUT    /api/watch/:id → save the place in the video and what happened to each word
  * DELETE /api/watch/:id → take it off the shelf
  *
@@ -11,7 +11,7 @@ import * as z from "zod/v4";
 import { MAX_TRANSCRIPT_LINES } from "@/lib/lingua/watch/transcript";
 import { awardXp, errorResponse, requireUser } from "@/lib/server/db";
 import { errorFields, log } from "@/lib/server/log";
-import { getVideo, getWords, toLadder } from "@/lib/server/watch/learner";
+import { getKnows, getVideo, getWords, toLadder } from "@/lib/server/watch/learner";
 import { applyMoments, xpForTheEnd } from "@/lib/server/watch/progress";
 import { isMissingTable } from "@/lib/server/watch/store";
 import { canListen } from "@/lib/server/watch/transcribe";
@@ -25,8 +25,8 @@ export async function GET(_req: Request, ctx: Context) {
   try {
     const { supabase, user } = await requireUser();
     const id = VideoId.parse((await ctx.params).id);
-    const [video, words] = await Promise.all([getVideo(supabase, user.id, id), getWords(supabase, user.id)]);
-    return NextResponse.json({ video, words: toLadder(words.values()), canListen: canListen() });
+    const [video, words, knows] = await Promise.all([getVideo(supabase, user.id, id), getWords(supabase, user.id), getKnows(supabase, user.id)]);
+    return NextResponse.json({ video, words: toLadder(words.values()), canListen: canListen(), knows });
   } catch (e) {
     return errorResponse(e, "/api/watch/[id]");
   }
@@ -48,7 +48,7 @@ const Body = z.object({
     .array(
       z.object({
         base: z.string().min(1).max(60),
-        event: z.enum(["english", "spot", "said", "helped", "missed", "skipped"]),
+        event: z.enum(["english", "spot", "said", "helped", "missed", "known", "skipped"]),
         reading: z.string().max(120).optional(),
         meaning: z.string().max(120).optional(),
         atMs: z.number().int().min(0).max(86_400_000).optional(),

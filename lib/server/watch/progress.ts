@@ -29,7 +29,7 @@ export interface WordMoment {
 }
 
 export interface StoredWord extends WordState {
-  /** Highest rung ever. A word that slips and comes back earns nothing twice. */
+  /** Highest rung reached by learning it. A word that slips and comes back earns nothing twice. */
   best: number;
   reading: string;
   meaning: string;
@@ -42,11 +42,13 @@ export function applyMoments(known: ReadonlyMap<string, StoredWord>, moments: re
   for (const m of moments) {
     const before = changed.get(m.base) ?? known.get(m.base) ?? { ...newWord(m.base), best: 0, reading: "", meaning: "", at_ms: null };
     const after = climb(before, m.event);
-    if (after.rung >= 3 && before.best < 3) xp += WATCH_XP.said;
-    if (after.rung === 4 && before.best < 4) xp += WATCH_XP.yours;
+    // Telling us they know a word moves it up, but only saying it earns something.
+    const best = m.event === "known" ? before.best : Math.max(before.best, after.rung);
+    if (best >= 3 && before.best < 3) xp += WATCH_XP.said;
+    if (best === 4 && before.best < 4) xp += WATCH_XP.yours;
     changed.set(m.base, {
       ...after,
-      best: Math.max(before.best, after.rung),
+      best,
       reading: m.reading || before.reading,
       meaning: m.meaning || before.meaning,
       at_ms: m.atMs ?? before.at_ms,

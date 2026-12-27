@@ -11,7 +11,7 @@ import * as memory from "./memory";
 import { Reels, type ReelsOptions } from "./reels";
 import { Saver } from "./saver";
 import { Theater, type Screen } from "./theater";
-import type { RawLine, WatchLine } from "./types";
+import type { Knows, RawLine, WatchLine } from "./types";
 import { videoUrl } from "./youtube";
 
 export interface PlayerInfo {
@@ -47,6 +47,8 @@ export interface ShowState {
   trouble: string | null;
   /** Lingua writes the script by listening, so its times can be a little off. */
   heard: boolean;
+  /** Everyday words that get no English: the learner's choice, or else their level in Lingua. */
+  knows: Knows;
   xp: number;
 }
 
@@ -57,6 +59,8 @@ export interface ShowOptions {
   channel?: string;
   /** Start here, from a link that points into the video. */
   startMs?: number;
+  /** Words the learner studies on phrase cards. */
+  studying?: ReadonlySet<string>;
   api?: Pick<typeof client, "openVideo" | "saveVideo" | "lookUp" | "annotateQuick" | "annotateFull" | "listen">;
   ear?: Partial<EarOptions>;
 }
@@ -76,7 +80,7 @@ export class Show {
   private reels: Reels | null = null;
   private saver: Saver;
   private api: NonNullable<ShowOptions["api"]>;
-  private state: ShowState = { title: "", channel: "", durationMs: null, script: "looking", trouble: null, heard: false, xp: 0 };
+  private state: ShowState = { title: "", channel: "", durationMs: null, script: "looking", trouble: null, heard: false, knows: 0, xp: 0 };
   private listeners = new Set<() => void>();
   private undo: (() => void)[] = [];
   private closed = false;
@@ -93,8 +97,8 @@ export class Show {
     this.api = options.api ?? client;
     this.left = memory.getLocalShelf().find((v) => v.id === id);
     const ladder = new Map(memory.getLocalWords().map((w) => [w.base, w]));
-    const { pace, quiet } = memory.getPrefs();
-    this.theater = new Theater(screen, { lines: [], readyUntil: 0, ladder, pace, onWord: this.onWord, beforePlay: () => this.ear.free() });
+    const { pace, quiet, knows } = memory.getPrefs();
+    this.theater = new Theater(screen, { lines: [], readyUntil: 0, ladder, pace, knows: knows ?? 0, studying: options.studying, onWord: this.onWord, beforePlay: () => this.ear.free() });
     this.ear = new Ear(this.theater, { listen: listenJapanese, toKana: client.toKana, supported: isSpeechSupported(), on: !quiet, ...options.ear });
     this.saver = new Saver({
       send: (body, leaving) => this.api.saveVideo(id, body, leaving),
@@ -102,12 +106,16 @@ export class Show {
     });
     const from = options.startMs || this.resumeAt(this.left);
     if (from) screen.seek(from);
-    this.state = { ...this.state, title: options.title || this.left?.title || "", channel: options.channel || this.left?.channel || "", durationMs: this.left?.durationMs ?? null };
+    this.state = { ...this.state, title: options.title || this.left?.title || "", channel: options.channel || this.left?.channel || "", durationMs: this.left?.durationMs ?? null, knows: knows ?? 0 };
     memory.putOnShelf(id, { title: options.title, channel: options.channel });
     this.undo.push(this.theater.subscribe(this.onTheater), screen.onInfo(this.onInfo));
     this.onInfo();
   }
 
+  /** Words from the learner's phrase cards. */
+  get studying() {
+    return this.options.studying;
+  }
   getState = () => this.state;
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -146,8 +154,9 @@ export class Show {
     }
     if (this.closed) return;
     if (saved) {
-      const { video, words } = saved;
+      const { video, words, knows } = saved;
       this.theater.meet(words);
+      if (memory.getPrefs().knows === null) this.knows(knows);
       if (video?.durationMs && !this.state.durationMs) this.set({ durationMs: video.durationMs });
       if (!video?.title) void this.learnTitle();
       else if (!this.state.title) this.set({ title: video.title, channel: video.channel });
@@ -233,9 +242,15 @@ export class Show {
     this.reels?.moveTo(this.screen.now());
   };
 
+  private knows(knows: Knows) {
+    this.theater.setKnows(knows);
+    this.set({ knows });
+  }
+
   /** Change how this and every later sitting works. */
   setPrefs(patch: Partial<memory.Prefs>): memory.Prefs {
     if (patch.pace) this.theater.setPace(patch.pace);
+    if (typeof patch.knows === "number") this.knows(patch.knows);
     if (patch.quiet !== undefined) this.ear.setOn(!patch.quiet);
     return memory.setPrefs(patch);
   }

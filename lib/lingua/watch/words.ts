@@ -1,10 +1,20 @@
-/** Everything the watching screens say about what can go wrong, in one place. */
+/** What the watching screens say about a film and about what can go wrong, in one place. */
+import type { Fit } from "./fit";
 
 export const PACES = [
   { value: "watch", label: "Just watch", body: "English sits on new words, then comes off. The video never stops." },
   { value: "join", label: "Join in", body: "English on new words, and every now and then the video waits for you to say one." },
   { value: "speak", label: "Speak up", body: "You fill in a word in almost every line. A workout for your mouth." },
 ] as const;
+
+/** Beats a second. People chat at about seven, news readers a little under. */
+export const isFast = ({ speed }: Fit) => speed > 8;
+/** How hard a film is, in one line of its ticket. */
+export function fitText(fit: Fit): string {
+  // With little to go on, "5% of the words" says more about us than about the learner.
+  const words = fit.known >= 0.2 ? `You know ${Math.round(fit.known * 20) * 5}% of it` : fit.everyday >= 0.7 ? "Everyday words" : fit.everyday >= 0.5 ? "Some rarer words" : "Many rare words";
+  return `${words} · ${isFast(fit) ? "Fast talk" : fit.speed < 5.5 ? "Slow talk" : "Natural pace"}`;
+}
 
 /** By the server's error code. */
 const TROUBLE: Record<string, string> = {

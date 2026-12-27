@@ -5,7 +5,7 @@
  */
 import type { ShelfVideo } from "./client";
 import type { Ladder } from "./ladder";
-import type { Pace, RawLine, WordState } from "./types";
+import type { Knows, Pace, RawLine, WordState } from "./types";
 
 const KEY = "lingua.watch.";
 const MAX_SHELF = 30;
@@ -17,12 +17,14 @@ export interface Prefs {
   pace: Pace;
   /** Pick answers instead of saying them. */
   quiet: boolean;
-  /** Show the pasted or heard line's translation without asking. */
+  /** Which words get their reading written above them. */
   furigana: "unknown" | "all" | "none";
+  /** Everyday words that need no English. Null until chosen: then it follows the learner's level in Lingua. */
+  knows: Knows | null;
   /** Hints that were shown once and needn't be again. */
   coached: string[];
 }
-export const DEFAULT_PREFS: Prefs = { pace: "join", quiet: false, furigana: "unknown", coached: [] };
+export const DEFAULT_PREFS: Prefs = { pace: "join", quiet: false, furigana: "unknown", knows: null, coached: [] };
 
 function read<T>(name: string, fallback: T): T {
   try {

@@ -5,7 +5,7 @@
  * of Lingua's own episodes, or a fake one in tests.
  */
 import { climbIn, mergeLadders, type Ladder, type WordEvent } from "./ladder";
-import type { Pace, WatchLine, WordState } from "./types";
+import type { Knows, Pace, WatchLine, WordState } from "./types";
 import { weave, type LinePlan } from "./weave";
 
 export type ScreenEvent = "playing" | "paused" | "ended";
@@ -81,6 +81,8 @@ export interface TheaterOptions {
   pace?: Pace;
   /** Words the learner studies on phrase cards. */
   studying?: ReadonlySet<string>;
+  /** Everyday words they need no English for. */
+  knows?: Knows;
   nudge?: number;
   /** Called for every step a word takes, to save it. */
   onWord?: (base: string, event: WordEvent, line: WatchLine) => void;
@@ -137,9 +139,9 @@ export class Theater {
     private screen: Screen,
     private options: TheaterOptions,
   ) {
-    const { lines, ladder = new Map(), pace = "join", studying, nudge = 0 } = options;
+    const { lines, ladder = new Map(), pace = "join", studying, knows, nudge = 0 } = options;
     this.readyUntil = options.readyUntil ?? Infinity;
-    this.state = { stage: "lobby", lines, plans: weave(lines, ladder, { pace, studying }), ladder, pace, line: -1, ask: null, done: new Set(), nudge, rate: 1, clip: null, turns: [] };
+    this.state = { stage: "lobby", lines, plans: weave(lines, ladder, { pace, studying, knows }), ladder, pace, line: -1, ask: null, done: new Set(), nudge, rate: 1, clip: null, turns: [] };
     this.detach = screen.on((e) => this.onScreen(e));
   }
 
@@ -401,6 +403,20 @@ export class Theater {
     this.set({ pace });
     this.replan(this.state.line + 1);
   }
+  setKnows(knows: Knows) {
+    this.options.knows = knows;
+    this.replan(this.state.line + 1);
+  }
+
+  /** The learner knows this word already: no more English on it, and hardly any blanks. */
+  know(line: number, word: number) {
+    const l = this.state.lines[line];
+    const base = l?.words[word]?.base;
+    if (!base) return;
+    this.set({ ladder: climbIn(this.state.ladder, base, "known") });
+    this.options.onWord?.(base, "known", l);
+    this.replan(this.state.line + 1);
+  }
 
   setNudge(nudge: number) {
     this.set({ nudge });
@@ -427,7 +443,7 @@ export class Theater {
 
   private replan(from: number) {
     const { lines, ladder, pace, plans } = this.state;
-    const plan = weave(lines, ladder, { pace, studying: this.options.studying, from: Math.min(from, plans.length), previous: plans, startedAt: this.startedAt });
+    const plan = weave(lines, ladder, { pace, studying: this.options.studying, knows: this.options.knows, from: Math.min(from, plans.length), previous: plans, startedAt: this.startedAt });
     this.set({ plans: plan });
   }
 

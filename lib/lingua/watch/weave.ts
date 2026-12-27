@@ -11,7 +11,7 @@
 import { isKana, splitMora } from "@/lib/speech/kana";
 import type { Ladder } from "./ladder";
 import { climbIn, rungOf } from "./ladder";
-import type { Pace, Rung, Treatment, WatchLine, WatchWord } from "./types";
+import type { Knows, Pace, Rung, Treatment, WatchLine, WatchWord } from "./types";
 
 /** How much is given away on a blank. Fades as the word gets stronger. */
 export type Support = "start" | "meaning" | "none";
@@ -29,6 +29,8 @@ export interface WeaveOptions {
   pace: Pace;
   /** Dictionary forms the learner studies elsewhere in Lingua (phrase cards). Worth meeting here too. */
   studying?: ReadonlySet<string>;
+  /** Everyday words this learner needs no English for. */
+  knows?: Knows;
   /** Plan from this line on and keep `previous` before it. */
   from?: number;
   previous?: readonly LinePlan[];
@@ -60,6 +62,13 @@ const teachable = (w: WatchWord): w is WatchWord & { base: string; meaning: stri
 const sayable = (w: WatchWord) => beats(w) >= MIN_BEATS && beats(w) <= MAX_BEATS;
 const tapeable = (w: WatchWord) => !!w.meaning && w.meaning.length <= MAX_TAPE;
 
+/** Where a word stands: what happened here, or else what the learner's cards and level say. */
+export function standing(word: WatchWord & { base: string }, ladder: Ladder, { studying, knows = 0 }: Pick<WeaveOptions, "studying" | "knows">): Rung {
+  if (ladder.has(word.base)) return rungOf(ladder, word.base);
+  if (studying?.has(word.base)) return 1;
+  return word.common && word.common <= knows ? 4 : 0;
+}
+
 export const supportFor = (rung: Rung): Support => (rung === 0 ? "start" : rung <= 2 ? "meaning" : "none");
 
 interface Candidate {
@@ -90,7 +99,7 @@ const SAY_BY_RUNG: Record<Rung, number> = { 0: 0, 1: 2, 2: 4, 3: 3, 4: -3 };
 const best = (list: Candidate[], score: (c: Candidate) => number): Candidate | undefined =>
   list.reduce<Candidate | undefined>((top, c) => (top && score(top) >= score(c) ? top : c), undefined);
 
-export function weave(lines: readonly WatchLine[], ladder: Ladder, { pace, studying, from = 0, previous = [], startedAt = lines[0]?.start ?? 0 }: WeaveOptions): LinePlan[] {
+export function weave(lines: readonly WatchLine[], ladder: Ladder, { pace, studying, knows, from = 0, previous = [], startedAt = lines[0]?.start ?? 0 }: WeaveOptions): LinePlan[] {
   const at = occurrences(lines);
   const gap = SPACING[pace];
   const plans: LinePlan[] = previous.slice(0, from);
@@ -112,10 +121,16 @@ export function weave(lines: readonly WatchLine[], ladder: Ladder, { pace, study
     line.words.forEach((word, index) => {
       if (!teachable(word) || seenHere.has(word.base)) return;
       seenHere.add(word.base);
-      const rung = rungOf(simulated, word.base);
+      const rung = standing(word, simulated, { studying, knows });
       const later = at.get(word.base)!.filter((n) => n > i).length;
       const worth =
-        Math.min(later, 4) + (studying?.has(word.base) ? 3 : 0) + (rung >= 1 && rung <= 3 ? 2 : 0) + (beats(word) > 6 ? -1.5 : 0) + (word.known ? 0.5 : 0);
+        Math.min(later, 4) +
+        // Words people use all the time pay off outside this film too.
+        (word.common ? 2 - word.common / 2 : 0) +
+        (studying?.has(word.base) ? 3 : 0) +
+        (rung >= 1 && rung <= 3 ? 2 : 0) +
+        (beats(word) > 6 ? -1.5 : 0) +
+        (word.known ? 0.5 : 0);
       candidates.push({ index, word, rung, worth });
     });
 

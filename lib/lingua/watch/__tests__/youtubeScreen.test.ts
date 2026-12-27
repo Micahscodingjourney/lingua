@@ -64,6 +64,14 @@ describe("the YouTube player", () => {
     expect(player.calls).toEqual(["play"]);
   });
 
+  it("keeps a speed that was chosen before the video started", async () => {
+    const { screen, player } = await open();
+    screen.setRate(0.75);
+    player.fire("onReady");
+    player.fire("onStateChange", 1);
+    expect(player.calls).toContain("rate 0.75");
+  });
+
   it("doesn't start the video by moving to another place in the lobby", async () => {
     const { screen, player } = await open();
     player.fire("onReady");
