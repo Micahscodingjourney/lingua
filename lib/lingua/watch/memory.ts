@@ -25,8 +25,10 @@ export interface Prefs {
   knows: Knows | null;
   /** Hints that were shown once and needn't be again. */
   coached: string[];
+  /** They said they are 18 or older. Google's terms keep Gemini, which listens to videos for us, to adults. */
+  adult: boolean;
 }
-export const DEFAULT_PREFS: Prefs = { pace: "join", quiet: false, furigana: "unknown", knows: null, coached: [] };
+export const DEFAULT_PREFS: Prefs = { pace: "join", quiet: false, furigana: "unknown", knows: null, coached: [], adult: false };
 
 function read<T>(name: string, fallback: T): T {
   try {

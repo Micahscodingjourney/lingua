@@ -43,7 +43,10 @@ function setup(options: ShowOptions = {}, server: { script?: RawLine[]; fixes?: 
   return { show, screen, api, saved, play };
 }
 
-beforeEach(() => vi.stubGlobal("localStorage", fakeStorage()));
+beforeEach(() => {
+  vi.stubGlobal("localStorage", fakeStorage());
+  memory.setPrefs({ adult: true });
+});
 
 describe("finding the script", () => {
   it("listens to the video when the server can", async () => {
@@ -54,6 +57,22 @@ describe("finding the script", () => {
     expect(api.listen).toHaveBeenCalledWith(ID, 0);
     expect(show.getState()).toMatchObject({ script: "ready", heard: true, trouble: null });
     expect(show.theater.getState().lines[0].words[0].meaning).toBe("the park");
+  });
+
+  it("asks once whether the learner is an adult before Google listens for them", async () => {
+    memory.setPrefs({ adult: false });
+    const { show, api } = setup({}, { canListen: true });
+    await show.open();
+    expect(show.getState()).toMatchObject({ script: "adults", trouble: null });
+    expect(api.listen).not.toHaveBeenCalled();
+    show.confirmAdult();
+    await settle();
+    expect(show.getState()).toMatchObject({ script: "ready", heard: true });
+
+    const next = setup({}, { canListen: true });
+    await next.show.open();
+    await settle();
+    expect(next.show.getState().script).toBe("ready");
   });
 
   it("asks for a transcript when nobody can listen, then takes a pasted one and keeps it", async () => {

@@ -45,7 +45,7 @@ export function Library({ link }: { link?: string }) {
             <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
               YouTube&apos;s Terms of Service
             </a>
-            . Lingua writes the subtitles by listening to the video with Google&apos;s Gemini, or uses the transcript you paste. Dictionary: JMdict by the EDRDG. Word frequencies: wordfreq by Robyn Speer. Voices in the short scenes: VOICEVOX Nemo.
+            . Lingua writes the subtitles by listening to the video with Google&apos;s Gemini, for people aged 18 and over, or uses the transcript you paste. Dictionary: JMdict by the EDRDG. Word frequencies: wordfreq by Robyn Speer. Voices in the short scenes: VOICEVOX Nemo.
           </p>
         </div>
       </div>

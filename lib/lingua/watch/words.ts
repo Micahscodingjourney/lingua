@@ -36,6 +36,9 @@ const NEEDS_WORDS = ["listen_unavailable", "listen_not_set_up", "daily_limit"];
 /** What gets the learner going again: another try, signing in, or bringing the words. */
 export const wayOut = (code: string): "retry" | "sign-in" | "paste" => (code === "unauthorized" ? "sign-in" : NEEDS_WORDS.includes(code) ? "paste" : "retry");
 
+/** Asked once. A transcript has no such rule. */
+export const ADULTS_ONLY = "Google's Gemini listens to the video for us, a minute ahead of you. Google only allows that for adults.";
+
 export const PLAYER_PROBLEM = {
   "not-found": TROUBLE.video_not_found,
   "embedding-off": TROUBLE.embedding_off,

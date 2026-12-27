@@ -7,7 +7,7 @@ import type { Show, ShowState } from "@/lib/lingua/watch/show";
 import type { Cannot } from "@/lib/lingua/watch/ear";
 import type { Fit } from "@/lib/lingua/watch/fit";
 import { SLOW_RATE } from "@/lib/lingua/watch/theater";
-import { CANNOT_LISTEN, fitText, isFast, PACES, troubleText, wayOut } from "@/lib/lingua/watch/words";
+import { ADULTS_ONLY, CANNOT_LISTEN, fitText, isFast, PACES, troubleText, wayOut } from "@/lib/lingua/watch/words";
 import { BubbleIcon, EyeIcon, MicIcon, MicOffIcon, ReelIcon } from "./icons";
 import { NightButton } from "./parts";
 import { ScriptPaste } from "./ScriptPaste";
@@ -95,6 +95,21 @@ export function Lobby({
           }}
           onBack={needsWords ? undefined : () => setPasting(false)}
         />
+      </div>
+    );
+  if (state.script === "adults")
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-5 px-8 text-center">
+        <div>
+          <h2 className="font-display text-2xl text-balance">Shall Lingua write the subtitles?</h2>
+          <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-balance text-[#a9bab0]">{ADULTS_ONLY}</p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          <NightButton onClick={() => show.confirmAdult()}>I&apos;m 18 or older</NightButton>
+          <NightButton quiet onClick={() => setPasting(true)}>
+            Paste a transcript
+          </NightButton>
+        </div>
       </div>
     );
   if (missing) return <ScriptTrouble code={state.trouble!} onRetry={() => show.retry()} onPaste={() => setPasting(true)} className="h-full px-8" />;

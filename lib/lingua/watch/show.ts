@@ -39,10 +39,11 @@ export interface ShowState {
   /**
    * - looking: asking the server what we have
    * - missing: no transcript, and nobody to listen to the video for us
+   * - adults: Google can listen to it, but only for adults, and we haven't asked yet
    * - preparing: the first words are on their way
    * - ready: enough is there to start
    */
-  script: "looking" | "missing" | "preparing" | "ready";
+  script: "looking" | "missing" | "adults" | "preparing" | "ready";
   /** Why no more of the script is coming. A code from the server. */
   trouble: string | null;
   /** Lingua writes the script by listening, so its times can be a little off. */
@@ -176,8 +177,14 @@ export class Show {
     }
     if (lines || mine) return;
     if (saved?.video?.script?.length) return this.useScript(saved.video.script, false);
-    if (saved?.canListen) return this.listen();
+    if (saved?.canListen) return memory.getPrefs().adult ? this.listen() : this.set({ script: "adults" });
     this.set({ script: "missing", trouble });
+  }
+
+  /** The learner says they are 18 or older, so Google may listen for them from now on. */
+  confirmAdult() {
+    memory.setPrefs({ adult: true });
+    this.listen();
   }
 
   /** The server doesn't have this video's name yet. Neither do we, when it was opened by its address. */

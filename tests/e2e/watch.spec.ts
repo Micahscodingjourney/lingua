@@ -112,6 +112,28 @@ test("works from the keyboard", async ({ page, isMobile }) => {
   await expect.poll(() => filmTime(page)).toBeGreaterThan(heardTo);
 });
 
+test("writes the subtitles by listening, once the learner says they are an adult", async ({ page }) => {
+  await withPrefs(page, { pace: "watch" });
+  await page.route(`**/api/watch/${VIDEO}`, (r) => (r.request().method() === "GET" ? r.fulfill({ json: { video: null, words: [], canListen: true, knows: 0 } }) : r.fallback()));
+  const heard: number[] = [];
+  await page.route(`**/api/watch/${VIDEO}/listen`, (r) => {
+    const { stretch } = r.request().postDataJSON();
+    heard.push(stretch);
+    const words = [{ text: "今日", reading: "きょう", base: "今日", meaning: "today" }, { text: "は" }, { text: "公園", reading: "こうえん", base: "公園", meaning: "park" }, { text: "です" }];
+    return r.fulfill({ json: { lines: stretch ? [] : [{ start: 1000, end: 3500, words }] } });
+  });
+  await page.goto(`/dashboard/watch/${VIDEO}`);
+  const yes = page.getByRole("button", { name: "I'm 18 or older" });
+  await yes.waitFor();
+  expect(heard).toEqual([]);
+  await yes.click();
+  await page.getByRole("button", { name: "Start the film" }).click();
+  await expect(page.getByTestId("line")).toContainText("公園");
+  // Asked once, not at every film.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Start the film" })).toBeEnabled();
+});
+
 test("gets going again after a lost connection", async ({ page }) => {
   await page.route(`**/api/watch/${VIDEO}`, (r) => r.abort(), { times: 1 });
   await page.goto(`/dashboard/watch/${VIDEO}`);
