@@ -3,17 +3,15 @@
  * Subtitle lines into words with readings and meanings.
  * - quick: the whole script at once, from the word list. No limit, no cost.
  * - full: up to 60 lines, with meanings and a translation that fit each
- *   sentence. Answers 503 when Claude can't help, so the player keeps the
- *   quick version.
+ *   sentence. When Claude can't help, the player keeps the quick version.
  */
 import { NextResponse } from "next/server";
 import * as z from "zod/v4";
 import { MAX_TRANSCRIPT_LINES } from "@/lib/lingua/watch/transcript";
-import { errorResponse, HttpError, requireUser } from "@/lib/server/db";
-import { errorFields, log } from "@/lib/server/log";
+import { errorResponse, requireUser } from "@/lib/server/db";
 import { markKnown, quick } from "@/lib/server/watch/annotate";
 import { getLearnedKanji } from "@/lib/server/watch/learner";
-import { explain } from "@/lib/server/watch/prepare";
+import { explain, forThePlayer } from "@/lib/server/watch/prepare";
 
 export const maxDuration = 60;
 
@@ -28,15 +26,9 @@ export async function POST(req: Request) {
     const { supabase, user } = await requireUser();
     const body = Body.parse(await req.json());
     const learned = getLearnedKanji(supabase, user.id);
-    if (body.depth === "quick") return NextResponse.json({ lines: markKnown(await quick(body.lines), await learned) });
-    try {
-      return NextResponse.json({ lines: markKnown(await explain(user.id, body.lines), await learned) });
-    } catch (e) {
-      if (e instanceof HttpError) throw e;
-      log.warn("gloss_failed", errorFields(e));
-      throw new HttpError(503, "meanings_unavailable");
-    }
+    const lines = body.depth === "quick" ? await quick(body.lines) : await explain(user.id, body.lines);
+    return NextResponse.json({ lines: markKnown(lines, await learned) });
   } catch (e) {
-    return errorResponse(e, "/api/watch/lines");
+    return errorResponse(forThePlayer(e), "/api/watch/lines");
   }
 }

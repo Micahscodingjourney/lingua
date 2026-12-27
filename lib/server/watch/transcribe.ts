@@ -20,6 +20,8 @@ export const STRETCH_MS = 45_000;
 /** Hear a little more than the stretch, so a sentence across the edge is caught whole. */
 const BEFORE_MS = 1_500;
 const AFTER_MS = 7_000;
+/** Times are rounded and drift a little. */
+const LOOSE_MS = 3_000;
 const TIMEOUT_MS = 55_000;
 
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
@@ -29,6 +31,8 @@ export class ListenError extends Error {
   constructor(
     public problem: ListenProblem,
     detail?: string,
+    /** Gemini may have listened, so this may be on the bill although nothing came of it. */
+    public paid = false,
   ) {
     super(detail ?? problem);
   }
@@ -68,10 +72,14 @@ const Reply = z.object({
 export function placeLines(heard: { start: number; end: number; text: string }[], stretch: number): RawLine[] {
   const from = stretch * STRETCH_MS;
   const clipStart = Math.max(0, from - BEFORE_MS);
+  const clipMs = from + STRETCH_MS + AFTER_MS - clipStart;
   const cues = heard.map((l) => ({ start: Math.round(l.start * 1000), end: Math.round(l.end * 1000), text: l.text }));
-  // Some answers count from the start of the video instead of the clip.
-  const earliest = Math.min(...cues.map((c) => c.start));
-  const offset = clipStart > 0 && earliest >= clipStart - 3_000 ? 0 : clipStart;
+  // We ask for times from the start of the clip. Some answers count from the start of the video instead.
+  const fitting = (start: number) => cues.filter((c) => c.start >= start - LOOSE_MS && c.start <= start + clipMs + LOOSE_MS).length;
+  const [fromClip, fromVideo] = [fitting(0), fitting(clipStart)];
+  // Better to ask again than to show words at the wrong moment, or to remember this stretch as silent.
+  if (Math.max(fromClip, fromVideo) * 2 < cues.length) throw new ListenError("failed", `gemini: times outside the clip (stretch ${stretch}, ${cues[0].start} ms)`, true);
+  const offset = fromClip >= fromVideo ? clipStart : 0;
   return shapeLines(cues.map((c) => ({ ...c, start: c.start + offset, end: c.end + offset }))).filter((l) => l.start >= from && l.start < from + STRETCH_MS);
 }
 
@@ -105,7 +113,7 @@ export async function listenToStretch(videoId: string, stretch: number, apiKey =
       }),
     });
   } catch (e) {
-    throw new ListenError("failed", e instanceof Error ? e.message : String(e));
+    throw new ListenError("failed", e instanceof Error ? e.message : String(e), true);
   }
   if (!res.ok) {
     const detail = `gemini: HTTP ${res.status} ${(await res.text().catch(() => "")).slice(0, 300)}`;
@@ -120,7 +128,7 @@ export async function listenToStretch(videoId: string, stretch: number, apiKey =
   try {
     heard = Heard.parse(JSON.parse(text));
   } catch {
-    throw new ListenError("failed", `gemini: unreadable answer (${reply.success ? reply.data.status : "no reply"})`);
+    throw new ListenError("failed", `gemini: unreadable answer (${reply.success ? reply.data.status : "no reply"})`, true);
   }
   return heard.lines.length ? placeLines(heard.lines, stretch) : [];
 }

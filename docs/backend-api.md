@@ -14,7 +14,7 @@ Errors are `{ "error": "<code>" }` with a matching HTTP status; invalid bodies r
 | `GEMINI_API_KEY` | Optional. Lets `POST /api/watch/:id/listen` write subtitles by listening to a YouTube video. Without it, learners paste a transcript. Use a key with billing on: Google asks for that when an app has users in the EEA, Switzerland or the UK, and doesn't use what paid keys send to improve its products. Server only. |
 | `GOOGLE_VISION_API_KEY` | Optional. `POST /api/admin/signs/:id/suggest` runs Vision OCR first for tight per-character outlines (Cloud Vision API enabled, key restricted to it). Without it, Claude's boxes are used. Server only. |
 | `GEMINI_MODEL`, `WATCH_MODEL` | Optional. The models that listen (`gemini-3.8-flash`) and explain (`claude-opus-5-6`). `claude-haiku-5-5` explains for a small part of the price. |
-| `WATCH_DAILY_STRETCHES` | Optional. New 45-second stretches one learner may have prepared per day (80). Stretches someone has watched before are free. |
+| `WATCH_DAILY_STRETCHES` | Optional. New 45-second stretches of video one learner may have listened to per day (80, an hour of video), and as many again with meanings from Claude. Stretches someone has watched before are free, and so are tries that were turned away. |
 | `LOG_LEVEL` | `debug`, `info` (default), `warn`, `error` |
 
 ## Learning
@@ -60,7 +60,7 @@ learner has learned every character in it, and `common` is 1 to 3 for the 8,000 
 | `GET /api/watch/:id` | | `{ video, words, canListen, knows }`. `video` holds the place, the pasted `script` and the learner's `fixes`; `knows` is how many everyday words their level in Lingua covers |
 | `PUT /api/watch/:id` | any of `{ title, channel, positionMs, durationMs, nudgeMs, finished, script, fixes, batches }`; a batch is `{ id, moments }` (5, with 40 moments each), its `id` a uuid made on the device, and a moment is `{ base, event, reading?, meaning?, atMs? }` | `{ saved, xp }`; 409 `try_again` when other devices keep getting in first. A batch counts once, by its id. |
 | `DELETE /api/watch/:id` | | `{ ok }`; takes the film off the shelf. Words stay. |
-| `POST /api/watch/lines` | `{ depth: "quick" \| "full", lines: { start, end, text }[] }` (4000 quick, 60 full) | `{ lines }` split into words. `quick` uses the dictionary, `full` asks Claude for meanings that fit the sentence and a translation; 503 `meanings_unavailable`, 429 `daily_limit` |
+| `POST /api/watch/lines` | `{ depth: "quick" \| "full", lines: { start, end, text }[] }` (4000 quick, 60 full) | `{ lines }` split into words. `quick` uses the dictionary, `full` asks Claude for meanings that fit the sentence and a translation; 429 `daily_limit`, 501 `meanings_not_set_up`, 502 `meanings_failed`, 503 `meanings_busy` |
 | `POST /api/watch/:id/listen` | `{ stretch }`, counted in 45 seconds from the start | `{ lines }` with dictionary meanings; 422 `listen_unavailable` (private, live or too new), 429 `daily_limit`, 501 `listen_not_set_up`, 502 `listen_failed`, 503 `listen_busy` |
 | `POST /api/speech/kana` | `{ texts: string[] }` (10) | `{ kana }`: how each text sounds, in hiragana, to check speech by sound |
 

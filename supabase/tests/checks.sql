@@ -479,15 +479,26 @@ insert into video_words (user_id, base, reading, meaning, rung, best) values
 -- "I know this word" moves it to the top without the XP that saying it earns.
 update video_words set rung = 4 where base = '犬';
 do $$
-declare d date := '2026-12-27';
+declare
+  a uuid := '00000000-0000-0000-0000-00000000000a';
+  b uuid := '00000000-0000-0000-0000-00000000000b';
+  d date := '2026-12-27';
 begin
-  assert use_watch_stretch('00000000-0000-0000-0000-00000000000a', d, 2), 'first stretch';
-  assert use_watch_stretch('00000000-0000-0000-0000-00000000000a', d, 2), 'second stretch';
-  assert not use_watch_stretch('00000000-0000-0000-0000-00000000000a', d, 2), 'third stretch is over the limit';
+  assert use_watch_stretch(a, d, 'heard', 2), 'first stretch';
+  assert use_watch_stretch(a, d, 'heard', 2), 'second stretch';
+  assert not use_watch_stretch(a, d, 'heard', 2), 'third stretch is over the limit';
   assert (select stretches from watch_usage where day = d) = 2, 'a refused stretch is not counted';
-  assert use_watch_stretch('00000000-0000-0000-0000-00000000000b', d, 2), 'limits are per learner';
-  assert use_watch_stretch('00000000-0000-0000-0000-00000000000a', d + 1, 2), 'and per day';
-  assert not use_watch_stretch('00000000-0000-0000-0000-00000000000a', d + 2, 0), 'a limit of zero allows nothing';
+  assert use_watch_stretch(a, d, 'explained', 2), 'meanings are counted apart from subtitles';
+  assert use_watch_stretch(b, d, 'heard', 2), 'limits are per learner';
+  assert use_watch_stretch(a, d + 1, 'heard', 2), 'and per day';
+  assert not use_watch_stretch(a, d + 2, 'heard', 0), 'a limit of zero allows nothing';
+
+  perform return_watch_stretch(a, d, 'heard');
+  assert use_watch_stretch(a, d, 'heard', 2), 'a stretch given back can be used again';
+  assert not use_watch_stretch(a, d, 'heard', 2), 'but only once';
+  perform return_watch_stretch(b, d, 'heard');
+  perform return_watch_stretch(b, d, 'heard');
+  assert (select stretches from watch_usage where user_id = b and day = d) = 0, 'giving back stops at zero';
 end $$;
 
 -- A sitting is saved all at once: place, words and XP.
@@ -586,10 +597,15 @@ begin
   exception when insufficient_privilege then ok := true; end;
   assert ok, 'read the subtitle cache';
   begin
-    perform use_watch_stretch(auth.uid(), '2026-12-27', 100);
+    perform use_watch_stretch(auth.uid(), '2026-12-27', 'heard', 100);
     ok := false;
   exception when insufficient_privilege then ok := true; end;
   assert ok, 'called a server function';
+  begin
+    perform return_watch_stretch(auth.uid(), '2026-12-27', 'heard');
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'gave themselves a stretch back';
 end $$;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
 do $$

@@ -23,6 +23,23 @@ describe("placing lines on the video's clock", () => {
 
   it("notices when times already count from the start of the video", () => {
     expect(placeLines([{ start: 92, end: 94, text: "公園に行きましょう。" }], 2)).toEqual([{ start: 92_000, end: 94_000, text: "公園に行きましょう。" }]);
+    // The second stretch is the hard one: its clip starts at 43.5 s and is 53.5 s long, so 50 s could be either.
+    const heard = [50, 62, 75].map((s) => ({ start: s, end: s + 2, text: "公園に行きましょう。" }));
+    expect(placeLines(heard, 1).map((l) => l.start)).toEqual([50_000, 62_000, 75_000]);
+  });
+
+  it("keeps lines that are only said at the end of a clip", () => {
+    const heard = [
+      { start: 41, end: 43, text: "やっと着きました。" },
+      { start: 45, end: 47, text: "公園に行きましょう。" },
+    ];
+    expect(placeLines(heard, 1).map((l) => l.start)).toEqual([84_500, 88_500]);
+  });
+
+  it("lives with times that drift, and gives up on times that make no sense", () => {
+    const at = (s: number) => ({ start: s, end: s + 2, text: "公園に行きましょう。" });
+    expect(placeLines([at(5), at(20), at(35), at(61)], 1).map((l) => l.start)).toEqual([48_500, 63_500, 78_500]);
+    expect(() => placeLines([at(300), at(320)], 1)).toThrow(ListenError);
   });
 
   it("covers the video without gaps or repeats", () => {

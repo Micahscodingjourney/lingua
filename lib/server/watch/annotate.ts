@@ -16,6 +16,8 @@ import { commonness, meaningOf } from "./dictionary";
 export const WATCH_MODEL = process.env.WATCH_MODEL || "claude-opus-5-6";
 /** Changing what we ask for makes older cached answers stale. */
 export const GLOSS_VERSION = 1;
+/** The route has a minute. Stop before that, so the player hears why. */
+const TIMEOUT_MS = 50_000;
 
 async function toWatchWord(w: JapaneseWord): Promise<WatchWord> {
   const [{ meaning, plain }, common] = await Promise.all([meaningOf(w), w.base && commonness(w.base)]);
@@ -107,14 +109,25 @@ const FALLBACK = WATCH_MODEL.includes("haiku") ? {} : { betas: ["server-side-fal
 
 type Client = Pick<Anthropic, "beta">;
 
-export class GlossUnavailableError extends Error {}
+export type GlossProblem = "not-set-up" | "busy" | "failed";
+export class GlossError extends Error {
+  constructor(
+    public problem: GlossProblem,
+    detail?: string,
+    /** Claude may have answered, so this may be on the bill although nothing came of it. */
+    public paid = false,
+  ) {
+    super(detail ?? problem);
+  }
+}
 
 /** Ask Claude for meanings that fit each sentence. `lines` come from `quick`. */
 export async function inContext(lines: WatchLine[], client?: Client): Promise<WatchLine[]> {
   if (!lines.some((l) => listed(l).length)) return lines;
-  if (!client && !process.env.ANTHROPIC_API_KEY) throw new GlossUnavailableError("ANTHROPIC_API_KEY is not set");
+  if (!client && !process.env.ANTHROPIC_API_KEY) throw new GlossError("not-set-up", "ANTHROPIC_API_KEY is not set");
   try {
-    const message = await (client ?? new Anthropic()).beta.messages.parse({
+    // The player asks again when Claude is busy, so the SDK doesn't have to.
+    const message = await (client ?? new Anthropic({ timeout: TIMEOUT_MS, maxRetries: 0 })).beta.messages.parse({
       model: WATCH_MODEL,
       max_tokens: 16000,
       ...FALLBACK,
@@ -123,11 +136,14 @@ export async function inContext(lines: WatchLine[], client?: Client): Promise<Wa
       messages: [{ role: "user", content: glossPrompt(lines) }],
     });
     // Refusals, cut-offs and answers that missed the schema all mean: keep the quick meanings.
-    if (message.stop_reason !== "end_turn" || !message.parsed_output) throw new GlossUnavailableError(`stop_reason: ${message.stop_reason}`);
+    if (message.stop_reason !== "end_turn" || !message.parsed_output) throw new GlossError("failed", `stop_reason: ${message.stop_reason}`, true);
     return applyGlosses(lines, message.parsed_output);
   } catch (e) {
-    if (e instanceof GlossUnavailableError || e instanceof APIError) throw e;
-    // The SDK raises a plain error when the answer isn't valid JSON for the schema.
-    throw new GlossUnavailableError(e instanceof Error ? e.message : String(e));
+    if (e instanceof GlossError) throw e;
+    const detail = e instanceof Error ? e.message : String(e);
+    const status = e instanceof APIError ? e.status : undefined;
+    // No status: it took too long, or (a plain error from the SDK) the answer isn't valid JSON for the schema.
+    if (status === undefined) throw new GlossError("failed", detail, true);
+    throw new GlossError(status === 401 || status === 403 ? "not-set-up" : status === 429 || status >= 500 ? "busy" : "failed", detail);
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { applyMoments, WATCH_XP, xpForTheEnd, type StoredWord } from "../progress";
-import { cached, cacheKey, DAILY_STRETCHES, isMissingTable, Recent, spendStretch } from "../store";
+import { HttpError } from "../../db";
+import { cached, cacheKey, DAILY_STRETCHES, isMissingTable, Recent, returnStretch, spendStretch } from "../store";
 
 // No service key here, so everything below runs on the stand-ins in memory.
 
@@ -19,6 +20,28 @@ describe("cached", () => {
     expect(await cached("t:retry", make)).toEqual(["line"]);
   });
 
+  it("lets the next learner try when the first one is over the limit", async () => {
+    const overLimit = vi.fn(async (): Promise<string[]> => {
+      throw new HttpError(429, "daily_limit");
+    });
+    const make = vi.fn(async () => ["line"]);
+    const first = cached("t:limit", overLimit);
+    const others = [cached("t:limit", make), cached("t:limit", make)];
+    await expect(first).rejects.toMatchObject({ status: 429 });
+    expect(await Promise.all(others)).toEqual([["line"], ["line"]]);
+    // The third one shared what the second one got.
+    expect([overLimit.mock.calls.length, make.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it("tells everyone who waits when the service fails, without asking it once each", async () => {
+    const make = vi.fn(async () => {
+      throw new Error("busy");
+    });
+    const all = await Promise.allSettled([cached("t:down", make), cached("t:down", make), cached("t:down", make)]);
+    expect(all.map((r) => r.status)).toEqual(["rejected", "rejected", "rejected"]);
+    expect(make).toHaveBeenCalledTimes(1);
+  });
+
   it("remembers that a stretch was silent", async () => {
     const make = vi.fn(async () => []);
     await cached("t:silent", make);
@@ -29,6 +52,7 @@ describe("cached", () => {
   it("gives different keys to different things", () => {
     expect(cacheKey("gloss", 1, "a", "b")).not.toBe(cacheKey("gloss", 2, "a", "b"));
     expect(cacheKey("gloss", 1, "a", "b")).not.toBe(cacheKey("gloss", 1, "a", "c"));
+    expect(cacheKey("gloss", 1, "a", "b")).not.toBe(cacheKey("gloss", 1, "a\nb"));
     expect(cacheKey("gloss", 1, "a")).toMatch(/^gloss:1:[0-9a-f]{40}$/);
   });
 });
@@ -36,10 +60,24 @@ describe("cached", () => {
 describe("the daily limit", () => {
   it("stops one learner at the limit, not the others, and starts again the next day", async () => {
     const day = new Date("2026-12-27T10:00:00Z");
-    for (let i = 0; i < DAILY_STRETCHES; i++) await spendStretch("a", day);
-    await expect(spendStretch("a", day)).rejects.toMatchObject({ status: 429 });
-    await expect(spendStretch("b", day)).resolves.toBeUndefined();
-    await expect(spendStretch("a", new Date("2026-12-28T00:00:00Z"))).resolves.toBeUndefined();
+    for (let i = 0; i < DAILY_STRETCHES; i++) await spendStretch("a", "heard", day);
+    await expect(spendStretch("a", "heard", day)).rejects.toMatchObject({ status: 429 });
+    await expect(spendStretch("b", "heard", day)).resolves.toBeUndefined();
+    await expect(spendStretch("a", "heard", new Date("2026-12-28T00:00:00Z"))).resolves.toBeUndefined();
+    // Subtitles used up doesn't mean meanings are.
+    await expect(spendStretch("a", "explained", day)).resolves.toBeUndefined();
+  });
+
+  it("can be given back, once for each time it was spent", async () => {
+    const day = new Date("2026-12-29T10:00:00Z");
+    for (let i = 0; i < DAILY_STRETCHES; i++) await spendStretch("a", "heard", day);
+    await returnStretch("a", "heard", day);
+    await expect(spendStretch("a", "heard", day)).resolves.toBeUndefined();
+    await expect(spendStretch("a", "heard", day)).rejects.toMatchObject({ status: 429 });
+
+    await returnStretch("c", "heard", day);
+    for (let i = 0; i < DAILY_STRETCHES; i++) await spendStretch("c", "heard", day);
+    await expect(spendStretch("c", "heard", day)).rejects.toMatchObject({ status: 429 });
   });
 });
 

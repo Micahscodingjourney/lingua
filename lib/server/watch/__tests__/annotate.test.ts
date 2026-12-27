@@ -1,6 +1,7 @@
+import { APIConnectionTimeoutError, APIError } from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
 import type { RawLine } from "@/lib/lingua/watch/types";
-import { applyGlosses, glossPrompt, GlossUnavailableError, inContext, markKnown, quick } from "../annotate";
+import { applyGlosses, glossPrompt, GlossError, inContext, markKnown, quick } from "../annotate";
 
 const RAW: RawLine[] = [
   { start: 0, end: 3000, text: "昨日は公園に行った。" },
@@ -94,7 +95,31 @@ describe("meanings in context", () => {
     ["a cut-off answer", { stop_reason: "max_tokens", parsed_output: null }],
     ["an answer off the schema", { stop_reason: "schema_enforcement_failed", parsed_output: null }],
     ["broken JSON", new SyntaxError("Unexpected end of JSON input")],
-  ])("reports %s, so the caller can keep the quick meanings", async (_, reply) => {
-    await expect(inContext(await quick(RAW), client(reply).client)).rejects.toBeInstanceOf(GlossUnavailableError);
+    ["no answer in time", new APIConnectionTimeoutError()],
+  ])("gives up on %s, which may be on the bill", async (_, reply) => {
+    await expect(inContext(await quick(RAW), client(reply).client)).rejects.toMatchObject({ problem: "failed", paid: true });
+  });
+
+  it.each([
+    [429, "busy"],
+    [529, "busy"],
+    [500, "busy"],
+    [401, "not-set-up"],
+    [400, "failed"],
+  ])("explains HTTP %i as %s, which costs nothing", async (status, problem) => {
+    const failure = APIError.generate(status, { error: { message: "no" } }, undefined, new Headers());
+    await expect(inContext(await quick(RAW), client(failure).client)).rejects.toMatchObject({ problem, paid: false });
+  });
+
+  it("says when there is no key", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    await expect(inContext(await quick(RAW))).rejects.toMatchObject({ problem: "not-set-up", paid: false });
+    await expect(inContext(await quick(RAW))).rejects.toBeInstanceOf(GlossError);
+    vi.unstubAllEnvs();
+  });
+
+  it("has a meaning for the polite past of not", async () => {
+    const [line] = await quick([{ start: 0, end: 3000, text: "朝ご飯を食べませんでした。" }]);
+    expect(line.words.find((w) => w.base === "食べる")).toMatchObject({ text: "食べませんでした", reading: "たべませんでした", meaning: "didn't eat" });
   });
 });
