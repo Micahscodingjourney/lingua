@@ -7,7 +7,7 @@ const ISSUES_URL = "https://github.com/Micahscodingjourney/lingua/issues";
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy policy" updated="December 12, 2026">
+    <LegalPage title="Privacy policy" updated="December 27, 2026">
       <p>
         Lingua helps you learn to read and write Japanese. This page explains what we store about you, why, and how
         to delete it. It covers the website and the iOS app.
@@ -29,6 +29,14 @@ export default function PrivacyPage() {
         photos, advertising identifier or device contents.
       </p>
 
+      <h2>Speaking practice</h2>
+      <p>
+        Lingua only listens after you tap the microphone, and stops when you finish the phrase. Your browser or
+        phone turns your voice into text. To do that, Chrome sends the audio to Google and Apple devices may send
+        it to Apple. Lingua never receives or stores the recording. We use the text to check your answer and
+        don&apos;t keep it.
+      </p>
+
       <h2>How we use it</h2>
       <p>
         Only to run Lingua: to sign you in, save your progress, schedule reviews and unlock lessons. We don&apos;t
@@ -40,7 +48,7 @@ export default function PrivacyPage() {
       <ul>
         <li>Supabase stores your account and progress.</li>
         <li>Our web host serves the site and app.</li>
-        <li>Google or Apple handle sign-in, under their own privacy policies.</li>
+        <li>Google or Apple handle sign-in and speech recognition, under their own privacy policies.</li>
       </ul>
 
       <h2>Deleting your data</h2>
