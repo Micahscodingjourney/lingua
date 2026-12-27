@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   // as "Sign in" do nothing. Has no effect on production builds.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*", "*.local"],
 
+  // The v1 vocabulary screens gave way to phrase cards.
+  async redirects() {
+    return [{ source: "/dashboard/vocab/:path*", destination: "/dashboard/phrases", permanent: true }];
+  },
+
   // Recordings never change under the same name (the folder carries a version),
   // so phones keep them and the next play starts at once.
   async headers() {

@@ -77,6 +77,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Lesson, review and sign quiz screens: top bar turns translucent only once you scroll, a step counter sits next to the progress bar, answer cards rise in and show a check on the right answer, and each session ends on a stamp-style finish screen with one clear next step. Full-screen flows no longer leave extra scroll space at the bottom.
 
 ### Removed
+- The v1 vocabulary screens and their SM-2 schedule. `/dashboard/vocab` now leads to Phrase cards.
 - Speaking and listening modules, ElevenLabs TTS route, and Pronounce buttons (#2).
 
 ### Fixed
