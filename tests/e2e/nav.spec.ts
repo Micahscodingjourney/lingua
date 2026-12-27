@@ -18,7 +18,7 @@ test("tapping a tab plays the throw, then navigates and moves the highlight", as
 test("a tab stays lit on the sections that belong to it", async ({ page }) => {
   await page.goto("/dashboard/trace");
   await expect(tab(page, "Learn")).toHaveAttribute("aria-current", "page");
-  await page.goto("/dashboard/reading/news");
+  await page.goto("/dashboard/reading");
   await expect(tab(page, "Immerse")).toHaveAttribute("aria-current", "page");
 });
 

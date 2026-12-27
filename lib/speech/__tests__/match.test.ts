@@ -77,6 +77,28 @@ describe("matchSpoken", () => {
     expect(matchSpoken(t, ["仕事ないよ"]).unread).toBe(true);
   });
 
+  it("reads digits the way the phrase writes numbers", () => {
+    const cases: [text: string, reading: string, words: [string, string?][], heard: string][] = [
+      ["三月です", "さんがつです", [["三月", "さんがつ"], ["です"]], "3月です"],
+      ["六時です", "ろくじです", [["六時", "ろくじ"], ["です"]], "6時です。"],
+      ["千円です", "せんえんです", [["千円", "せんえん"], ["です"]], "1,000円です"],
+      ["もう一回", "もういっかい", [["もう"], ["一回", "いっかい"]], "もう1回"],
+      ["二人です", "ふたりです", [["二人", "ふたり"], ["です"]], "２人です"],
+      ["三百六十五日", "さんびゃくろくじゅうごにち", [["三百六十五日", "さんびゃくろくじゅうごにち"]], "365日"],
+      ["一万五千円", "いちまんごせんえん", [["一万五千円", "いちまんごせんえん"]], "15000円"],
+      ["二万人", "にまんにん", [["二万人", "にまんにん"]], "20,000人"],
+    ];
+    for (const [text, reading, words, heard] of cases) expect(matchSpoken({ text, reading, words: words.map(([t, r]) => ({ text: t, reading: r })) }, [heard]), heard).toMatchObject({ verdict: "match", score: 1 });
+    // And the other way round, when the phrase itself has digits.
+    expect(matchSpoken({ text: "3月", reading: "さんがつ", words: [{ text: "3月", reading: "さんがつ" }] }, ["三月"])).toMatchObject({ score: 1 });
+  });
+
+  it("gives what it heard in kana when it can read all of it", () => {
+    expect(matchSpoken(water, ["お水いい"]).heardKana).toBe("おみずいい");
+    expect(matchSpoken(water, ["お酒"]).heardKana).toBeUndefined();
+    expect(matchSpoken(water, ["お酒"], ["おさけ"]).heardKana).toBe("おさけ");
+  });
+
   it("works on half-finished interim text", () => {
     const r = matchSpoken(water, ["お水"]);
     expect(r.units.map((u) => u.hit)).toEqual([true, true, true, false, false, false, false, false]);
