@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Three short scenes for a first visit (the park, the konbini, the train to the sea), played as a paper puppet theatre with recorded voices. Voices from VOICEVOX Nemo, put together with the sounds by `scripts/scenes/build-audio.mjs`.
 - Watch in Japanese, from the Immerse tab: paste a YouTube link, get a ticket, and find the films you started. A bookmark sends a video over from YouTube on a computer.
 - A small night cinema for those videos. English is taped over new words and comes off as they come back, and the film stops at a blank until you say the word: ink fills one square per beat of what it hears. There is also a word panel, the script so far, slower repeats, and credits with the words you met and said.
 - Subtitles for public Japanese videos on YouTube: Google's Gemini listens 45 seconds at a time, Claude says what each word means in its line, and both are kept so the next viewer doesn't wait. Films, places and words are saved per learner, with a limit on new listening per day.
