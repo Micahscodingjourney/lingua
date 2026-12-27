@@ -1,5 +1,6 @@
 /** What goes into each round of practice. Pure: pass `rng` to get the same round twice. */
 import { splitMora, stripUnspoken, toMorae } from "../speech/kana.ts";
+import { isSaved } from "./mine.ts";
 import { holdOf, type PhraseCards } from "./schedule.ts";
 import type { Phrase } from "./types.ts";
 
@@ -102,11 +103,29 @@ export function tilesFor(phrase: Pick<Phrase, "words" | "reading">, others: read
   return { answer, table: shuffle([...answer, ...shuffle(strays, rng).slice(0, Math.min(3, Math.max(2, 9 - answer.length)))], rng) };
 }
 
-/** Three meanings to pick from for a phrase that came without its own wrong answers. */
-export function guessesFor(phrase: Phrase, others: readonly Phrase[], rng: Rng = Math.random): string[] {
-  const own = phrase.guesses.filter(Boolean);
-  const more = shuffle(others, rng)
-    .filter((p) => p.id !== phrase.id && !tooAlike(p, phrase))
-    .map((p) => p.meaning);
-  return shuffle([phrase.meaning, ...[...own, ...more].slice(0, 2)], rng);
+/** A meaning as one of the guesses. Films write "the park", and beside "Dog" the article would give it away. */
+export const asGuess = (meaning: string) => meaning.replace(/^the (\w)(?=\S*$)/i, (_, first: string) => first.toUpperCase());
+
+/** How differently two meanings are built. "Dog" hides beside "Station", but not beside "See you tomorrow". */
+function unlike(a: string, b: string): number {
+  const [x, y] = [a, b].map((m) => asGuess(m.split("; ")[0]).toLowerCase().split(" "));
+  return Math.abs(x.length - y.length) + ((x[0] === "to") === (y[0] === "to") ? 0 : 3);
+}
+
+/**
+ * Three meanings to pick from. Deck phrases bring their own wrong answers. The
+ * rest take those from `others` that are built most like the right one, with
+ * the learner's own cards first.
+ */
+export function guessesFor(phrase: Phrase, others: readonly Pick<Phrase, "id" | "meaning">[], rng: Rng = Math.random): string[] {
+  const wrong = phrase.guesses.filter(Boolean);
+  const own = (p: Pick<Phrase, "id">) => (isSaved(p.id) ? 0 : 1);
+  const likely = shuffle(others, rng)
+    .filter((p) => p.id !== phrase.id)
+    .sort((a, b) => unlike(a.meaning, phrase.meaning) - unlike(b.meaning, phrase.meaning) || own(a) - own(b));
+  for (const p of likely) {
+    if (wrong.length >= 2) break;
+    if ([phrase.meaning, ...wrong].every((m) => m !== p.meaning && !tooAlike({ meaning: m }, p))) wrong.push(p.meaning);
+  }
+  return shuffle([phrase.meaning, ...wrong.slice(0, 2)], rng);
 }

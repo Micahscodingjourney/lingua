@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { allPhrases, DECKS, getDeck, getPhrase } from "..";
 import { echoIn } from "../echoes";
-import { dealKaruta, decidingBeat, guessesFor, nextPhrases, shuffle, tilesFor, tooAlike } from "../rounds";
+import { confusable, toPhrase, type SavedPhrase } from "../mine";
+import { asGuess, dealKaruta, decidingBeat, guessesFor, nextPhrases, shuffle, tilesFor, tooAlike } from "../rounds";
 import { applyAnswers } from "../schedule";
 
 /** A repeatable stand-in for Math.random. */
@@ -78,12 +79,43 @@ describe("rounds", () => {
     expect(tilesFor(getPhrase("sumimasen")!, [], dice(1)).answer).toEqual(["す", "み", "ま", "せ", "ん"]);
   });
 
-  it("gives a saved phrase wrong answers from other phrases", () => {
-    const mine = { ...getPhrase("sumimasen")!, id: "mine:x", meaning: "Sunlight through leaves", guesses: ["", ""] as const };
-    const choices = guessesFor(mine, allPhrases(), dice(5));
-    expect(choices).toHaveLength(3);
-    expect(choices).toContain(mine.meaning);
-    expect(choices.every(Boolean)).toBe(true);
+  describe("guesses for a word saved from a film", () => {
+    const save = (text: string, meaning: string): SavedPhrase => ({ text, reading: text, meaning, addedAt: 0 });
+    /** The wrong answers as the learner sees them, over many rounds. */
+    const wrong = (word: SavedPhrase, saved: SavedPhrase[] = [word]) =>
+      Array.from({ length: 20 }, (_, seed) => {
+        const phrase = toPhrase(word);
+        const choices = guessesFor(phrase, confusable(phrase, saved), dice(seed + 1));
+        expect(choices).toContain(phrase.meaning);
+        expect(new Set(choices.map(asGuess)).size).toBe(3);
+        return choices.filter((c) => c !== phrase.meaning).map(asGuess);
+      }).flat();
+
+    it("are all built alike, so the right one doesn't stand out", () => {
+      for (const c of wrong(save("公園", "the park"))) expect(c).toMatch(/^[A-Z][a-z]+$/);
+      for (const c of wrong(save("投げる", "to throw"))) expect(c).toMatch(/^To [a-z]+$/);
+      for (const c of wrong(save("お腹が空く", "to get hungry"))) expect(c).toMatch(/^To [a-z]+( up)?$/);
+      for (const c of wrong(save("なるべく早く", "as soon as possible"))) expect(c.split(" ").length).toBeGreaterThan(2);
+    });
+
+    it("come from the learner's other cards first", () => {
+      const film = [save("公園", "the park"), save("犬", "dog"), save("空", "the sky"), save("投げる", "to throw")];
+      expect(new Set(wrong(film[0], film))).toEqual(new Set(["Dog", "Sky"]));
+    });
+
+    it("never say the same thing twice", () => {
+      const film = [save("する", "to do"), save("やる", "to do"), save("少し", "a little"), save("ちょっと", "a little; a bit")];
+      expect(wrong(film[0], film)).not.toContain("To do");
+      expect(wrong(film[2], film)).not.toContain("A little; a bit");
+    });
+
+    it("start with a capital letter, like the decks", () => {
+      expect([save("投げる", "to throw"), save("アイフォン", "iPhone")].map((s) => toPhrase(s).meaning)).toEqual(["To throw", "iPhone"]);
+    });
+
+    it("lose an article that would point at them, unless they need it", () => {
+      expect(["The park", "The other day", "A little", "To throw", "Theater"].map(asGuess)).toEqual(["Park", "The other day", "A little", "To throw", "Theater"]);
+    });
   });
 
   it("shuffles without losing anything", () => {
