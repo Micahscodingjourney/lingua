@@ -6,13 +6,20 @@ const tab = (page: import("@playwright/test").Page, name: string) =>
 test("tapping a tab plays the throw, then navigates and moves the highlight", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(tab(page, "Home")).toHaveAttribute("aria-current", "page");
-  await tab(page, "Trace").click();
+  await tab(page, "Immerse").click();
   // The highlight moves to the tapped tab straight away, before the route changes.
-  await expect(tab(page, "Trace")).toHaveAttribute("aria-current", "page");
-  await expect(page).toHaveURL(/\/dashboard\/trace/, { timeout: 15_000 });
+  await expect(tab(page, "Immerse")).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/\/dashboard\/immerse/, { timeout: 15_000 });
   await tab(page, "Learn").click();
   await expect(page).toHaveURL(/\/dashboard\/learn/, { timeout: 15_000 });
   await expect(tab(page, "Learn")).toHaveAttribute("aria-current", "page");
+});
+
+test("a tab stays lit on the sections that belong to it", async ({ page }) => {
+  await page.goto("/dashboard/trace");
+  await expect(tab(page, "Learn")).toHaveAttribute("aria-current", "page");
+  await page.goto("/dashboard/reading");
+  await expect(tab(page, "Immerse")).toHaveAttribute("aria-current", "page");
 });
 
 test.describe("reduced motion", () => {

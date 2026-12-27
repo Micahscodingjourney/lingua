@@ -29,10 +29,11 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: `npx next dev --webpack -p ${port}`,
+      // CI tests what ships. The dev server compiles pages while tests run, and can reload the one under test.
+      command: process.env.CI ? `npx next build && npx next start -p ${port}` : `npx next dev --webpack -p ${port}`,
       url: `http://localhost:${port}/login`,
       reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
+      timeout: 300_000,
       env: {
         NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || "http://127.0.0.1:54321",
         NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "test-anon-key",
