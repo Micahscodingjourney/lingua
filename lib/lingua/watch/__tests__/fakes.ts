@@ -62,5 +62,6 @@ export function fakeStorage(limit = Infinity) {
       items.set(k, v);
     },
     removeItem: (k: string) => void items.delete(k),
+    keys: () => [...items.keys()],
   };
 }
