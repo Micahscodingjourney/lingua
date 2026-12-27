@@ -244,7 +244,6 @@ export const atTheCounter: DeckSource = {
       guesses: ["We're early", "We have a reservation"],
       tone: "polite",
       note: "One person is ひとり, three is さんにん.",
-      accept: ["2人です"],
     },
     {
       id: "mochikaeri-de",
@@ -317,7 +316,6 @@ export const findingYourWay: DeckSource = {
       scene: "She tells you the platform number just as an express train roars past. {}",
       guesses: ["Which platform?", "It's too loud"],
       tone: "polite",
-      accept: ["もう1回お願いします"],
     },
     {
       id: "yukkuri-hanashite-kudasai",

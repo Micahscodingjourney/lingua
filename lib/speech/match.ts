@@ -32,6 +32,8 @@ export interface SpokenMatch {
   units: { kana: string; hit: boolean }[];
   /** The alternative this result is based on, as the recogniser wrote it. */
   heard: string;
+  /** The same in kana, when every kanji in it could be read. */
+  heardKana?: string;
   /** Kanji were left that we couldn't read: look them up, pass `kana`, and match again. */
   unread: boolean;
 }
@@ -85,11 +87,32 @@ const COMMON_READINGS: Record<string, string> = {
   物: "もの",
 };
 
+const NUMERALS = "〇一二三四五六七八九";
+const PLACES = ["", "十", "百", "千"];
+
+/** "365" → "三百六十五". Years and phone numbers of nine digits or more are left digit by digit. */
+function numeral(digits: string): string {
+  const n = digits.replace(/^0+(?=\d)/, "");
+  if (n.length > 8) return Array.from(n, (d) => NUMERALS[+d]).join("");
+  if (n === "0") return NUMERALS[0];
+  if (n.length > 4) return `${numeral(n.slice(0, -4))}万${/^0+$/.test(n.slice(-4)) ? "" : numeral(n.slice(-4))}`;
+  return Array.from(n, (d, i) => {
+    const place = PLACES[n.length - 1 - i];
+    return d === "0" ? "" : d === "1" && place ? place : NUMERALS[+d] + place;
+  }).join("");
+}
+
+/** Recognisers write 3月 and 1,000円 where phrases write 三月 and 千円. */
+const spellNumbers = (s: string): string => s.replace(/\d+/g, numeral);
+
+/** What a phrase or a recogniser wrote, ready to compare: no punctuation, numbers in kanji. */
+const plain = (s: string): string => spellNumbers(stripUnspoken(s));
+
 /** Replace every known spelling with its reading, longest spelling first. */
 function readKanji(raw: string, target: SpokenTarget): string {
   const known = new Map<string, string>(Object.entries(COMMON_READINGS));
-  for (const w of target.words ?? []) if (w.reading && hasKanji(w.text)) known.set(stripUnspoken(w.text), w.reading);
-  if (hasKanji(target.text)) known.set(stripUnspoken(target.text), target.reading);
+  for (const w of target.words ?? []) if (w.reading && hasKanji(plain(w.text))) known.set(plain(w.text), w.reading);
+  if (hasKanji(plain(target.text))) known.set(plain(target.text), target.reading);
   const spellings = [...known.keys()].sort((a, b) => b.length - a.length);
   let out = "";
   for (let i = 0; i < raw.length; ) {
@@ -157,10 +180,10 @@ export function matchSpoken(target: SpokenTarget, heard: string[], kana: string[
   if (!units.length) return best;
 
   // Another accepted wording is as good as the phrase itself, whatever its length.
-  const spellings = [target.text, target.reading, ...(target.accept ?? [])].map((s) => toHiragana(stripUnspoken(s))).filter(Boolean);
+  const spellings = [target.text, target.reading, ...(target.accept ?? [])].map((s) => toHiragana(plain(s))).filter(Boolean);
 
   heard.forEach((raw, i) => {
-    const text = stripUnspoken(raw);
+    const text = plain(raw);
     if (!text) return;
     if (spellings.some((s) => toHiragana(text).includes(s))) {
       if (best.score < 1) best = { score: 1, verdict: "match", units: units.map((u) => ({ kana: u.kana, hit: true })), heard: raw, unread: false };
@@ -177,6 +200,7 @@ export function matchSpoken(target: SpokenTarget, heard: string[], kana: string[
           verdict: score >= MATCH_AT ? "match" : score >= CLOSE_AT ? "close" : "miss",
           units: units.map((u, k) => ({ kana: u.kana, hit: hits[k] })),
           heard: raw,
+          ...(hasKanji(reading) ? {} : { heardKana: reading }),
           unread: hasKanji(reading),
         };
     }

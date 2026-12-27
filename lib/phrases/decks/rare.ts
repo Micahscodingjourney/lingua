@@ -364,7 +364,7 @@ export const oldWisdom: DeckSource = {
       guesses: ["Quit while you're ahead", "Don't count your chickens"],
       tone: "anyone",
       note: "It's what a daruma doll does: push it over and it rolls back up.",
-      accept: ["7転び8起き", "七転八起"],
+      accept: ["七転八起"],
     },
     {
       id: "i-no-naka-no-kawazu",
