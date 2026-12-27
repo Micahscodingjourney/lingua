@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <li>
           <strong>Learning progress</strong>: the characters and phrases you practice, your traced strokes and
           scores, review schedules, answers in quizzes, XP, streak and time zone. Your phone keeps a copy of your
-          phrase cards, so they work without a connection.
+          phrase cards, so a lost connection never costs you an answer.
         </li>
       </ul>
       <p>
