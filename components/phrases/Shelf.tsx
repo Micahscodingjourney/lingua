@@ -57,7 +57,7 @@ function NextCard({ href, eyebrow, title, body, cta, art }: { href: string; eyeb
           <span className="mt-1 block font-display text-3xl leading-tight">{title}</span>
           <span className="mt-1.5 block text-[15px] leading-snug text-white/75">{body}</span>
         </span>
-        <span className="-mr-1 w-36 shrink-0">{art}</span>
+        <span className="-mr-2 hidden w-[7.75rem] shrink-0 scale-[0.88] min-[350px]:block min-[400px]:-mr-1 min-[400px]:w-36 min-[400px]:scale-100">{art}</span>
       </span>
       <span className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-paper px-6 text-[15px] font-semibold text-forest-900 transition-colors group-hover:bg-white">
         {cta} <Arrow />
