@@ -81,6 +81,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Kana choices for sign reading questions; finger-sized find-it tap padding.
 
 ### Changed
+- The privacy policy covers films: when the microphone opens, what goes to Google and Anthropic, and what Lingua keeps. The API, database and App Store guides cover them too.
 - Browser tests in CI run against a production build, so no page reloads in the middle of a test.
 - iOS app loads the live site at https://lingua-xi-rust.vercel.app by default.
 - README is redone in the app's look: an animated banner where あ writes itself and the mascots play catch, Playwright-captured GIFs of tracing and the tab throw, phone screenshots, and kana-numbered sections. Social preview image in `docs/readme/`.
