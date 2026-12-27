@@ -1,7 +1,7 @@
 "use client";
 
-import { useInView, useReducedMotion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useInView } from "framer-motion";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { WatchLine } from "@/lib/lingua/watch/types";
 import type { LinePlan } from "@/lib/lingua/watch/weave";
 import { Audience, type Mood } from "./Audience";
@@ -33,12 +33,25 @@ const STEPS: Step[] = [
   { ms: 450, second: true, hits: 4, mood: "yourTurn" },
   { ms: 2700, second: true, answered: true, mood: "cheering" },
 ];
+const LESS_MOTION = "(prefers-reduced-motion: reduce)";
+/** Says no until the page has come alive, so the first picture is the one the server drew. */
+const useStill = () =>
+  useSyncExternalStore(
+    (changed) => {
+      const query = matchMedia(LESS_MOTION);
+      query.addEventListener("change", changed);
+      return () => query.removeEventListener("change", changed);
+    },
+    () => matchMedia(LESS_MOTION).matches,
+    () => false,
+  );
+
 /** One picture that says it all, for people who prefer things to stay still. */
 const STILL: Step = { ms: 0, second: true, hits: 2, mood: "yourTurn" };
 
 /** How it works, in ten seconds and without a word of explanation: English on a new word, then the word, then you say it. */
 export function Trailer({ className = "" }: { className?: string }) {
-  const still = useReducedMotion();
+  const still = useStill();
   const box = useRef<HTMLDivElement>(null);
   const seen = useInView(box, { amount: 0.4 });
   const [at, setAt] = useState(0);

@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
 import type { ShelfVideo } from "@/lib/lingua/watch/client";
 import { CloseIcon } from "./icons";
-import { Poster } from "./Poster";
+import { FinishedStamp, Poster } from "./Poster";
 
 function left({ positionMs, durationMs, finished }: ShelfVideo): string {
   if (finished && positionMs < 1000) return "Watched";
@@ -38,11 +38,7 @@ export function Shelf({ videos, onRemove }: { videos: ShelfVideo[]; onRemove: (i
                     <span className="block h-full bg-shu" style={{ width: `${Math.min(100, (v.positionMs / v.durationMs) * 100)}%` }} />
                   </span>
                 )}
-                {v.finished && (
-                  <span aria-hidden="true" lang="ja" className="font-jp absolute bottom-3 left-3 grid h-9 w-9 -rotate-6 place-items-center rounded-lg border-2 border-shu bg-[#fbf8f0] text-lg leading-none font-semibold text-shu">
-                    終
-                  </span>
-                )}
+                {v.finished && <FinishedStamp />}
               </span>
               <span className="mt-2 line-clamp-2 text-[15px] leading-snug font-semibold" lang={/[ぁ-んァ-ヶ一-龠]/.test(v.title) ? "ja" : undefined}>
                 {v.title || "Untitled video"}

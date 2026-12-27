@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { getShelf, removeVideo } from "@/lib/lingua/watch/client";
+import { getShelf, removeVideo, type ShelfVideo } from "@/lib/lingua/watch/client";
 import { RUNG_NAMES } from "@/lib/lingua/watch/ladder";
 import { getLocalShelf, getLocalWords, mergeShelves, takeOffShelf } from "@/lib/lingua/watch/memory";
+import { isSceneId } from "@/lib/lingua/watch/scenes";
 import { Reveal } from "../Reveal";
 import { BoxOffice } from "./BoxOffice";
+import { SceneCards } from "./SceneCards";
 import { Shelf } from "./Shelf";
 
 /** What this device remembers can't be known on the server, so those parts wait for the browser. */
@@ -36,18 +38,28 @@ export function Library({ link }: { link?: string }) {
           <Bookmark />
         </Reveal>
         <div className="space-y-9">
-          {here && <Mine />}
+          {here ? <Mine /> : <Scenes videos={[]} />}
           <Ideas />
           <p className="text-[13px] leading-relaxed text-ink-soft">
             Videos play in YouTube&apos;s own player, so by watching here you agree to{" "}
             <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
               YouTube&apos;s Terms of Service
             </a>
-            . Lingua writes the subtitles by listening to the video with Google&apos;s Gemini, or uses the transcript you paste.
+            . Lingua writes the subtitles by listening to the video with Google&apos;s Gemini, or uses the transcript you paste. Dictionary: JMdict by the EDRDG. Voices in the short scenes: VOICEVOX Nemo.
           </p>
         </div>
       </div>
     </div>
+  );
+}
+
+function Scenes({ videos, isNew = true }: { videos: ShelfVideo[]; isNew?: boolean }) {
+  return (
+    <Reveal order={2}>
+      <Heading aside={<span className="text-[13px] text-ink-soft">Made for Lingua</span>}>Short scenes</Heading>
+      {isNew && <p className="mb-4 text-[15px] leading-relaxed text-ink-soft">New to this? Start here. One minute of easy Japanese, and you play along.</p>}
+      <SceneCards videos={videos} />
+    </Reveal>
   );
 }
 
@@ -70,12 +82,14 @@ function Mine() {
     removeVideo(id).catch(() => {});
   };
 
+  const films = videos.filter((v) => !isSceneId(v.id));
   return (
     <>
-      {videos.length > 0 && (
+      {!films.length && <Scenes videos={videos} isNew={!videos.length} />}
+      {films.length > 0 && (
         <Reveal order={2}>
           <Heading>Your films</Heading>
-          <Shelf videos={videos} onRemove={remove} />
+          <Shelf videos={films} onRemove={remove} />
         </Reveal>
       )}
       {words.length > 0 && (
@@ -84,6 +98,7 @@ function Mine() {
           <Rungs counts={([1, 2, 3, 4] as const).map((rung) => ({ name: RUNG_NAMES[rung], n: words.filter((w) => w.rung === rung).length }))} />
         </Reveal>
       )}
+      {films.length > 0 && <Scenes videos={videos} isNew={false} />}
     </>
   );
 }

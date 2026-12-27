@@ -18,3 +18,10 @@ export function Poster({ id, className = "" }: { id: string; className?: string 
     </span>
   );
 }
+
+/** 終, the end: the learner has seen this one. */
+export const FinishedStamp = () => (
+  <span aria-hidden="true" lang="ja" className="font-jp absolute bottom-3 left-3 grid h-9 w-9 -rotate-6 place-items-center rounded-lg border-2 border-shu bg-[#fbf8f0] text-lg leading-none font-semibold text-shu">
+    終
+  </span>
+);
