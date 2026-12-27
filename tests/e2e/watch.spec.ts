@@ -116,6 +116,21 @@ test("plays one of Lingua's own scenes, voices and all", async ({ page }) => {
   await expect(page.getByRole("link", { name: /^Next:/ })).toBeVisible();
 });
 
+test("shows a long line whole on the shortest phones", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 553 });
+  await withPrefs(page, { pace: "watch" });
+  await startFilm(page, "0:01\n昨日は友達と一緒に駅前の新しい喫茶店で温かいコーヒーを飲みながらたくさん話しました\n0:12\nまた次の動画で");
+  const line = page.getByTestId("line");
+  await expect(line).toContainText("しました");
+  const hidden = () => line.evaluate((el) => { const room = el.closest("[data-tight]")!; return room.scrollHeight - room.clientHeight; });
+  await expect.poll(hidden).toBe(0);
+  // Turned on its side, there is more room and the letters may grow again.
+  const small = (await line.boundingBox())!.height;
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect.poll(hidden).toBe(0);
+  await expect.poll(async () => (await line.boundingBox())!.height).not.toBe(small);
+});
+
 test("asks for one more tap when the browser holds the sound back", async ({ page }) => {
   await withPrefs(page, { pace: "watch" });
   await page.addInitScript(() => {

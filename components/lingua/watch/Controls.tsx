@@ -9,7 +9,7 @@ import { AgainIcon, HintIcon, MicIcon, PauseIcon, PlayIcon, SpeakerIcon } from "
 import { Key, RoundButton } from "./parts";
 
 /** Both sets of controls take the same room, so nothing jumps when a blank opens or closes. */
-const ROW = "flex min-h-24 items-start justify-center gap-5";
+const ROW = "flex min-h-24 items-start justify-center gap-5 short:min-h-21";
 const TEXT_BUTTON = "min-h-10 short:min-h-8 px-3 text-sm font-medium text-[#a9bab0] underline-offset-4 hover:text-paper hover:underline focus-visible:outline-none focus-visible:underline";
 
 /** Rings that spread while the microphone is open. */
@@ -30,7 +30,7 @@ export function PlayControls({ playing, peeking, canPeek, onAgain, onToggle, onP
       <RoundButton label="Again" keys="R" onClick={onAgain}>
         <AgainIcon />
       </RoundButton>
-      <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={onToggle} aria-label={playing ? "Pause" : "Play"} className="grid h-[72px] w-[72px] place-items-center rounded-full bg-paper text-forest-900 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300 focus-visible:ring-offset-2 focus-visible:ring-offset-night">
+      <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={onToggle} aria-label={playing ? "Pause" : "Play"} className="grid h-[72px] w-[72px] place-items-center rounded-full bg-paper short:h-15 short:w-15 text-forest-900 transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300 focus-visible:ring-offset-2 focus-visible:ring-offset-night">
         {playing ? <PauseIcon size={32} /> : <PlayIcon size={32} />}
       </motion.button>
       <RoundButton label="In English" keys="E" pressed={peeking} disabled={!canPeek} onClick={onPeek}>
@@ -56,7 +56,7 @@ export function SpeakControls({ ask, ear, onAgain, onMic, onHint, canHint }: { a
           onClick={onMic}
           whileTap={{ scale: 0.94 }}
           aria-label={live ? "Stop listening" : "Speak"}
-          className={`relative grid h-[72px] w-[72px] place-items-center rounded-full text-white transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-night ${ask.replaying ? "bg-forest-500" : "bg-shu"} ${ear.mic === "starting" || ear.mic === "checking" ? "animate-pulse" : ""}`}
+          className={`relative grid h-[72px] w-[72px] place-items-center rounded-full text-white short:h-15 short:w-15 transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-night ${ask.replaying ? "bg-forest-500" : "bg-shu"} ${ear.mic === "starting" || ear.mic === "checking" ? "animate-pulse" : ""}`}
         >
           {live && !still && <Rings />}
           <span className="relative">{ask.replaying ? <SpeakerIcon size={32} /> : <MicIcon size={34} />}</span>
@@ -112,7 +112,7 @@ export function PickControls({ choices, wrong, onPick }: { choices: WatchWord[];
 /** The quiet ways out of a blank. */
 export function WaysOut({ onShow, onSkip, extra }: { onShow: () => void; onSkip: () => void; extra?: { label: string; onClick: () => void } }) {
   return (
-    <div className="mt-2 flex justify-center gap-1">
+    <div className="mt-2 flex justify-center gap-1 short:mt-0.5">
       <button type="button" onClick={onShow} className={TEXT_BUTTON}>
         Show me
       </button>
@@ -139,7 +139,7 @@ export function Note({ children, tone = "plain" }: { children: React.ReactNode; 
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, transition: { duration: 0.1 } }}
         transition={{ duration: 0.22 }}
-        className={`text-center text-[15px] leading-snug text-balance ${tone === "good" ? "text-forest-300" : tone === "gold" ? "text-kin-light" : "text-[#c3d0c8]"}`}
+        className={`text-center text-[15px] leading-snug text-balance short:leading-tight ${tone === "good" ? "text-forest-300" : tone === "gold" ? "text-kin-light" : "text-[#c3d0c8]"}`}
       >
         {children}
       </motion.p>

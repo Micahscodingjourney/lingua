@@ -67,9 +67,9 @@ export const withPrefs = (page: Page, prefs: Partial<Prefs>) =>
   );
 
 /** From a video's page to its first line, with the learner's own transcript. */
-export async function startFilm(page: Page) {
+export async function startFilm(page: Page, transcript = TRANSCRIPT) {
   await page.goto(`/dashboard/watch/${VIDEO}`);
-  await page.getByLabel("Transcript").fill(TRANSCRIPT);
+  await page.getByLabel("Transcript").fill(transcript);
   await page.getByRole("button", { name: "Use these words" }).click();
   await page.getByRole("button", { name: "Start the film" }).click();
 }

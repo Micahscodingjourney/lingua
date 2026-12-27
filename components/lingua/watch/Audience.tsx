@@ -159,7 +159,7 @@ export function Audience({ mood, company = "neighbours", className = "" }: { moo
   // Empty seats on both sides fill the row, however wide it is.
   const spare = 12;
   return (
-    <div aria-hidden="true" data-mood={mood} className={`pointer-events-none relative flex h-[54px] items-start justify-center overflow-clip select-none short:h-[46px] lg:[mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)] ${className}`}>
+    <div aria-hidden="true" data-mood={mood} className={`pointer-events-none relative flex h-[54px] items-start justify-center overflow-clip select-none short:h-[38px] lg:[mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)] ${className}`}>
       {Array.from({ length: spare }, (_, i) => (
         <Seat key={`l${i}`} mood={mood} i={i} />
       ))}

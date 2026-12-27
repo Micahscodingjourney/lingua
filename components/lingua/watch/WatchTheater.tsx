@@ -22,6 +22,7 @@ import { LineView } from "./Line";
 import { Lobby } from "./Lobby";
 import { MicCheck } from "./MicCheck";
 import { NightButton, Sheet } from "./parts";
+import { Room } from "./Room";
 import { ScriptPaste } from "./ScriptPaste";
 import { FixSheet, ScriptList, SettingsSheet, WordSheet } from "./Sheets";
 import { Squares, type SquaresState } from "./Squares";
@@ -61,7 +62,8 @@ export function WatchTheater({ id, makeScreen, options = {}, picture, company, n
         <div className="shrink-0 lg:col-start-1 lg:row-start-2 landscape:max-lg:col-start-1 landscape:max-lg:row-start-2">
           <div className="relative mx-auto lg:max-w-[calc(46dvh*16/9)]">
             <div aria-hidden="true" className="absolute inset-x-6 top-1/2 -bottom-8 bg-forest-300/20 blur-2xl" />
-            <div className="relative aspect-video w-full bg-night [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:h-full [&_iframe]:w-full">
+            {/* YouTube asks for 200 pixels each way, also on the narrowest phones. */}
+            <div className="relative aspect-video min-h-[200px] w-full bg-night [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:h-full [&_iframe]:w-full">
               <div ref={box} className="absolute inset-0" />
               {picture?.(show)}
             </div>
@@ -276,10 +278,24 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
   const said = film.turns.filter((t) => t.event === "said" || t.event === "helped").length;
 
   const meaning = <b className="font-semibold text-kin-light">{blankWord?.meaning}</b>;
+  // After an answer the whole line makes sense, so say what it means.
+  const english = now?.en && <span className={`text-[#c3d0c8] ${now.en.length > 56 ? "text-[13.5px] sm:text-[15px]" : ""}`}>{now.en}</span>;
+  const peeked = peek === line && english;
   let note: { text: ReactNode; tone?: "good" | "gold" } | null = null;
-  if (asking && ask.status === "right") note = { text: <span lang="ja" className="font-jp text-xl font-semibold">{cheerFor(said)}</span>, tone: "good" };
-  else if (asking && ask.status === "shown") note = { text: "Here it is. Listen once more.", tone: "gold" };
-  else if (open && ask.replaying) note = { text: ask.replays > 1 ? "A little slower this time…" : "Listen for it…" };
+  if (asking && ask.status === "right")
+    note = {
+      text: (
+        <>
+          <span lang="ja" className="font-jp mr-2 text-xl leading-none font-semibold">
+            {cheerFor(said)}
+          </span>
+          {english}
+        </>
+      ),
+      tone: "good",
+    };
+  else if (asking && ask.status === "shown") note = { text: english ? <>Here it is. {english}</> : "Here it is. Listen once more.", tone: "gold" };
+  else if (open && ask.replaying) note = { text: peeked || (ask.replays > 1 ? "A little slower this time…" : "Listen for it…") };
   else if (open && !picking && hearing.note?.kind === "heard")
     note = {
       text: (
@@ -290,6 +306,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
     };
   else if (open && picking && hearing.cannot && hearing.note?.kind === "cannot") note = { text: SO_PICK[hearing.cannot] };
   else if (open && !picking && hearing.note?.kind === "silence") note = { text: "I didn't hear anything. Tap the microphone when you're ready." };
+  else if (peeked) note = { text: peeked };
   else if (open && picking) note = { text: clues?.meaning ? <>Which word was {meaning}?</> : "Which word was missing?" };
   else if (open)
     note = {
@@ -304,70 +321,58 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
       ),
     };
 
-  // After an answer the whole line makes sense, so say what it means.
-  const lineEnglish = peek === line || settled ? now?.en : undefined;
-
   return (
     <>
       <div className={`${slot} flex flex-col`}>
-        <div className="flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-5 py-1 lg:px-2">
-          <div className="mx-auto w-full max-w-3xl text-center">
-            {/* A wide screen has the whole script beside the film. On a short one, the blank needs the room more than the line before it does. */}
-            <div className={`flex min-h-13 items-end justify-center lg:hidden ${!now ? "hidden" : asking ? "[@media(max-height:740px)]:hidden" : ""}`}>
-              <AnimatePresence mode="popLayout" initial={false}>
-                {before && (
-                  <motion.button
-                    key={before.start}
-                    type="button"
-                    aria-label="Hear the line before"
-                    onClick={() => theater.jump(line - 1)}
-                    initial={still ? false : { opacity: 0, y: 26, scale: 1.15 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, transition: { duration: 0.12 } }}
-                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                    className="mb-2.5 rounded-xl px-3 transition-colors hover:bg-night-3/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300"
-                  >
-                    <LineView line={before} plan={plans[line - 1]} look="past" over furigana={prefs.furigana} />
-                  </motion.button>
-                )}
-              </AnimatePresence>
-            </div>
-            {now ? (
-              <motion.div key={now.start} data-testid="line" initial={still ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
-                <LineView
-                  line={now}
-                  plan={plan}
-                  over={done.has(line)}
-                  furigana={prefs.furigana}
-                  cheer={settled && ask.status === "right"}
-                  blank={waitingForWord ? <Squares beats={beats} printed={clues?.beats ?? 0} hits={asking ? hearing.hits : []} state={squares} /> : undefined}
-                  onWord={(word) => openSheet({ kind: "word", line, word })}
-                />
-              </motion.div>
-            ) : (
-              <div className="flex flex-col gap-1.5 py-4 text-balance text-[#a9bab0]">
-                <p className="text-[15px]">The first words are coming up…</p>
-                {youtube && <p className="text-[13px] leading-snug">{NO_CAPTIONS}</p>}
-              </div>
-            )}
-            <div className={picking ? "" : "min-h-6"}>
-              {lineEnglish && (
-                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-1.5 text-[15px] leading-snug text-balance text-[#c3d0c8]">
-                  {lineEnglish}
-                </motion.p>
+        <Room line={line}>
+          {/* A wide screen has the whole script beside the film. */}
+          <div className={`flex min-h-13 items-end justify-center group-not-data-[tight=0]/room:hidden lg:hidden ${now ? "" : "hidden"}`}>
+            <AnimatePresence mode="popLayout" initial={false}>
+              {before && (
+                <motion.button
+                  key={before.start}
+                  type="button"
+                  aria-label="Hear the line before"
+                  onClick={() => theater.jump(line - 1)}
+                  initial={still ? false : { opacity: 0, y: 26, scale: 1.15 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  className="mb-2.5 rounded-xl px-3 transition-colors hover:bg-night-3/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300"
+                >
+                  <LineView line={before} plan={plans[line - 1]} look="past" over furigana={prefs.furigana} />
+                </motion.button>
               )}
-            </div>
+            </AnimatePresence>
           </div>
-        </div>
+          {now ? (
+            <motion.div key={now.start} data-testid="line" initial={still ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }} className="group-data-[tight=2]/room:[zoom:0.87] group-data-[tight=3]/room:[zoom:0.76] group-data-[tight=4]/room:[zoom:0.67]">
+              <LineView
+                line={now}
+                plan={plan}
+                over={done.has(line)}
+                furigana={prefs.furigana}
+                cheer={settled && ask.status === "right"}
+                blank={waitingForWord ? <Squares beats={beats} printed={clues?.beats ?? 0} hits={asking ? hearing.hits : []} state={squares} /> : undefined}
+                onWord={(word) => openSheet({ kind: "word", line, word })}
+              />
+            </motion.div>
+          ) : (
+            <div className="flex flex-col gap-1.5 py-4 text-balance text-[#a9bab0]">
+              <p className="text-[15px]">The first words are coming up…</p>
+              {youtube && <p className="text-[13px] leading-snug">{NO_CAPTIONS}</p>}
+            </div>
+          )}
+        </Room>
 
-        <div className="shrink-0 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="shrink-0 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] short:pb-[calc(0.375rem+env(safe-area-inset-bottom))]">
           {stage === "waiting" ? (
             <div className="flex min-h-[172px] flex-col items-center justify-center">
               {state.trouble ? <ScriptTrouble code={state.trouble} onRetry={() => show.retry()} onPaste={() => openSheet({ kind: "paste" })} /> : <ChangingReels />}
             </div>
           ) : (
             <>
-              <div className="flex min-h-9 items-center justify-center pb-3 sm:min-h-12 short:min-h-7 short:pb-1.5">{note && <Note tone={note.tone}>{note.text}</Note>}</div>
+              <div className="flex min-h-12 items-center justify-center pb-2 sm:min-h-14 short:min-h-7 short:pb-1">{note && <Note tone={note.tone}>{note.text}</Note>}</div>
               {open ? (
                 picking ? (
                   <>
@@ -391,7 +396,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
               ) : (
                 <>
                   <PlayControls playing={stage === "rolling" || settled} peeking={peek === line} canPeek={!!now?.en} onAgain={() => theater.again()} onToggle={() => (settled ? theater.onward() : toggle())} onPeek={() => setPeek(peek === line ? -1 : line)} />
-                  <div className="mt-2 h-10 short:h-8" />
+                  <div className="mt-2 h-10 short:mt-0.5 short:h-8" />
                 </>
               )}
             </>
