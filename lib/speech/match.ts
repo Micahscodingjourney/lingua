@@ -9,7 +9,7 @@
  * The phrase may sit inside a longer sentence, so words before and after it
  * cost nothing.
  */
-import { hasKanji, isLightBeat, moraDistance, stripUnspoken, toHiragana, toMorae, type Mora } from "./kana";
+import { hasKanji, isLightBeat, moraDistance, stripUnspoken, toHiragana, toMorae, type Mora } from "./kana.ts";
 
 export interface SpokenTarget {
   /** As written: お水をください */
