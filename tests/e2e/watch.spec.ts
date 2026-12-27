@@ -1,4 +1,4 @@
-import { expect, filmTime, finishHere, lineAtBlank, refuse, say, startFilm, test, TITLE, TRANSCRIPT, VIDEO, withPrefs } from "./support/watch";
+import { blockMic, expect, filmTime, finishHere, lineAtBlank, refuse, say, startFilm, test, TITLE, TRANSCRIPT, VIDEO, withPrefs } from "./support/watch";
 
 test("brings a video, and says the word the film waits for", async ({ page, saves }) => {
   await page.goto("/dashboard/immerse");
@@ -110,6 +110,25 @@ test("works from the keyboard", async ({ page, isMobile }) => {
   await page.getByRole("button", { name: "Stop listening" }).waitFor();
   await page.keyboard.press("s");
   await expect.poll(() => filmTime(page)).toBeGreaterThan(heardTo);
+});
+
+test("gets going again after a lost connection", async ({ page }) => {
+  await page.route(`**/api/watch/${VIDEO}`, (r) => r.abort(), { times: 1 });
+  await page.goto(`/dashboard/watch/${VIDEO}`);
+  await expect(page.getByText("You seem to be offline.")).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByLabel("Transcript")).toBeVisible();
+});
+
+test("says when the microphone is blocked, and goes on with picking", async ({ page }) => {
+  await withPrefs(page, { pace: "speak" });
+  await startFilm(page);
+  // Some browsers only want a tap first, so one refusal isn't the end of it.
+  await blockMic(page);
+  await page.getByRole("button", { name: "Speak", exact: true }).click();
+  await blockMic(page);
+  await expect(page.getByText("The microphone is blocked, so pick it instead.")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Which word was it?" }).getByRole("button")).toHaveCount(4);
 });
 
 test("says so when a video may only be watched on YouTube", async ({ page }) => {

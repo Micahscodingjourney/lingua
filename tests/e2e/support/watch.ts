@@ -20,9 +20,15 @@ export const TRANSCRIPT = LINES.map(([s, text]) => `0:${String(s).padStart(2, "0
 interface Stage {
   __player: { time(): number; touch(): void; o: { events: { onError(e: { data: number }): void } } };
   __say(text: string, options?: { interim?: boolean }): void;
+  __micError(error: string): void;
 }
 
 export const say = (page: Page, text: string) => page.evaluate((t) => (window as unknown as Stage).__say(t), text);
+/** The browser won't let us listen. Waits for the microphone it refuses. */
+export async function blockMic(page: Page) {
+  await page.getByRole("button", { name: "Stop listening" }).waitFor();
+  await page.evaluate(() => (window as unknown as Stage).__micError("not-allowed"));
+}
 /** YouTube refuses to play the video, with one of its own codes. */
 export const refuse = (page: Page, code: number) => page.evaluate((data) => (window as unknown as Stage).__player.o.events.onError({ data }), code);
 export const filmTime = (page: Page) => page.evaluate(() => (window as unknown as Stage).__player.time());

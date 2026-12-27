@@ -7,12 +7,14 @@ import type { Show, ShowState } from "@/lib/lingua/watch/show";
 import type { Cannot } from "@/lib/lingua/watch/ear";
 import type { Fit } from "@/lib/lingua/watch/fit";
 import { SLOW_RATE } from "@/lib/lingua/watch/theater";
-import { CANNOT_LISTEN, fitText, isFast, PACES, troubleText } from "@/lib/lingua/watch/words";
+import { CANNOT_LISTEN, fitText, isFast, PACES, troubleText, wayOut } from "@/lib/lingua/watch/words";
 import { BubbleIcon, EyeIcon, MicIcon, MicOffIcon, ReelIcon } from "./icons";
 import { NightButton } from "./parts";
 import { ScriptPaste } from "./ScriptPaste";
+import { ScriptTrouble } from "./Trouble";
 
 const ICON = { watch: EyeIcon, join: BubbleIcon, speak: MicIcon };
+const HOW_LONG = "Copying it takes about ten seconds on a computer, and then it's saved for your phone too.";
 const minutes = (ms: number) => (ms < 60_000 ? "Under a minute" : `${Math.round(ms / 60_000)} min`);
 
 /** Tonight's ticket. The stub tears off when the film starts. */
@@ -78,21 +80,24 @@ export function Lobby({
   const pace = PACES.find((p) => p.value === prefs.pace)!;
   const speaking = !prefs.quiet && !cannot;
 
-  if (missing || pasting)
+  // Bringing the words is work, so only ask for it when nothing else helps.
+  const needsWords = missing && (!state.trouble || wayOut(state.trouble) === "paste");
+  if (needsWords || pasting)
     return (
       <div className="px-5 pt-5 pb-safe-8">
+        <h2 className="font-display text-2xl">Bring the words</h2>
         <ScriptPaste
           videoId={show.id}
-          intro={state.trouble && missing ? troubleText(state.trouble) : undefined}
+          intro={!needsWords ? HOW_LONG : state.trouble ? troubleText(state.trouble) : `This video needs its transcript. ${HOW_LONG}`}
           onScript={(lines) => {
             setPasting(false);
             void show.useScript(lines);
           }}
-          onBack={pasting && !missing ? () => setPasting(false) : undefined}
-          onRetry={state.trouble === "offline" || state.trouble === "listen_busy" ? () => show.retry() : undefined}
+          onBack={needsWords ? undefined : () => setPasting(false)}
         />
       </div>
     );
+  if (missing) return <ScriptTrouble code={state.trouble!} onRetry={() => show.retry()} onPaste={() => setPasting(true)} className="h-full px-8" />;
 
   return (
     <div className="flex h-full flex-col">

@@ -95,6 +95,30 @@ describe("finding the script", () => {
     expect(show.getState()).toMatchObject({ script: "missing", trouble: "listen_unavailable" });
   });
 
+  it("asks again when the server couldn't be reached", async () => {
+    const { show, api } = setup({}, { canListen: true });
+    api.openVideo.mockRejectedValueOnce(new WatchError("offline"));
+    await show.open();
+    expect(show.getState()).toMatchObject({ script: "missing", trouble: "offline" });
+    show.retry();
+    expect(show.getState()).toMatchObject({ script: "looking", trouble: null });
+    await settle();
+    expect(show.getState()).toMatchObject({ script: "ready", heard: true, trouble: null });
+  });
+
+  it("holds on to a pasted transcript that couldn't be prepared, so nobody copies it twice", async () => {
+    const { show, api, saved } = setup();
+    await show.open();
+    api.annotateQuick.mockRejectedValueOnce(new WatchError("offline"));
+    await show.useScript([raw(1000), raw(5000)]);
+    expect(show.getState()).toMatchObject({ script: "missing", trouble: "offline" });
+    expect(saved).toEqual([]);
+    show.retry();
+    await settle();
+    expect(show.getState()).toMatchObject({ script: "ready", trouble: null });
+    expect(saved[0].script).toEqual([raw(1000), raw(5000)]);
+  });
+
   it("has a scene's script at once", async () => {
     const { show, api } = setup({ lines: [line(raw(1000))], title: "At the park" });
     await show.open();

@@ -11,7 +11,8 @@ import { kanaOf } from "./weave";
 
 export type Mic = "off" | "starting" | "listening" | "checking";
 export type Cannot = "unsupported" | "denied" | "network" | "silent";
-export type EarNote = { kind: "silence" } | { kind: "heard"; text: string; close: boolean };
+/** What came of listening at this blank. `cannot`: it was here that speaking stopped working. */
+export type EarNote = { kind: "silence" } | { kind: "cannot" } | { kind: "heard"; text: string; close: boolean };
 
 export interface EarState {
   mic: Mic;
@@ -224,21 +225,25 @@ export class Ear {
       case "no-speech":
         this.set({ note: { kind: "silence" } });
         // Some phones hear nothing for a while and never say so. Don't leave the learner talking to a wall.
-        if (++this.deafTurns >= DEAF_AFTER) this.set({ cannot: "silent" });
+        if (++this.deafTurns >= DEAF_AFTER) this.giveUp("silent");
         else if (++this.silences < MAX_SILENCES) this.soon(OPEN_MS);
         return;
       case "denied":
         // Without a tap this can simply mean "tap first".
-        if (byTap) this.set({ cannot: "denied" });
+        if (byTap) this.giveUp("denied");
         else this.refusals++;
         return;
       case "unsupported":
-        this.set({ cannot: "unsupported" });
+        this.giveUp("unsupported");
         return;
       case "network":
-        if (++this.networkFailures >= MAX_FAILURES) this.set({ cannot: "network" });
+        if (++this.networkFailures >= MAX_FAILURES) this.giveUp("network");
         else this.soon(READ_MS);
     }
+  }
+
+  private giveUp(cannot: Cannot) {
+    this.set({ cannot, note: { kind: "cannot" } });
   }
 
   /** Let go of the microphone. */

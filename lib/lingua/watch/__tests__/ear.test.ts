@@ -202,7 +202,8 @@ describe("when listening doesn't work", () => {
     expect(ear.getState().cannot).toBeNull();
     ear.tap();
     await mic.fails("denied");
-    expect(ear.getState().cannot).toBe("denied");
+    // Said at the blank where it happened, not only in the settings.
+    expect(ear.getState()).toMatchObject({ cannot: "denied", note: { kind: "cannot" } });
     expect(ear.speaking).toBe(false);
   });
 
@@ -212,7 +213,7 @@ describe("when listening doesn't work", () => {
     expect(ear.getState().cannot).toBeNull();
     await vi.advanceTimersByTimeAsync(1400);
     await mic.fails("network");
-    expect(ear.getState().cannot).toBe("network");
+    expect(ear.getState()).toMatchObject({ cannot: "network", note: { kind: "cannot" } });
   });
 
   it("stops listening while a panel is open, and opens again after", async () => {
@@ -239,7 +240,7 @@ describe("when listening doesn't work", () => {
     await vi.advanceTimersByTimeAsync(300);
     expect(ask()?.line).toBe(2);
     await mic.fails("no-speech");
-    expect(ear.getState().cannot).toBe("silent");
+    expect(ear.getState()).toMatchObject({ cannot: "silent", note: { kind: "cannot" } });
     expect(ear.speaking).toBe(false);
     // Silence is nobody's mistake.
     expect(ask()?.tries).toBe(0);

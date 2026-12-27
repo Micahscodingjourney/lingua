@@ -16,15 +16,14 @@ const PROBLEM: Record<TranscriptProblem, string> = {
 const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
 /** Bring your own words: YouTube's transcript panel, or a subtitle file. */
-export function ScriptPaste({ videoId, intro, onScript, onBack, onRetry }: { videoId: string; intro?: string; onScript: (lines: RawLine[]) => void; onBack?: () => void; onRetry?: () => void }) {
+export function ScriptPaste({ videoId, intro, onScript, onBack }: { videoId: string; intro: string; onScript: (lines: RawLine[]) => void; onBack?: () => void }) {
   const [text, setText] = useState("");
   const box = useId();
   const result: ParsedTranscript | null = text.trim() ? parseTranscript(text) : null;
 
   return (
     <div>
-      <h2 className="font-display text-2xl">Bring the words</h2>
-      <p className="mt-1 text-[15px] leading-relaxed text-[#a9bab0]">{intro ?? "This video needs its transcript. Copying it takes about ten seconds on a computer, and then it's saved for your phone too."}</p>
+      <p className="mt-1 text-[15px] leading-relaxed text-[#a9bab0]">{intro}</p>
 
       <ol className="mt-4 space-y-2 text-[15px] leading-snug">
         {[
@@ -89,9 +88,9 @@ export function ScriptPaste({ videoId, intro, onScript, onBack, onRetry }: { vid
       <NightButton className="mt-3 w-full" disabled={!result?.ok} onClick={() => result?.ok && onScript(result.lines)}>
         Use these words
       </NightButton>
-      {(onBack || onRetry) && (
-        <button type="button" onClick={onBack ?? onRetry} className="mt-1 w-full py-2.5 text-sm text-[#a9bab0] underline-offset-4 hover:text-paper hover:underline">
-          {onBack ? "Never mind" : "Try again without it"}
+      {onBack && (
+        <button type="button" onClick={onBack} className="mt-1 w-full py-2.5 text-sm text-[#a9bab0] underline-offset-4 hover:text-paper hover:underline">
+          Never mind
         </button>
       )}
     </div>

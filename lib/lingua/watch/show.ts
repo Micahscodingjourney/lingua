@@ -88,6 +88,8 @@ export class Show {
   private lastLook = -Infinity;
   /** The transcript the learner brought, if they did. */
   private pasted: RawLine[] | null = null;
+  /** One that couldn't be prepared yet. Nobody should have to copy it twice. */
+  private unread: { raw: RawLine[]; isNew: boolean } | null = null;
   /** Their corrections, when we wrote the subtitles by ear. Newest first. */
   private fixes: Fix[] = [];
   /** This device's place in the video, from last time. */
@@ -198,9 +200,11 @@ export class Show {
     try {
       script = await this.api.annotateQuick(raw);
     } catch (e) {
+      this.unread = { raw, isNew };
       return this.set({ script: "missing", trouble: codeOf(e) });
     }
     if (this.closed) return;
+    this.unread = null;
     this.pasted = raw;
     memory.putScript(this.id, raw);
     memory.putOnShelf(this.id, { hasScript: true });
@@ -262,8 +266,10 @@ export class Show {
 
   /** Ask again for the part of the script that couldn't be prepared. */
   retry() {
-    if (this.reels) this.reels.retry();
-    else void this.open();
+    if (this.unread) return void this.useScript(this.unread.raw, this.unread.isNew);
+    if (this.reels) return this.reels.retry();
+    this.set({ script: "looking", trouble: null });
+    void this.open();
   }
 
   // ---------- while it plays ----------

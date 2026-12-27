@@ -31,6 +31,11 @@ const TROUBLE: Record<string, string> = {
 };
 export const troubleText = (code: string) => TROUBLE[code] ?? "Something went wrong. Try again in a moment.";
 
+/** Lingua will not get further with these by itself, today or ever. The learner's own copy of the words will. */
+const NEEDS_WORDS = ["listen_unavailable", "listen_not_set_up", "daily_limit"];
+/** What gets the learner going again: another try, signing in, or bringing the words. */
+export const wayOut = (code: string): "retry" | "sign-in" | "paste" => (code === "unauthorized" ? "sign-in" : NEEDS_WORDS.includes(code) ? "paste" : "retry");
+
 export const PLAYER_PROBLEM = {
   "not-found": TROUBLE.video_not_found,
   "embedding-off": TROUBLE.embedding_off,
@@ -46,6 +51,14 @@ export const CANNOT_LISTEN = {
   denied: "The microphone is blocked for this site. Allow it in your browser's settings, or keep picking words.",
   network: "Your browser can't reach its speech service, so you'll pick words for now.",
   silent: "I couldn't hear you, so you'll pick words for now. Turn the microphone on to try again.",
+} as const;
+
+/** The same at the blank where it happened, with the words to pick from right below. */
+export const SO_PICK = {
+  unsupported: "This browser can't listen to you, so pick it instead.",
+  denied: "The microphone is blocked, so pick it instead.",
+  network: "Your browser can't reach its speech service, so pick it instead.",
+  silent: "I can't hear you just now, so pick it instead.",
 } as const;
 
 /** A whole line longer than this is a mouthful. */

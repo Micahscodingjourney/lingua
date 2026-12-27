@@ -1,10 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, type ReactNode } from "react";
 import { CloseIcon } from "./icons";
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300 focus-visible:ring-offset-2 focus-visible:ring-offset-night";
+
+const PILL = `group inline-flex min-h-13 items-center justify-center gap-2.5 rounded-full px-6 text-[15px] font-semibold transition-colors duration-200 ${FOCUS}`;
+const LOUD = "bg-paper text-forest-900 hover:bg-white disabled:bg-night-3 disabled:text-paper/80";
+const QUIET = "border border-night-3 bg-night-2 text-paper hover:border-forest-500 disabled:opacity-60";
 
 /** The one thing to do next, with the lights down. */
 export function NightButton({ children, onClick, disabled, quiet = false, submit = false, className = "" }: { children: ReactNode; onClick?: () => void; disabled?: boolean; quiet?: boolean; submit?: boolean; className?: string }) {
@@ -15,14 +20,19 @@ export function NightButton({ children, onClick, disabled, quiet = false, submit
       disabled={disabled}
       whileTap={disabled ? undefined : { scale: 0.97 }}
       transition={{ type: "spring", stiffness: 500, damping: 30 }}
-      className={`group inline-flex min-h-13 items-center justify-center gap-2.5 rounded-full px-6 text-[15px] font-semibold transition-colors duration-200 ${FOCUS} ${
-        quiet ? "border border-night-3 bg-night-2 text-paper hover:border-forest-500 disabled:opacity-60" : "bg-paper text-forest-900 hover:bg-white disabled:bg-night-3 disabled:text-paper/80"
-      } ${className}`}
+      className={`${PILL} ${quiet ? QUIET : LOUD} ${className}`}
     >
       {children}
     </motion.button>
   );
 }
+
+/** The same, when what comes next is another page. */
+export const NightLink = ({ href, quiet = false, children }: { href: string; quiet?: boolean; children: ReactNode }) => (
+  <Link href={href} className={`${PILL} ${quiet ? QUIET : LOUD}`}>
+    {children}
+  </Link>
+);
 
 /** A keyboard shortcut, shown where there is a keyboard. */
 export const Key = ({ children }: { children: ReactNode }) => (

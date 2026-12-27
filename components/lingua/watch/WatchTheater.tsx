@@ -14,7 +14,7 @@ import type { PlayerScreen, Show, ShowOptions } from "@/lib/lingua/watch/show";
 import type { TheaterState } from "@/lib/lingua/watch/theater";
 import type { WatchWord } from "@/lib/lingua/watch/types";
 import { kanaOf } from "@/lib/lingua/watch/weave";
-import { askFor, cheerFor, NO_CAPTIONS, PLAYER_PROBLEM, troubleText } from "@/lib/lingua/watch/words";
+import { askFor, cheerFor, NO_CAPTIONS, SO_PICK } from "@/lib/lingua/watch/words";
 import { Audience, type Company, type Mood } from "./Audience";
 import { Note, PickControls, PlayControls, SpeakControls, WaysOut } from "./Controls";
 import { Credits } from "./Credits";
@@ -22,10 +22,11 @@ import { CloseIcon, ReelIcon, ScriptIcon, SettingsIcon, UpIcon } from "./icons";
 import { LineView } from "./Line";
 import { Lobby } from "./Lobby";
 import { MicCheck } from "./MicCheck";
-import { NightButton, Sheet } from "./parts";
+import { Sheet } from "./parts";
 import { ScriptPaste } from "./ScriptPaste";
 import { FixSheet, ScriptList, SettingsSheet, WordSheet } from "./Sheets";
 import { Squares, type SquaresState } from "./Squares";
+import { PlayerTrouble, ScriptTrouble } from "./Trouble";
 import { useShow, useStore } from "./useShow";
 
 export interface WatchTheaterProps {
@@ -237,15 +238,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
   const slot = "relative min-h-0 flex-1 lg:col-start-1 lg:row-start-3 landscape:max-lg:col-start-2 landscape:max-lg:row-start-2";
 
   // ---------- before and after ----------
-  if (info.problem)
-    return (
-      <div className={`${slot} flex flex-col items-center justify-center gap-5 px-8 text-center`}>
-        <p className="max-w-sm text-lg leading-snug text-balance">{PLAYER_PROBLEM[info.problem]}</p>
-        <Link href="/dashboard/watch" className="inline-flex min-h-12 items-center rounded-full bg-paper px-6 text-[15px] font-semibold text-forest-900 hover:bg-white">
-          Pick another film
-        </Link>
-      </div>
-    );
+  if (info.problem) return <PlayerTrouble problem={info.problem} className={`${slot} px-8`} />;
   if (stage === "lobby")
     return (
       <div className={`${slot} overflow-y-auto`}>
@@ -298,7 +291,8 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
         </>
       ),
     };
-  else if (open && hearing.note?.kind === "silence") note = { text: picking ? "I can't hear you just now, so pick it instead." : "I didn't hear anything. Tap the microphone when you're ready." };
+  else if (open && picking && hearing.cannot && hearing.note?.kind === "cannot") note = { text: SO_PICK[hearing.cannot] };
+  else if (open && !picking && hearing.note?.kind === "silence") note = { text: "I didn't hear anything. Tap the microphone when you're ready." };
   else if (open && picking) note = { text: clues?.meaning ? <>Which word was {meaning}?</> : "Which word was missing?" };
   else if (open)
     note = {
@@ -371,7 +365,9 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
 
         <div className="shrink-0 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           {stage === "waiting" ? (
-            <Waiting show={show} trouble={state.trouble} onPaste={() => openSheet({ kind: "paste" })} />
+            <div className="flex min-h-[172px] flex-col items-center justify-center">
+              {state.trouble ? <ScriptTrouble code={state.trouble} onRetry={() => show.retry()} onPaste={() => openSheet({ kind: "paste" })} /> : <ChangingReels />}
+            </div>
           ) : (
             <>
               <div className="flex min-h-9 items-center justify-center pb-3 sm:min-h-12 short:min-h-7 short:pb-1.5">{note && <Note tone={note.tone}>{note.text}</Note>}</div>
@@ -509,31 +505,15 @@ function TapTheScreen({ className }: { className: string }) {
 }
 
 /** Between reels: the next stretch of subtitles is still being written. */
-function Waiting({ show, trouble, onPaste }: { show: Show; trouble: string | null; onPaste: () => void }) {
-  return (
-    <div className="flex min-h-[172px] flex-col items-center justify-center gap-3 text-center" role="status">
-      {trouble ? (
-        <>
-          <p className="max-w-xs text-[15px] leading-snug text-balance">{troubleText(trouble)}</p>
-          <div className="flex gap-2">
-            <NightButton onClick={() => show.retry()}>Try again</NightButton>
-            <NightButton quiet onClick={onPaste}>
-              Paste a transcript
-            </NightButton>
-          </div>
-        </>
-      ) : (
-        <>
-          <span className="text-kin-light">
-            <ReelIcon size={44} spin />
-          </span>
-          <p className="font-display text-xl">Changing reels…</p>
-          <p className="text-sm text-[#a9bab0]">Lingua is listening to the next minute.</p>
-        </>
-      )}
-    </div>
-  );
-}
+const ChangingReels = () => (
+  <div role="status" className="flex flex-col items-center gap-3 text-center">
+    <span className="text-kin-light">
+      <ReelIcon size={44} spin />
+    </span>
+    <p className="font-display text-xl">Changing reels…</p>
+    <p className="text-sm text-[#a9bab0]">Lingua is listening to the next minute.</p>
+  </div>
+);
 
 /** On a wide screen the script sits beside the film. */
 function Notebook({ film, prefs, said, onJump, onFix, onSettings }: { film: TheaterState; prefs: Prefs; said: number; onJump: (i: number) => void; onFix?: (i: number) => void; onSettings: () => void }) {
