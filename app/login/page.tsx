@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { signInWithGoogle } from "@/app/auth/actions";
+import { ForgetPhone } from "@/components/auth/ForgetPhone";
 import { GoogleIcon } from "@/components/auth/GoogleIcon";
 import { NativeSignIn } from "@/components/auth/NativeSignIn";
 import { isNativeUserAgent } from "@/lib/native/platform";
@@ -47,6 +48,7 @@ export default async function LoginPage({
             Your account and progress were deleted.
           </p>
         )}
+        {deleted && <ForgetPhone />}
 
         {message && (
           <p role="alert" className="mb-4 text-sm text-red-500 bg-red-50 rounded-lg px-3 py-2">
