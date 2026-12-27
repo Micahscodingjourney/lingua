@@ -1,0 +1,174 @@
+"use client";
+
+import { playJapanese } from "@/lib/speech";
+import { RUNG_NAMES } from "@/lib/lingua/watch/ladder";
+import type { Prefs } from "@/lib/lingua/watch/memory";
+import type { Rung, WatchLine, WatchWord } from "@/lib/lingua/watch/types";
+import type { LinePlan } from "@/lib/lingua/watch/weave";
+import { PACES } from "@/lib/lingua/watch/words";
+import { SpeakerIcon } from "./icons";
+import { LineView } from "./Line";
+import { NightButton, Segments, Sheet, Switch } from "./parts";
+
+/** Four steps from "met" to "yours". */
+export function Steps({ rung }: { rung: Rung }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span aria-hidden="true" className="flex gap-1">
+        {[1, 2, 3, 4].map((n) => (
+          <span key={n} className={`h-2 w-2 rounded-full ${n <= rung ? (rung >= 3 ? "bg-forest-300" : "bg-kin-light") : "bg-night-3"}`} />
+        ))}
+      </span>
+      <span className="text-[13px] text-[#a9bab0]">{RUNG_NAMES[rung]}</span>
+    </span>
+  );
+}
+
+export function WordSheet({ word, rung, onHearLine, onClose }: { word: WatchWord; rung: Rung; onHearLine: () => void; onClose: () => void }) {
+  return (
+    <Sheet title={word.meaning ?? "Word"} onClose={onClose}>
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <p lang="ja" className="font-jp text-4xl leading-tight">
+            {word.text}
+          </p>
+          <p lang="ja" className="font-jp mt-1 text-lg text-[#a9bab0]">
+            {word.reading ?? word.text}
+            {word.base && word.base !== word.text && <span className="ml-2 text-[15px]">({word.base})</span>}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void playJapanese({ text: word.text })}
+          aria-label="Hear the word"
+          className="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-night-3 bg-night text-paper transition-colors hover:border-forest-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300"
+        >
+          <SpeakerIcon />
+        </button>
+      </div>
+      {rung > 0 && (
+        <div className="mt-3">
+          <Steps rung={rung} />
+        </div>
+      )}
+      <NightButton quiet className="mt-5 w-full" onClick={onHearLine}>
+        Hear the line again
+      </NightButton>
+    </Sheet>
+  );
+}
+
+export function SettingsSheet({
+  prefs,
+  speaks,
+  rate,
+  nudge,
+  heard,
+  onPrefs,
+  onRate,
+  onNudge,
+  onFinish,
+  onClose,
+}: {
+  prefs: Prefs;
+  /** False when this browser can't listen at all. */
+  speaks: boolean;
+  rate: number;
+  nudge: number;
+  /** Lingua wrote the subtitles by ear. */
+  heard: boolean;
+  onPrefs: (patch: Partial<Prefs>) => void;
+  onRate: (rate: number) => void;
+  onNudge: (nudge: number) => void;
+  onFinish: () => void;
+  onClose: () => void;
+}) {
+  const row = "flex items-center justify-between gap-4 border-t border-night-3 py-3.5";
+  return (
+    <Sheet title="How you watch" onClose={onClose}>
+      <Segments label="Pace" value={prefs.pace} options={PACES.map(({ value, label }) => ({ value, label }))} onChange={(pace) => onPrefs({ pace })} />
+      <p className="mt-2 mb-4 text-sm leading-snug text-[#a9bab0]">{PACES.find((p) => p.value === prefs.pace)!.body}</p>
+
+      <div className={row}>
+        <span className="text-[15px] font-semibold">Say words out loud</span>
+        <Switch label="Say words out loud" on={!prefs.quiet && speaks} disabled={!speaks} onChange={(on) => onPrefs({ quiet: !on })} />
+      </div>
+      <div className={row}>
+        <span className="text-[15px] font-semibold">Readings over kanji</span>
+        <div className="w-52">
+          <Segments
+            label="Readings over kanji"
+            value={prefs.furigana}
+            options={[
+              { value: "none", label: "None" },
+              { value: "unknown", label: "New" },
+              { value: "all", label: "All" },
+            ]}
+            onChange={(furigana) => onPrefs({ furigana })}
+          />
+        </div>
+      </div>
+      <div className={row}>
+        <span className="text-[15px] font-semibold">Speed</span>
+        <div className="w-52">
+          <Segments
+            label="Speed"
+            value={String(rate)}
+            options={[
+              { value: "0.75", label: "Slower" },
+              { value: "1", label: "Normal" },
+            ]}
+            onChange={(r) => onRate(Number(r))}
+          />
+        </div>
+      </div>
+      <div className={row}>
+        <span>
+          <span className="block text-[15px] font-semibold">Subtitle timing</span>
+          <span className="block text-[13px] leading-snug text-[#a9bab0]">{nudge === 0 ? (heard ? "Written by ear, so it can be a little off" : "In step with the video") : `${Math.abs(nudge / 1000)} s ${nudge > 0 ? "later" : "earlier"}`}</span>
+        </span>
+        <div className="flex gap-2">
+          {[
+            { by: -250, label: "Earlier" },
+            { by: 250, label: "Later" },
+          ].map((n) => (
+            <button key={n.label} type="button" onClick={() => onNudge(nudge + n.by)} className="min-h-10 rounded-full border border-night-3 bg-night px-4 text-sm font-semibold text-paper transition-colors hover:border-forest-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300">
+              {n.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <NightButton quiet className="mt-3 w-full" onClick={onFinish}>
+        Finish here
+      </NightButton>
+    </Sheet>
+  );
+}
+
+const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+
+/** Every line so far, to go back to. What comes next stays a surprise. */
+export function ScriptList({ lines, plans, upTo, current, done, furigana, onJump }: { lines: readonly WatchLine[]; plans: readonly LinePlan[]; upTo: number; current: number; done: ReadonlySet<number>; furigana: Prefs["furigana"]; onJump: (i: number) => void }) {
+  return (
+    <ol className="flex flex-col">
+      {lines.slice(0, upTo + 1).map((line, i) => (
+        <li key={line.start}>
+          <button
+            type="button"
+            onClick={() => onJump(i)}
+            aria-current={i === current || undefined}
+            className={`flex w-full items-baseline gap-3 rounded-xl px-3 pb-2 text-left transition-colors hover:bg-night-3/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300 ${i === current ? "bg-night-3/50" : ""}`}
+          >
+            <span className="w-9 shrink-0 text-right text-xs tabular-nums text-[#8fa197]">{clock(line.start)}</span>
+            {i < current || done.has(i) ? (
+              <LineView line={line} plan={plans[i]} look="past" over furigana={furigana} />
+            ) : (
+              // The line that is on now is shown big. Don't give its words away here.
+              <span className="pt-3 pb-1 text-sm text-[#8fa197]">On now</span>
+            )}
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}

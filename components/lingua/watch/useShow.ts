@@ -1,0 +1,48 @@
+"use client";
+
+import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
+import { haptic } from "@/lib/native/haptics";
+import { Show, type PlayerScreen, type ShowOptions } from "@/lib/lingua/watch/show";
+
+interface Store<T> {
+  getState: () => T;
+  subscribe: (listener: () => void) => () => void;
+}
+export const useStore = <T,>(store: Store<T>): T => useSyncExternalStore(store.subscribe, store.getState, store.getState);
+
+/** Opens a video once its box is on the page, keeps time while it plays, and saves on the way out. */
+export function useShow(box: RefObject<HTMLElement | null>, id: string, makeScreen: (box: HTMLElement) => PlayerScreen, options: ShowOptions): Show | null {
+  const [show, setShow] = useState<Show | null>(null);
+
+  useEffect(() => {
+    const mine = new Show(id, makeScreen(box.current!), {
+      ...options,
+      ear: { onRight: () => haptic("success"), onWrong: () => haptic("error") },
+    });
+    void mine.open();
+
+    let frame = requestAnimationFrame(function tick() {
+      mine.tick();
+      frame = requestAnimationFrame(tick);
+    });
+    // Leaving the page or switching apps: hold the video and save.
+    const onHide = () => {
+      if (document.visibilityState === "hidden") mine.away();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onHide);
+    // The show talks to the player outside React, so it can only be made here.
+    setShow(mine);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onHide);
+      mine.close();
+      setShow(null);
+    };
+    // One show per video. The options come from the page and don't change while it is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  return show;
+}
