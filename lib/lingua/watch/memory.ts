@@ -1,0 +1,122 @@
+/**
+ * What this device remembers about watching: the shelf, the words, pasted
+ * scripts and preferences. The server is the long-term copy. This one makes
+ * screens open instantly, and is all there is when the server can't save.
+ */
+import type { ShelfVideo } from "./client";
+import type { Ladder } from "./ladder";
+import type { Pace, RawLine, WordState } from "./types";
+
+const KEY = "lingua.watch.";
+const MAX_SHELF = 30;
+const MAX_WORDS = 2000;
+/** Scripts are the big ones. A phone gives the whole site about 5 MB. */
+const MAX_SCRIPTS = 8;
+
+export interface Prefs {
+  pace: Pace;
+  /** Pick answers instead of saying them. */
+  quiet: boolean;
+  /** Show the pasted or heard line's translation without asking. */
+  furigana: "unknown" | "all" | "none";
+  /** Hints that were shown once and needn't be again. */
+  coached: string[];
+}
+export const DEFAULT_PREFS: Prefs = { pace: "join", quiet: false, furigana: "unknown", coached: [] };
+
+function read<T>(name: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(KEY + name);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+function write(name: string, value: unknown): boolean {
+  try {
+    localStorage.setItem(KEY + name, JSON.stringify(value));
+    return true;
+  } catch {
+    // Private browsing or full storage. Watching goes on without a memory.
+    return false;
+  }
+}
+
+export const getPrefs = (): Prefs => ({ ...DEFAULT_PREFS, ...read<Partial<Prefs>>("prefs", {}) });
+export const setPrefs = (patch: Partial<Prefs>): Prefs => {
+  const next = { ...getPrefs(), ...patch };
+  write("prefs", next);
+  return next;
+};
+
+/** True the first time only. */
+export function coachOnce(name: string): boolean {
+  const { coached } = getPrefs();
+  if (coached.includes(name)) return false;
+  setPrefs({ coached: [...coached, name] });
+  return true;
+}
+
+export const getLocalShelf = () => read<ShelfVideo[]>("shelf", []);
+export function putOnShelf(id: string, patch: Partial<ShelfVideo>) {
+  const shelf = getLocalShelf();
+  const before = shelf.find((v) => v.id === id) ?? { id, title: "", channel: "", positionMs: 0, durationMs: null, finished: false, hasScript: false, updatedAt: "" };
+  // An empty title from a slow lookup must not wipe a good one.
+  const next = { ...before, ...patch, title: patch.title || before.title, channel: patch.channel || before.channel, updatedAt: new Date().toISOString() };
+  write("shelf", [next, ...shelf.filter((v) => v.id !== id)].slice(0, MAX_SHELF));
+}
+export function takeOffShelf(id: string) {
+  write("shelf", getLocalShelf().filter((v) => v.id !== id));
+  dropScript(id);
+}
+
+/** Both copies of the shelf as one, newest first. */
+export function mergeShelves(server: ShelfVideo[], local: ShelfVideo[]): ShelfVideo[] {
+  const all = new Map(server.map((v) => [v.id, v]));
+  for (const v of local) {
+    const other = all.get(v.id);
+    if (!other) all.set(v.id, v);
+    else {
+      const newer = v.updatedAt > other.updatedAt ? v : other;
+      all.set(v.id, { ...newer, title: newer.title || other.title || v.title, channel: newer.channel || other.channel || v.channel, hasScript: v.hasScript || other.hasScript, finished: v.finished || other.finished });
+    }
+  }
+  return [...all.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+const scriptIds = () => read<string[]>("scripts", []);
+export const getScript = (id: string) => read<RawLine[] | null>(`script.${id}`, null);
+export function putScript(id: string, lines: RawLine[]) {
+  const ids = [id, ...scriptIds().filter((x) => x !== id)];
+  for (const old of ids.splice(MAX_SCRIPTS)) localStorage.removeItem(`${KEY}script.${old}`);
+  // Make room by letting go of the oldest until this one fits.
+  while (!write(`script.${id}`, lines) && ids.length > 1) localStorage.removeItem(`${KEY}script.${ids.pop()}`);
+  write("scripts", ids);
+}
+function dropScript(id: string) {
+  try {
+    localStorage.removeItem(`${KEY}script.${id}`);
+  } catch {}
+  write("scripts", scriptIds().filter((x) => x !== id));
+}
+
+export const getLocalWords = () => read<WordState[]>("words", []);
+export function putWords(ladder: Ladder) {
+  const words = new Map(getLocalWords().map((w) => [w.base, w]));
+  // Most recently met last, so the oldest are let go first.
+  for (const w of ladder.values()) {
+    words.delete(w.base);
+    words.set(w.base, w);
+  }
+  write("words", [...words.values()].slice(-MAX_WORDS));
+}
+
+/** For each word, trust the copy that has seen more of it. */
+export function mergeWords(...copies: WordState[][]): Map<string, WordState> {
+  const all = new Map<string, WordState>();
+  for (const w of copies.flat()) {
+    const other = all.get(w.base);
+    if (!other || w.seen > other.seen) all.set(w.base, w);
+  }
+  return all;
+}
