@@ -407,6 +407,70 @@ begin
 end $$;
 reset role;
 
+-- 9. Watch: videos, words, and what only the server may touch ---------------
+set role service_role;
+insert into watch_cache (key, lines) values ('heard:1:abc', '[]');
+insert into video_words (user_id, base, reading, meaning, rung, best) values
+  ('00000000-0000-0000-0000-00000000000a', '公園', 'こうえん', 'park', 2, 2),
+  ('00000000-0000-0000-0000-00000000000b', '犬', 'いぬ', 'dog', 1, 1);
+do $$
+declare d date := '2026-12-27';
+begin
+  assert use_watch_stretch('00000000-0000-0000-0000-00000000000a', d, 2), 'first stretch';
+  assert use_watch_stretch('00000000-0000-0000-0000-00000000000a', d, 2), 'second stretch';
+  assert not use_watch_stretch('00000000-0000-0000-0000-00000000000a', d, 2), 'third stretch is over the limit';
+  assert (select stretches from watch_usage where day = d) = 2, 'a refused stretch is not counted';
+  assert use_watch_stretch('00000000-0000-0000-0000-00000000000b', d, 2), 'limits are per learner';
+  assert use_watch_stretch('00000000-0000-0000-0000-00000000000a', d + 1, 2), 'and per day';
+  assert not use_watch_stretch('00000000-0000-0000-0000-00000000000a', d + 2, 0), 'a limit of zero allows nothing';
+end $$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+do $$
+declare n int; ok boolean;
+begin
+  insert into watched_videos (user_id, video_id, title, script)
+  values (auth.uid(), 'dQw4w9WgXcQ', 'A walk', '[{"start":0,"end":2000,"text":"公園です"}]');
+  update watched_videos set position_ms = 1500 where video_id = 'dQw4w9WgXcQ';
+  select position_ms into n from watched_videos; assert n = 1500, 'own video saved';
+  begin
+    insert into watched_videos (user_id, video_id) values ('00000000-0000-0000-0000-00000000000b', 'dQw4w9WgXcQ');
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'wrote on another shelf';
+  begin
+    insert into watched_videos (user_id, video_id) values (auth.uid(), 'not a video id');
+    ok := false;
+  exception when check_violation then ok := true; end;
+  assert ok, 'took a bad video id';
+
+  select count(*) into n from video_words; assert n = 1, 'sees own words only, got ' || n;
+  begin
+    update video_words set rung = 4, best = 4;
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'moved own word up without saying it';
+  begin
+    perform 1 from watch_cache;
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'read the subtitle cache';
+  begin
+    perform use_watch_stretch(auth.uid(), '2026-12-27', 100);
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'called a server function';
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+do $$
+declare n int;
+begin
+  select count(*) into n from watched_videos; assert n = 0, 'another learner''s shelf is private';
+end $$;
+reset role;
+
 select tier, count(*) as modules, sum(n) as characters
 from (select m.tier, m.sort_order, count(c.id) n from modules m join characters c on c.module_id = m.id group by m.id) t
 group by tier order by min(sort_order);
