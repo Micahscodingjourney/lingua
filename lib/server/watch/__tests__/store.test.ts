@@ -81,7 +81,12 @@ describe("word progress", () => {
     const { words, xp } = applyMoments(none, [{ base: "公園", event: "known" }]);
     expect(words[0]).toMatchObject({ rung: 4, best: 0 });
     expect(xp).toBe(0);
-    expect(applyMoments(new Map([["公園", words[0]]]), [{ base: "公園", event: "said" }]).xp).toBe(WATCH_XP.said + WATCH_XP.yours);
+    const known = new Map([["公園", words[0]]]);
+    // Hearing it, skipping it or picking it from a list isn't saying it.
+    expect(applyMoments(known, [{ base: "公園", event: "spot" }, { base: "公園", event: "skipped" }, { base: "公園", event: "helped" }]).xp).toBe(0);
+    const once = applyMoments(known, [{ base: "公園", event: "said" }]);
+    expect(once.xp).toBe(WATCH_XP.said);
+    expect(applyMoments(new Map([["公園", once.words[0]]]), [{ base: "公園", event: "said" }]).xp).toBe(WATCH_XP.yours);
   });
 
   it("never pays twice for the same word", () => {

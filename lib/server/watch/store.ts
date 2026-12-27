@@ -18,7 +18,7 @@ export const isMissingTable = (e: unknown): boolean => ["42P01", "42883", "PGRST
 
 let warned = false;
 function warnMissing() {
-  if (!warned) log.warn("watch_tables_missing", { fix: "run supabase/migrations/20261227000200_watch.sql" });
+  if (!warned) log.warn("watch_tables_missing", { fix: "run supabase/migrations/20261227000200_watch.sql and 20261227000210_watch_saving.sql" });
   warned = true;
 }
 

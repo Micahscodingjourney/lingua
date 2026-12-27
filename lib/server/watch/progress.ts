@@ -1,5 +1,6 @@
 /** Turn what happened during a sitting into word progress and XP. Pure. */
-import { climb, newWord, type WordEvent } from "@/lib/lingua/watch/ladder";
+import type { Moment } from "@/lib/lingua/watch/client";
+import { climb, newWord } from "@/lib/lingua/watch/ladder";
 import { isSceneId } from "@/lib/lingua/watch/scenes";
 import type { WordState } from "@/lib/lingua/watch/types";
 
@@ -20,30 +21,22 @@ export const WATCH_XP = {
  */
 export const xpForTheEnd = (id: string): number => (isSceneId(id) ? WATCH_XP.scene : 0);
 
-export interface WordMoment {
-  base: string;
-  event: WordEvent;
-  reading?: string;
-  meaning?: string;
-  atMs?: number;
-}
-
 export interface StoredWord extends WordState {
-  /** Highest rung reached by learning it. A word that slips and comes back earns nothing twice. */
+  /** The highest rung that was paid for. A word that slips and comes back earns nothing twice. */
   best: number;
   reading: string;
   meaning: string;
   at_ms: number | null;
 }
 
-export function applyMoments(known: ReadonlyMap<string, StoredWord>, moments: readonly WordMoment[]): { words: StoredWord[]; xp: number } {
+export function applyMoments(known: ReadonlyMap<string, StoredWord>, moments: readonly Moment[]): { words: StoredWord[]; xp: number } {
   const changed = new Map<string, StoredWord>();
   let xp = 0;
   for (const m of moments) {
     const before = changed.get(m.base) ?? known.get(m.base) ?? { ...newWord(m.base), best: 0, reading: "", meaning: "", at_ms: null };
     const after = climb(before, m.event);
-    // Telling us they know a word moves it up, but only saying it earns something.
-    const best = m.event === "known" ? before.best : Math.max(before.best, after.rung);
+    // Only saying a word earns something, one step at a time, even when they told us they knew it.
+    const best = m.event === "said" ? Math.max(before.best, Math.min(after.rung, before.best < 3 ? 3 : 4)) : before.best;
     if (best >= 3 && before.best < 3) xp += WATCH_XP.said;
     if (best === 4 && before.best < 4) xp += WATCH_XP.yours;
     changed.set(m.base, {

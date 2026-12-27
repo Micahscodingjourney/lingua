@@ -81,13 +81,24 @@ export async function getVideo(supabase: SupabaseClient, userId: string, videoId
   return r && { ...toShelf(r, !!r.script), nudgeMs: r.nudge_ms, script: r.script ?? null, fixes: r.fixes ?? [] };
 }
 
-type WordRow = Omit<StoredWord, "at_ms"> & { at_ms: number | null };
+/** The batches of moments already counted for this film. */
+export async function getSaves(supabase: SupabaseClient, userId: string, videoId: string): Promise<Set<string>> {
+  const r = await orEmpty<{ saves: string[] } | null>(() => supabase.from("watched_videos").select("saves").eq("user_id", userId).eq("video_id", videoId).maybeSingle(), null);
+  return new Set(r?.saves);
+}
 
+/** The words asked for travel in the address, and an address can only be so long. */
+const AT_ONCE = 60;
+
+/** These words, or else the ones met last. */
 export async function getWords(supabase: SupabaseClient, userId: string, bases?: string[]): Promise<Map<string, StoredWord>> {
-  const rows = await orEmpty<WordRow[]>(() => {
-    const q = supabase.from("video_words").select("base, reading, meaning, rung, best, seen, said, missed, at_ms").eq("user_id", userId);
-    return bases ? q.in("base", bases) : q.order("updated_at", { ascending: false }).limit(1000);
-  }, []);
+  const some = (part?: string[]) =>
+    orEmpty<StoredWord[]>(() => {
+      const q = supabase.from("video_words").select("base, reading, meaning, rung, best, seen, said, missed, at_ms").eq("user_id", userId);
+      return part ? q.in("base", part) : q.order("updated_at", { ascending: false }).limit(1000);
+    }, []);
+  const parts = bases ? Array.from({ length: Math.ceil(bases.length / AT_ONCE) }, (_, i) => bases.slice(i * AT_ONCE, (i + 1) * AT_ONCE)) : [undefined];
+  const rows = (await Promise.all(parts.map(some))).flat();
   return new Map(rows.map((r) => [r.base, r]));
 }
 
