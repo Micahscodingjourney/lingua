@@ -89,6 +89,10 @@ Hiragana first, then katakana, then 2,211 kanji from N5 to N1. Each one keeps tw
     <td>144 phrases from すみません to proverbs, drawn like karuta cards and heard in two voices. Guess one from a scene, grab its card by ear, then say it from memory to turn it over. The rarer the phrase, the more gold in the paper.</td>
   </tr>
   <tr>
+    <td width="30%"><b>Watch in Japanese</b></td>
+    <td>Bring a Japanese video from YouTube to a small night cinema. New words come in English, then in Japanese, then the film waits for you to say them. No video in mind? Three short scenes of our own are played as a paper puppet theatre.</td>
+  </tr>
+  <tr>
     <td width="30%"><b>Easy news</b></td>
     <td>Lingua's own articles at the hardest level you can read, with furigana only on kanji you haven't learned yet.</td>
   </tr>
@@ -109,6 +113,7 @@ Hiragana first, then katakana, then 2,211 kanji from N5 to N1. Each one keeps tw
 | **Writing** | [Hanzi Writer](https://hanziwriter.org) with self-hosted youyin stroke data, plus a server-side stroke scorer |
 | **Memory** | [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) v6, two cards per character and per phrase |
 | **Data** | [Supabase](https://supabase.com) Postgres with row level security, Storage for sign photos, Google sign-in |
+| **Videos** | YouTube's own player, subtitles heard by Gemini or pasted, words split by [kuromoji.js](https://github.com/takuyaa/kuromoji.js) and explained by Claude, answers checked by sound |
 | **Signs** | Claude vision groups characters into words, with Google Vision OCR for tight outlines when available |
 | **iOS** | [Capacitor 9](https://capacitorjs.com) shell with native sign-in, haptics and notifications |
 | **Quality** | Vitest, Playwright on Pixel 7 and desktop, database tests, plus stroke and sign evals |
@@ -134,6 +139,8 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 ANTHROPIC_API_KEY=your-anthropic-key
 # Optional: tighter character outlines on sign photos
 GOOGLE_VISION_API_KEY=
+# Optional: write subtitles by listening to YouTube videos (or paste a transcript)
+GEMINI_API_KEY=
 ```
 
 Set up the database (schema, policies and the full kana and kanji seed) as described in [`supabase/README.md`](supabase/README.md), then:
@@ -171,6 +178,8 @@ Lingua is built in small, reviewed pull requests with [Conventional Commits](htt
 
 - Stroke data: [hanzi-writer-data-youyin](https://github.com/MadLadSquad/hanzi-writer-data-youyin) (MIT), with a few looped kana merged using [KanjiVG](https://kanjivg.tagaini.net) medians (CC BY-SA 3.0). See [`public/stroke-data/README.md`](public/stroke-data/README.md).
 - Kanji readings and example words: KANJIDIC2 and JMdict from the [EDRDG](https://www.edrdg.org) (CC BY-SA 4.0). See [`supabase/SEED_LICENSE.md`](supabase/SEED_LICENSE.md).
+- Word meanings while you watch: JMdict from the [EDRDG](https://www.edrdg.org) (CC BY-SA 4.0). Which words come first: [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer (data CC BY-SA 4.0). See [`data/words/LICENSE.md`](data/words/LICENSE.md). Words are split with [kuromoji.js](https://github.com/takuyaa/kuromoji.js) (Apache 2.0) and its IPADIC dictionary ([notice](https://github.com/takuyaa/kuromoji.js/blob/master/NOTICE.md)).
+- Voices in the short scenes: VOICEVOX Nemo. See [`public/audio/scenes/LICENSE.md`](public/audio/scenes/LICENSE.md).
 - Voices in Phrase cards: VOICEVOX Nemo. See [`public/audio/phrases/LICENSE.md`](public/audio/phrases/LICENSE.md).
 - Sign photos are credited on the in-app *Photos in Lingua* page.
 - あ, い and the daruma are Lingua's own characters.

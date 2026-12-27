@@ -5,6 +5,25 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- A film's line is always seen whole, on the smallest phone too: the line before it gives way first, then the letters get smaller. After an answer, what the line means stands beside the cheer. When the next line comes, the one before glides up instead of blinking.
+- The end of a film counts a word as said only when it was said out loud. Words picked from the list have their own mark.
+- Subtitles that hold up with real captions: speech without a single pause is cut where words start, two lines in the same second become one, and 食べませんでした is one word, "didn't eat". Meanings from Claude have a daily limit of their own, and a try that was turned away doesn't count.
+- What you do in a film is never lost and never counted twice: without a connection it waits on the device, and two devices add up. The place, the words and their XP are saved together.
+- Films hold still while you read a panel or use another app, and go on when you're back. The microphone never opens while a line plays, and closes when you'd rather pick.
+- Before Google's Gemini listens to a video, Lingua asks once whether the learner is 18 or older, as Google's terms require. Pasting a transcript works at any age.
+- When something stops a film, the screen says what it is and puts what helps first: another try, signing in, or bringing the transcript.
+- Browser tests that play a film from link to credits, answering out loud, with stand-ins for YouTube and the microphone.
+- Share a video from the YouTube app straight to Lingua on Android, once Lingua is on the home screen. Lingua's own icon in the browser tab, too.
+- Keep a word from a film as a phrase card, with its line and a link back to that moment. Films, in turn, ask for the words on your cards.
+- Correct a subtitle that was heard wrong, from the word panel or the script. It stays corrected.
+- Films teach the most used words first, leave out the English on words your level already covers, and say on the ticket how hard a film is.
+- Films answer the moment they hear the word, ask for the whole line when one short word is hard to catch, and switch to picking from four words when a phone's microphone goes quiet.
+- Three short scenes for a first visit (the park, the konbini, the train to the sea), played as a paper puppet theatre with recorded voices. Voices from VOICEVOX Nemo, put together with the sounds by `scripts/scenes/build-audio.mjs`.
+- Watch in Japanese, from the Immerse tab: paste a YouTube link, get a ticket, and find the films you started. A bookmark sends a video over from YouTube on a computer.
+- A small night cinema for those videos. English is taped over new words and comes off as they come back, and the film stops at a blank until you say the word: ink fills one square per beat of what it hears. There is also a word panel, the script so far, slower repeats, and credits with the words you met and said.
+- Subtitles for public Japanese videos on YouTube: Google's Gemini listens 45 seconds at a time, Claude says what each word means in its line, and both are kept so the next viewer doesn't wait. Films, places and words are saved per learner, with a limit on new listening per day.
+- Japanese lines split into words on the server, each with its reading and a dictionary meaning, and `POST /api/speech/kana`, so an answer the microphone wrote in kanji can still be checked by sound.
+- Groundwork for watching Japanese videos (`lib/lingua/watch`): reads YouTube links and transcripts (pasted from YouTube, .srt or .vtt), and decides line by line which new word is shown in English, which one comes back without it, and which one the learner says.
 - Phrase cards on Immerse and Home: a shelf of twelve decks from everyday to rare, a page for each, and what's due today. The word of the day now changes daily and can be heard. Deleting an account also clears its cards from the phone.
 - A short conversation for each deck: あ says a line, you say yours. The other person's English stays under tape until you lift it, and the whole talk plays back at the end.
 - Karuta by ear: a daruma reads a phrase and you take its card, before it finishes if you can. Cards that start alike share the mat, the sound that decides it is marked in gold, and some phrases aren't there at all. Learning and review rounds are built around it.
@@ -67,6 +86,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Kana choices for sign reading questions; finger-sized find-it tap padding.
 
 ### Changed
+- The privacy policy covers films: when the microphone opens, what goes to Google and Anthropic, and what Lingua keeps. The API, database and App Store guides cover them too.
 - Browser tests in CI run against a production build, so no page reloads in the middle of a test.
 - iOS app loads the live site at https://lingua-xi-rust.vercel.app by default.
 - README is redone in the app's look: an animated banner where あ writes itself and the mascots play catch, Playwright-captured GIFs of tracing and the tab throw, phone screenshots, and kana-numbered sections. Social preview image in `docs/readme/`.

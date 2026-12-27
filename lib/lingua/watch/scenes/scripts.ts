@@ -1,0 +1,138 @@
+import type { WatchWord } from "../types";
+import type { SceneId, SceneScript } from "./types";
+
+/** `text|reading|meaning|base`, as little as each word needs. A word is only taught when it has a base. */
+const w = (...words: string[]): WatchWord[] =>
+  words.map((entry) => {
+    const [text, reading, meaning, base] = entry.split("|");
+    return { text, ...(reading ? { reading } : {}), ...(meaning ? { meaning } : {}), ...(base ? { base } : {}) };
+  });
+
+const park: SceneScript = {
+  id: "park",
+  title: "公園",
+  reading: "こうえん",
+  english: "The park",
+  teaser: "いっちゃん wants to be thrown. Higher. No, higher.",
+  tail: 3200,
+  lines: [
+    { id: "park-01", who: "i", gap: 3400, en: "Hey, let's go to the park!", words: w("ねえ||hey", "、", "公園|こうえん|park|公園", "に", "行こう|いこう|let's go|行く", "！") },
+    { id: "park-02", who: "a", gap: 700, en: "Sure. I love the park.", words: w("いいね||sounds good", "。", "公園|こうえん|park|公園", "、", "大好き|だいすき|love|大好き", "。") },
+    { id: "park-03", who: "i", gap: 3000, en: "Look, there's a dog!", words: w("見て|みて|look|見る", "、", "犬|いぬ|dog|犬", "が", "いる||there is", "！") },
+    { id: "park-04", who: "a", gap: 900, en: "You're right. What a cute dog.", words: w("ほんとだ||you're right", "。", "かわいい||cute|かわいい", "犬|いぬ|dog|犬", "だね", "。") },
+    { id: "park-05", who: "i", gap: 800, en: "Hey, Acchan. Do the usual.", words: w("ねえ||hey", "、", "あっちゃん", "。", "いつもの||the usual", "、", "やって||do it", "。") },
+    { id: "park-06", who: "a", gap: 700, en: "OK. Here comes the throw!", words: w("いいよ||OK", "。", "じゃあ||then", "、", "投げる|なげる|throw|投げる", "よ", "！") },
+    { id: "park-07", who: "i", gap: 900, en: "Whoa, it's high!", words: w("わあ||wow", "、", "高い|たかい|high|高い", "！") },
+    { id: "park-08", who: "a", gap: 1300, en: "Higher?", words: w("もっと||more|もっと", "高く|たかく|high|高い", "？") },
+    { id: "park-09", who: "i", gap: 700, en: "Yeah, throw me higher!", words: w("うん||yeah", "、", "もっと||more|もっと", "高く|たかく|high|高い", "投げて|なげて|throw|投げる", "！") },
+    { id: "park-10", who: "a", gap: 700, en: "Here we go. Ready, set!", words: w("いくよ||here I go", "。", "せーの||ready, set", "！") },
+    { id: "park-11", who: "i", gap: 1700, en: "Whoa, the sky is close!", words: w("わあ||wow", "、", "空|そら|sky|空", "が", "近い|ちかい|close|近い", "！") },
+    { id: "park-12", who: "a", gap: 1900, en: "Huh? They're not coming down.", words: w("あれ||huh", "？", "落ちてこない|おちてこない|not coming down", "。") },
+    { id: "park-13", who: "i", gap: 1600, en: "Help! I'm up in the tree.", words: w("助けて|たすけて|help|助ける", "！", "木|き|tree|木", "の", "上|うえ|top|上", "だよ", "。") },
+    { id: "park-14", who: "a", gap: 900, en: "Haha. Even the dog is laughing.", words: w("あはは", "。", "犬|いぬ|dog|犬", "も||too", "笑ってる|わらってる|laughing|笑う", "よ", "。") },
+    { id: "park-15", who: "i", gap: 1300, en: "The sky is pretty, though.", words: w("でも||but", "、", "空|そら|sky|空", "が", "きれい||pretty|きれい", "。") },
+    { id: "park-16", who: "a", gap: 1000, en: "Let's come to the park again.", words: w("また||again|また", "公園|こうえん|park|公園", "に", "来よう|こよう|let's come|来る", "ね", "。") },
+  ],
+  sounds: [
+    { name: "clappers", line: "park-01", from: "start", at: -3300 },
+    { name: "steps", line: "park-02", from: "end", at: 350 },
+    { name: "birds", line: "park-02", from: "end", at: 900 },
+    { name: "hop", line: "park-03", from: "start", at: -420 },
+    { name: "hop", line: "park-06", from: "start", at: -520 },
+    { name: "up", line: "park-06", from: "end", at: 260 },
+    { name: "down", line: "park-07", from: "end", at: 60 },
+    { name: "thud", line: "park-07", from: "end", at: 640 },
+    { name: "up", line: "park-10", from: "end", at: 260 },
+    { name: "birds", line: "park-10", from: "end", at: 900 },
+    { name: "leaves", line: "park-13", from: "start", at: -1200 },
+    { name: "leaves", line: "park-14", from: "end", at: 200 },
+    { name: "birds", line: "park-15", from: "start", at: -900 },
+    { name: "clap", line: "park-16", from: "end", at: 1500 },
+  ],
+};
+
+const konbini: SceneScript = {
+  id: "konbini",
+  title: "コンビニ",
+  reading: "コンビニ",
+  english: "The corner shop",
+  teaser: "One rice ball, one bottle of water, one misunderstanding.",
+  tail: 3400,
+  lines: [
+    { id: "konbini-01", who: "d", gap: 4000, en: "Welcome.", words: w("いらっしゃいませ||welcome", "。") },
+    { id: "konbini-02", who: "i", gap: 1300, en: "I'm hungry. I want a rice ball.", words: w("おなか||tummy|おなか", "すいた||empty", "。", "おにぎり||rice ball|おにぎり", "食べたい|たべたい|want to eat|食べる", "。") },
+    { id: "konbini-03", who: "a", gap: 900, en: "Which rice ball would you like?", words: w("おにぎり||rice ball|おにぎり", "は", "、", "何|なに|which", "が", "いい||good", "？") },
+    { id: "konbini-04", who: "i", gap: 900, en: "One salmon rice ball!", words: w("鮭|さけ|salmon|鮭", "の", "おにぎり||rice ball|おにぎり", "、", "ひとつ||one|ひとつ", "！") },
+    { id: "konbini-05", who: "a", gap: 900, en: "Then let's buy water too.", words: w("じゃあ||then", "、", "水|みず|water|水", "も||too", "買おう|かおう|let's buy|買う", "。") },
+    { id: "konbini-06", who: "i", gap: 1300, en: "The water's cold!", words: w("水|みず|water|水", "、", "冷たい|つめたい|cold|冷たい", "！") },
+    { id: "konbini-07", who: "a", gap: 1500, en: "These, please.", words: w("これ||these", "、", "お願いします|おねがいします|please|お願いします", "。") },
+    { id: "konbini-08", who: "d", gap: 1500, en: "That's three hundred yen in total.", words: w("全部|ぜんぶ|total|全部", "で", "、", "三百円|さんびゃくえん|300 yen|三百円", "です", "。") },
+    { id: "konbini-09", who: "i", gap: 900, en: "Three hundred yen in total? That's cheap!", words: w("全部|ぜんぶ|total|全部", "で", "三百円|さんびゃくえん|300 yen|三百円", "？", "安い|やすい|cheap|安い", "！") },
+    { id: "konbini-10", who: "d", gap: 1000, en: "Do you need a bag?", words: w("袋|ふくろ|bag|袋", "は", "いります||need", "か", "？") },
+    { id: "konbini-11", who: "a", gap: 800, en: "No bag, thanks.", words: w("袋|ふくろ|bag|袋", "は", "大丈夫|だいじょうぶ|fine|大丈夫", "です", "。") },
+    { id: "konbini-12", who: "d", gap: 1200, en: "Shall I heat it up?", words: w("温めます|あたためます|heat up|温める", "か", "？") },
+    { id: "konbini-13", who: "i", gap: 700, en: "What? Don't heat me up!", words: w("えっ||what?", "、", "僕|ぼく|me|僕", "は", "温めないで|あたためないで|don't heat up|温める", "！") },
+    { id: "konbini-14", who: "d", gap: 900, en: "No, I meant the rice ball.", words: w("いえ||no", "、", "おにぎり||rice ball|おにぎり", "です", "。") },
+    { id: "konbini-15", who: "i", gap: 900, en: "Phew, that startled me.", words: w("ああ||phew", "、", "びっくりした||got a fright|びっくりする", "。") },
+    { id: "konbini-16", who: "d", gap: 1900, en: "Thank you very much.", words: w("ありがとうございました||thank you very much", "。") },
+  ],
+  sounds: [
+    { name: "clappers", line: "konbini-01", from: "start", at: -3900 },
+    { name: "doorbell", line: "konbini-01", from: "start", at: -900 },
+    { name: "tummy", line: "konbini-02", from: "start", at: -1000 },
+    { name: "pop", line: "konbini-04", from: "end", at: 150 },
+    { name: "pop", line: "konbini-05", from: "end", at: 250 },
+    { name: "shiver", line: "konbini-06", from: "start", at: -500 },
+    { name: "steps", line: "konbini-06", from: "end", at: 250 },
+    { name: "beep", line: "konbini-07", from: "end", at: 350 },
+    { name: "beep", line: "konbini-07", from: "end", at: 850 },
+    { name: "hop", line: "konbini-13", from: "start", at: -350 },
+    { name: "ping", line: "konbini-15", from: "end", at: 500 },
+    { name: "doorbell", line: "konbini-16", from: "end", at: 500 },
+    { name: "clap", line: "konbini-16", from: "end", at: 1800 },
+  ],
+};
+
+const train: SceneScript = {
+  id: "train",
+  title: "電車",
+  reading: "でんしゃ",
+  english: "The train to the sea",
+  teaser: "A day at the sea, if somebody can stay awake.",
+  tail: 3400,
+  lines: [
+    { id: "train-01", who: "i", gap: 3700, en: "Today's the day we go to the sea!", words: w("今日|きょう|today|今日", "は", "海|うみ|sea|海", "に", "行く|いく|go|行く", "日|ひ|day", "！") },
+    { id: "train-02", who: "a", gap: 700, en: "Icchan, did you buy the tickets?", words: w("いっちゃん", "、", "切符|きっぷ|tickets|切符", "は", "買った|かった|bought|買う", "？") },
+    { id: "train-03", who: "i", gap: 700, en: "I did. Here, your ticket, Acchan.", words: w("買った|かった|bought|買う", "よ", "。", "はい||here", "、", "あっちゃん", "の", "切符|きっぷ|ticket|切符", "。") },
+    { id: "train-04", who: "d", gap: 1900, en: "The train will be arriving shortly.", words: w("まもなく||shortly", "、", "電車|でんしゃ|train|電車", "が", "まいります||is coming", "。") },
+    { id: "train-05", who: "i", gap: 1900, en: "Wow, the train! It's fast!", words: w("わあ||wow", "、", "電車|でんしゃ|train|電車", "だ", "！", "速い|はやい|fast|速い", "！") },
+    { id: "train-06", who: "a", gap: 1300, en: "Let's get on. I'd like a window seat.", words: w("乗ろう|のろう|let's get on|乗る", "。", "窓|まど|window|窓", "の", "席|せき|seat|席", "が", "いいな||would be nice", "。") },
+    { id: "train-07", who: "d", gap: 4200, en: "Next stop, Sea Station. Sea Station.", words: w("次|つぎ|next|次", "は", "、", "海|うみ|sea|海", "の", "駅|えき|station|駅", "、", "海|うみ|sea|海", "の", "駅|えき|station|駅", "です", "。") },
+    { id: "train-08", who: "a", gap: 1100, en: "We get off at the next station.", words: w("次|つぎ|next|次", "の", "駅|えき|station|駅", "で", "降りる|おりる|get off|降りる", "よ", "。") },
+    { id: "train-09", who: "i", gap: 2500, en: "Look, you can see the sea from the window!", words: w("見て|みて|look|見る", "、", "窓|まど|window|窓", "から||from", "海|うみ|sea|海", "が", "見える|みえる|can be seen|見える", "！") },
+    { id: "train-10", who: "i", gap: 2300, en: "We're at the station. Huh? Fast asleep.", words: w("駅|えき|station|駅", "に", "着いた|ついた|arrived|着く", "よ", "。", "あれ||huh", "？", "寝てる|ねてる|asleep|寝る", "。") },
+    { id: "train-11", who: "i", gap: 900, en: "Wake up! We're getting off!", words: w("起きて|おきて|wake up|起きる", "！", "降りる|おりる|get off|降りる", "よ", "！") },
+    { id: "train-12", who: "i", gap: 1200, en: "So heavy! Somebody help!", words: w("重い|おもい|heavy|重い", "！", "誰か|だれか|somebody|誰か", "、", "助けて|たすけて|help|助ける", "！") },
+    { id: "train-13", who: "d", gap: 1500, en: "The doors are closing. Please be careful.", words: w("ドア||doors|ドア", "が", "閉まります|しまります|are closing|閉まる", "。", "ご注意|ごちゅうい|careful", "ください||please", "。") },
+    { id: "train-14", who: "a", gap: 4400, en: "Oh, the sea! Good morning.", words: w("あ", "、", "海|うみ|sea|海", "だ", "！", "おはよう||good morning|おはよう", "。") },
+    { id: "train-15", who: "i", gap: 900, en: "Good morning? Really?", words: w("おはよう||good morning|おはよう", "、", "じゃない||it's not", "よ", "！") },
+  ],
+  sounds: [
+    { name: "clappers", line: "train-01", from: "start", at: -3600 },
+    { name: "pop", line: "train-03", from: "end", at: 150 },
+    { name: "announce", line: "train-04", from: "start", at: -1500 },
+    { name: "train", line: "train-04", from: "end", at: 100 },
+    { name: "steps", line: "train-06", from: "end", at: 250 },
+    { name: "doors", line: "train-06", from: "end", at: 1500 },
+    { name: "announce", line: "train-07", from: "start", at: -1500 },
+    { name: "snore", line: "train-09", from: "end", at: 500 },
+    { name: "snore", line: "train-10", from: "end", at: -200 },
+    { name: "hop", line: "train-11", from: "start", at: -350 },
+    { name: "doors", line: "train-13", from: "end", at: 500 },
+    { name: "thud", line: "train-13", from: "end", at: 1700 },
+    { name: "waves", line: "train-13", from: "end", at: 1900 },
+    { name: "clap", line: "train-15", from: "end", at: 1700 },
+  ],
+};
+
+export const SCRIPTS: Record<SceneId, SceneScript> = { park, konbini, train };

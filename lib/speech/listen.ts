@@ -40,6 +40,8 @@ export interface Listening {
   stop: () => void;
   /** Cancel. `result` settles straight away as "aborted". */
   abort: () => void;
+  /** The answer no longer matters: free the microphone as fast as this phone can take. Use it when another turn may follow. */
+  letGo: () => void;
 }
 
 /* The parts of the Web Speech API we use. TypeScript's DOM types don't include it. */
@@ -148,7 +150,7 @@ export function listenJapanese({ expect, onStart, onInterim, until, quietMs = 13
   if (!Ctor) {
     settle({ ok: false, error: "unsupported" });
     release();
-    return { result, released, stop: () => {}, abort: () => {} };
+    return { result, released, stop: () => {}, abort: () => {}, letGo: () => {} };
   }
 
   let rec: Recognition | undefined;
@@ -271,6 +273,12 @@ export function listenJapanese({ expect, onStart, onInterim, until, quietMs = 13
       drop();
       // Safari sometimes skips the end event after an abort.
       setTimeout(release, 600);
+    },
+    letGo: () => {
+      if (!fragile) return listening.abort();
+      // Still saying "go ahead": then the turn never has to open.
+      if (!rec) cue?.cancel();
+      stop();
     },
   };
   current = listening;

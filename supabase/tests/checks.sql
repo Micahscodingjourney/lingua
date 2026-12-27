@@ -470,6 +470,151 @@ begin
 end $$;
 reset role;
 
+-- 10. Watch: videos, words, and what only the server may touch ---------------
+set role service_role;
+insert into watch_cache (key, lines) values ('heard:1:abc', '[]');
+insert into video_words (user_id, base, reading, meaning, rung, best) values
+  ('00000000-0000-0000-0000-00000000000a', '公園', 'こうえん', 'park', 2, 2),
+  ('00000000-0000-0000-0000-00000000000b', '犬', 'いぬ', 'dog', 1, 1);
+-- "I know this word" moves it to the top without the XP that saying it earns.
+update video_words set rung = 4 where base = '犬';
+do $$
+declare
+  a uuid := '00000000-0000-0000-0000-00000000000a';
+  b uuid := '00000000-0000-0000-0000-00000000000b';
+  d date := '2026-12-27';
+begin
+  assert use_watch_stretch(a, d, 'heard', 2), 'first stretch';
+  assert use_watch_stretch(a, d, 'heard', 2), 'second stretch';
+  assert not use_watch_stretch(a, d, 'heard', 2), 'third stretch is over the limit';
+  assert (select stretches from watch_usage where day = d) = 2, 'a refused stretch is not counted';
+  assert use_watch_stretch(a, d, 'explained', 2), 'meanings are counted apart from subtitles';
+  assert use_watch_stretch(b, d, 'heard', 2), 'limits are per learner';
+  assert use_watch_stretch(a, d + 1, 'heard', 2), 'and per day';
+  assert not use_watch_stretch(a, d + 2, 'heard', 0), 'a limit of zero allows nothing';
+
+  perform return_watch_stretch(a, d, 'heard');
+  assert use_watch_stretch(a, d, 'heard', 2), 'a stretch given back can be used again';
+  assert not use_watch_stretch(a, d, 'heard', 2), 'but only once';
+  perform return_watch_stretch(b, d, 'heard');
+  perform return_watch_stretch(b, d, 'heard');
+  assert (select stretches from watch_usage where user_id = b and day = d) = 0, 'giving back stops at zero';
+end $$;
+
+-- A sitting is saved all at once: place, words and XP.
+do $$
+declare
+  a     uuid := '00000000-0000-0000-0000-00000000000a';
+  film  text := 'dQw4w9WgXcQ';
+  one   uuid := '11111111-1111-4111-8111-111111111111';
+  day   date := '2027-01-05';
+  said  jsonb := '[{"base":"公園","reading":"こうえん","meaning":"park","rung":3,"best":3,"seen":1,"said":1,"missed":0,"at_ms":900,"was":0},
+                   {"base":"駅","reading":"えき","meaning":"station","rung":1,"best":0,"seen":1,"said":0,"missed":0,"at_ms":null,"was":null}]';
+  v     watched_videos%rowtype;
+  xp0   int;
+  xp1   int;
+  n     int;
+  ok    boolean;
+begin
+  perform award_xp(a, 0, day);
+  select xp into xp0 from profiles where user_id = a;
+
+  n := save_watching(a, film, '{"title":"A walk","position_ms":1500,"script":[{"start":0,"end":2000,"text":"公園です"}]}', array[one], said, 3, null, day);
+  assert n = 3, 'a first save gives the XP for its words, got ' || coalesce(n::text, 'null');
+  select * into v from watched_videos where user_id = a;
+  assert v.title = 'A walk' and v.position_ms = 1500 and jsonb_array_length(v.script) = 1 and v.finished_at is null, 'the place is saved';
+  assert (select rung from video_words where user_id = a and base = '公園') = 3, 'a word moved up';
+  assert (select count(*) from video_words where user_id = a) = 2, 'a new word was added';
+
+  -- The same batch again, or words that moved in the meantime: nothing happens.
+  assert save_watching(a, film, '{"position_ms":1}', array[one], '[]', 3, null, day) is null, 'a batch counts once';
+  assert save_watching(a, film, '{"position_ms":1}', array[gen_random_uuid()], said, 3, null, day) is null, 'another device was faster';
+  assert (select position_ms from watched_videos where user_id = a) = 1500, 'and then nothing is saved';
+
+  -- What isn't mentioned stays, and null empties.
+  assert save_watching(a, film, '{"channel":"Hana","script":null,"fixes":[{"start":0,"text":"公園だよ"},{"start":2000,"text":""}]}', '{}', '[]', 0, null, day) = 0, 'a save without words';
+  select * into v from watched_videos where user_id = a;
+  assert v.title = 'A walk' and v.channel = 'Hana' and v.script is null and jsonb_array_length(v.fixes) = 2, 'only what was sent changed';
+
+  -- The end of a scene pays once.
+  assert save_watching(a, 'park', '{"position_ms":0}', '{}', '[]', 0, 10, day) = 10, 'the end of a scene';
+  assert save_watching(a, 'park', '{}', '{}', '[]', 0, 10, day) = 0, 'reached again';
+  select xp into xp1 from profiles where user_id = a;
+  assert xp1 = xp0 + 13, 'XP in the profile, got ' || xp1 - xp0;
+
+  for n in 1..60 loop perform save_watching(a, film, '{}', array[gen_random_uuid()], '[]', 0, null, day); end loop;
+  assert (select cardinality(saves) from watched_videos where user_id = a and video_id = film) = 50, 'only the newest ids are kept';
+
+  begin
+    perform save_watching(a, film, '{"fixes":{"start":0}}', '{}', '[]', 0, null, day);
+    ok := false;
+  exception when check_violation then ok := true; end;
+  assert ok, 'took corrections that are not a list';
+  begin
+    perform save_watching(a, 'not a video id', '{}', '{}', '[]', 0, null, day);
+    ok := false;
+  exception when check_violation then ok := true; end;
+  assert ok, 'took a bad video id';
+end $$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+do $$
+declare n int; ok boolean;
+begin
+  select count(*) into n from watched_videos; assert n = 2, 'sees own films, got ' || n;
+  begin
+    insert into watched_videos (user_id, video_id, finished_at) values (auth.uid(), 'konbini', now());
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'finished a scene without the server';
+  begin
+    delete from watched_videos;
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'forgot a finished scene, to be paid again';
+
+  select count(*) into n from video_words; assert n = 2, 'sees own words only, got ' || n;
+  begin
+    update video_words set rung = 4, best = 4;
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'moved own word up without saying it';
+  begin
+    delete from video_words;
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'forgot a word, to be paid again';
+  begin
+    perform save_watching(auth.uid(), 'park', '{}', '{}', '[]', 500, null, '2027-01-05');
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'called the saving function';
+  begin
+    perform 1 from watch_cache;
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'read the subtitle cache';
+  begin
+    perform use_watch_stretch(auth.uid(), '2026-12-27', 'heard', 100);
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'called a server function';
+  begin
+    perform return_watch_stretch(auth.uid(), '2026-12-27', 'heard');
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'gave themselves a stretch back';
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+do $$
+declare n int;
+begin
+  select count(*) into n from watched_videos; assert n = 0, 'another learner''s shelf is private';
+end $$;
+reset role;
+
 select tier, count(*) as modules, sum(n) as characters
 from (select m.tier, m.sort_order, count(c.id) n from modules m join characters c on c.module_id = m.id group by m.id) t
 group by tier order by min(sort_order);

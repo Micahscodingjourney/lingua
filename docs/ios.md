@@ -144,13 +144,14 @@ In App Store Connect › your app:
 **App Information**
 - Subtitle: e.g. "Trace kana and kanji stroke by stroke"
 - Category: Education
-- Age Rating: answer the questionnaire (all "None"/"No" for Lingua)
+- Age Rating: answer the questionnaire ("None"/"No" to everything except **Advertising**: YouTube's player can show ads in films)
 - Privacy Policy URL: `https://YOUR-ADDRESS/privacy`
 
 **App Privacy** › Get Started. Answer "Yes, we collect data", then tick:
 - Contact Info › **Email Address** and **Name**: App Functionality, linked to the user, not used for tracking
 - Identifiers › **User ID**: App Functionality, linked, not tracking
-- User Content › **Other User Content** (traced strokes, answers): App Functionality, linked, not tracking
+- User Content › **Other User Content** (traced strokes, answers, pasted transcripts): App Functionality, linked, not tracking
+- Usage Data › **Product Interaction** (films opened and where you stopped): App Functionality, linked, not tracking
 - Everything else: not collected. That includes audio: the phone turns speech into text, and Lingua only uses the text to check the answer
 
 **Version page (1.0 Prepare for Submission)**
@@ -160,7 +161,7 @@ In App Store Connect › your app:
 - Build: pick the TestFlight build
 - **App Review Information**: no demo account needed (reviewers can use Sign in with Apple). Paste this in Notes:
 
-  > Lingua teaches Japanese handwriting. Sign in with Apple or Google. Native features: Sign in with Apple, Taptic Engine feedback while tracing characters (Home › Free writing), speaking practice with speech recognition (Immerse › Phrase cards), daily practice reminders via local notifications (dashboard card), offline screen, and in-app account deletion (Dashboard › Account).
+  > Lingua teaches Japanese handwriting. Sign in with Apple or Google. Native features: Sign in with Apple, Taptic Engine feedback while tracing characters (Home › Free writing), speaking practice with speech recognition (Immerse › Phrase cards), daily practice reminders via local notifications (dashboard card), offline screen, and in-app account deletion (Dashboard › Account). Watch in Japanese (Immerse tab) plays public YouTube videos that the learner picks, in YouTube's own embedded player: nothing covers it, nothing is downloaded, and nothing is charged or rewarded for watching. The three short scenes on that page are our own work. The microphone is only for checking spoken answers, and recordings are never kept.
 
 - Pricing and Availability: Free. For EU countries, App Store Connect asks you to declare whether you're a "trader" under the Digital Services Act; answer it, or untick the EU countries for now if you're unsure.
 

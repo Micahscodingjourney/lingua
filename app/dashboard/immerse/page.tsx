@@ -1,5 +1,6 @@
 import { ImmerseCard, ImmerseRow } from "@/components/lingua/ImmerseCard";
 import { Reveal } from "@/components/lingua/Reveal";
+import { Trailer } from "@/components/lingua/watch/Trailer";
 import { Card, Fan, JapaneseFace } from "@/components/phrases/Karuta";
 import { getPhrase } from "@/lib/phrases";
 
@@ -26,6 +27,22 @@ export default function ImmersePage() {
             </span>
           ))}
         </h1>
+      </Reveal>
+
+      <Reveal order={1} className="mb-5">
+        <ImmerseCard
+          href="/dashboard/watch"
+          eyebrow="Night cinema"
+          title="Watch in Japanese"
+          body="Bring any YouTube video. New words come in English first, then it's your turn to say them."
+          cta="Pick a film"
+          art={
+            <div className="relative -mx-5 -mt-5 mb-5 overflow-hidden bg-night">
+              <div className="night-sky absolute inset-0" />
+              <Trailer className="relative pt-3" />
+            </div>
+          }
+        />
       </Reveal>
 
       <Reveal order={2} className="mb-9">

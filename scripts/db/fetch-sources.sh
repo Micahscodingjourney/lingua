@@ -2,6 +2,7 @@
 # Downloads the source datasets used by build-seed.mjs into .data/ (git-ignored).
 #   KANJIDIC2 + JMdict (common) as JSON: scriptin/jmdict-simplified, CC BY-SA 4.0 (EDRDG)
 #   JLPT levels (jlpt_new, Jonathan Waller's lists): davidluzgouveia/kanji-data, MIT
+#   How often words are used: rspeer/wordfreq, CC BY-SA 4.0
 # Override the release with JMDICT_SIMPLIFIED_TAG=3.6.2+20261208010459
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -25,5 +26,7 @@ done
 
 curl -fsSL -o jlpt-kanji.json \
   https://raw.githubusercontent.com/davidluzgouveia/kanji-data/master/kanji.json
+curl -fsSL --create-dirs -o wordfreq/large_ja.msgpack.gz \
+  https://raw.githubusercontent.com/rspeer/wordfreq/v3.0.2/wordfreq/data/large_ja.msgpack.gz
 echo "$TAG" > jmdict-simplified.version
 ls -la
