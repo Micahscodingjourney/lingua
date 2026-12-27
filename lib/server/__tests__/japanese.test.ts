@@ -18,6 +18,9 @@ describe("toWords", () => {
     ["早く起きられなかった", "早く[はやく] 起きられなかった[おきられなかった]"],
     ["日本人の友達", "日本人[にほんじん] の 友達[ともだち]"],
     ["本当にありがとうございました", "本当に[ほんとうに] ありがとうございました"],
+    ["何も食べませんでした。", "何[なに] も 食べませんでした[たべませんでした] 。"],
+    ["元気ではありませんでした", "元気[げんき] で は ありませんでした"],
+    ["昨日食べるんでした", "昨日[きのう] 食べる[たべる] んでした"],
   ])("keeps whole words together: %s", async (text, expected) => {
     expect(await show(text)).toBe(expected);
   });
@@ -60,6 +63,9 @@ describe("toWords", () => {
     expect(await form("見てください")).toEqual({ please: true });
     expect(await form("美味しくなかった")).toEqual({ negative: true, past: true });
     expect(await form("回したら")).toBeUndefined();
+    expect(await form("行きませんでした")).toEqual({ negative: true, past: true });
+    expect(await form("わからん")).toEqual({ negative: true });
+    expect(await form("食べるんでした")).toBeUndefined();
   });
 
   it("reads counters the way people say them", async () => {

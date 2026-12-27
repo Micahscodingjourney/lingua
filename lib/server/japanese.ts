@@ -139,7 +139,11 @@ function takeEndings(tokens: IpadicFeatures[], i: number, group: Group): number 
       // 食べそう, 楽しそう
       (isSuffix(t) && t.pos_detail_2 === "助動詞語幹");
     const isTail = t.pos === "助詞" && TAILS.has(t.surface_form) && t.pos_detail_1 !== "格助詞" && t.pos_detail_1 !== "係助詞";
-    if (!isAuxiliary && !isHelper && !isTail) break;
+    // 食べませんでした is one word: the past of 食べません.
+    const isPolitePast = t.surface_form === "でし" && tokens[i + 1]?.surface_form === "た" && prev.surface_form === "ん" && group.tokens.at(-2)?.surface_form === "ませ";
+    if (!isAuxiliary && !isHelper && !isTail && !isPolitePast) break;
+    // 食べるんでした: after a whole verb, ん explains. It says "not" only after 食べませ or 知ら.
+    if (t.surface_form === "ん" && prev.conjugated_form === "基本形") break;
     // てほしい, ていい belong; a plain adjective after a noun doesn't.
     if (t.pos === "形容詞" && !afterTe && prev.pos !== "動詞") break;
 
