@@ -76,11 +76,14 @@ export async function fakeMicrophone(page: Page) {
       onresult: Handler = null;
       onerror: Handler = null;
       onend: Handler = null;
+      open = false;
       start() {
+        this.open = true;
         Object.assign(window, { __mic: this });
         setTimeout(() => this.onstart?.(), 30);
       }
       stop() {
+        this.open = false;
         setTimeout(() => this.onend?.(), 10);
       }
       abort() {

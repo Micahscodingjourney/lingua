@@ -33,6 +33,19 @@ export async function blockMic(page: Page) {
 export const refuse = (page: Page, code: number) => page.evaluate((data) => (window as unknown as Stage).__player.o.events.onError({ data }), code);
 export const filmTime = (page: Page) => page.evaluate(() => (window as unknown as Stage).__player.time());
 
+/** Expects the film to stand still for longer than an answer stays up. */
+export async function holdsStill(page: Page) {
+  const at = await filmTime(page);
+  await page.waitForTimeout(1800);
+  expect(await filmTime(page)).toBe(at);
+}
+/** The learner goes to another tab or app, or comes back. */
+export const switchApps = (page: Page, to: "hidden" | "visible") =>
+  page.evaluate((state) => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, to);
+
 /** The line the film stopped at, once its blank is listening. */
 export async function lineAtBlank(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Stop listening" }).waitFor();

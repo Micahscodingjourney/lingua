@@ -87,6 +87,8 @@ export class Show {
   private closed = false;
   private over = false;
   private lastLook = -Infinity;
+  /** What has the learner's attention instead of the film. */
+  private elsewhere = new Set<"panel" | "page">();
   /** The transcript the learner brought, if they did. */
   private pasted: RawLine[] | null = null;
   /** One that couldn't be prepared yet. Nobody should have to copy it twice. */
@@ -265,10 +267,7 @@ export class Show {
       this.saver.mark({ fixes: this.fixes });
     }
     void this.saver.flush();
-    const asking = this.theater.getState().stage === "asking";
     await this.reels.fix(fix);
-    // The blank went with the old words. We had stopped the film for it, so play the line again as it is now.
-    if (asking && this.theater.getState().stage === "held") this.theater.jump(index);
   }
 
   /** Ask again for the part of the script that couldn't be prepared. */
@@ -331,7 +330,7 @@ export class Show {
     this.over = true;
     const { durationMs } = this.screen.info();
     const at = this.screen.now();
-    const finished = (lines.length > 0 && done.has(lines.length - 1)) || (!!durationMs && at > durationMs - NEARLY_OVER_MS);
+    const finished = (this.theater.complete && done.has(lines.length - 1)) || (!!durationMs && at > durationMs - NEARLY_OVER_MS);
     this.save(finished);
     void this.saver.flush();
   };
@@ -347,11 +346,24 @@ export class Show {
     this.saver.mark(place);
   }
 
-  /** The learner looks away: hold the video, and save in case they don't come back. */
+  private look(at: "panel" | "page", away: boolean) {
+    if (away) this.elsewhere.add(at);
+    else this.elsewhere.delete(at);
+    this.theater.setAway(this.elsewhere.size > 0);
+    this.ear.setAway(this.elsewhere.size > 0);
+  }
+  /** A panel opened over the film, or the last one closed. */
+  setReading(reading: boolean) {
+    this.look("panel", reading);
+  }
+  /** The learner goes to another tab or app, or leaves: hold everything, and save in case they don't come back. */
   away() {
-    this.theater.pause();
+    this.look("page", true);
     if (this.theater.getState().stage !== "credits") this.save();
     void this.saver.flush(true);
+  }
+  back() {
+    this.look("page", false);
   }
 
   close() {

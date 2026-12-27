@@ -58,8 +58,10 @@ export class Ear {
   /** Browsers that want a tap each time refuse to open by themselves. After two refusals, wait for the tap. */
   private refusals = 0;
   private networkFailures = 0;
-  /** A panel is open: the learner is reading, not answering. */
+  /** The learner is reading a panel, or in another app. */
   private away = false;
+  /** What they chose for this blank, against the usual. */
+  private choice: "say" | "pick" | null = null;
   private stop: () => void;
 
   constructor(
@@ -87,8 +89,23 @@ export class Ear {
   get speaking() {
     return this.options.on && !this.state.cannot;
   }
+  /** The learner picks this word from a list: by choice, after a few misses, or because speaking doesn't work here. */
+  get picking() {
+    const ask = this.theater.open();
+    if (!ask) return false;
+    if (!this.speaking) return true;
+    return this.choice ? this.choice === "pick" : ask.tries >= TRIES;
+  }
+  /** For this blank only. */
+  choose(way: "say" | "pick") {
+    this.choice = way;
+    if (way === "say") return this.tap();
+    this.close();
+    this.set({ note: null });
+  }
   setOn(on: boolean) {
     this.options.on = on;
+    this.choice = null;
     if (!on) this.close();
     // Someone who switches it back on wants another try, whatever went wrong before.
     if (on && this.state.cannot !== "unsupported") this.set({ cannot: null });
@@ -111,6 +128,7 @@ export class Ear {
     const blank = ask && `${ask.line}:${ask.word}`;
     if (blank !== this.blank) {
       this.blank = blank;
+      this.choice = null;
       this.wasReplaying = false;
       this.close();
       if (!blank) return;
@@ -128,7 +146,9 @@ export class Ear {
   private soon(ms: number) {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
-      if (this.speaking && !this.away && this.refusals < MAX_FAILURES) void this.open(false);
+      // While the line plays again, the microphone would hear the video.
+      if (this.theater.open()?.replaying || this.away || this.picking || this.refusals >= MAX_FAILURES) return;
+      void this.open(false);
     }, ms);
   }
 
@@ -243,6 +263,7 @@ export class Ear {
   }
 
   private giveUp(cannot: Cannot) {
+    this.choice = null;
     this.set({ cannot, note: { kind: "cannot" } });
   }
 

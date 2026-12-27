@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Films hold still while you read a panel or use another app, and go on when you're back. The microphone never opens while a line plays, and closes when you'd rather pick.
 - Before Google's Gemini listens to a video, Lingua asks once whether the learner is 18 or older, as Google's terms require. Pasting a transcript works at any age.
 - When something stops a film, the screen says what it is and puts what helps first: another try, signing in, or bringing the transcript.
 - Browser tests that play a film from link to credits, answering out loud, with stand-ins for YouTube and the microphone.

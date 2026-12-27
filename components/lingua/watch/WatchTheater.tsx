@@ -6,7 +6,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { splitMora } from "@/lib/speech/kana";
 import { cardFor } from "@/lib/lingua/watch/cards";
 import { choicesFor, cluesFor } from "@/lib/lingua/watch/clues";
-import { TRIES } from "@/lib/lingua/watch/ear";
 import { fitOf } from "@/lib/lingua/watch/fit";
 import { rungOf } from "@/lib/lingua/watch/ladder";
 import { coachOnce, getPrefs, type Prefs } from "@/lib/lingua/watch/memory";
@@ -18,11 +17,11 @@ import { askFor, cheerFor, NO_CAPTIONS, SO_PICK } from "@/lib/lingua/watch/words
 import { Audience, type Company, type Mood } from "./Audience";
 import { Note, PickControls, PlayControls, SpeakControls, WaysOut } from "./Controls";
 import { Credits } from "./Credits";
-import { CloseIcon, ReelIcon, ScriptIcon, SettingsIcon, UpIcon } from "./icons";
+import { CloseIcon, PlayIcon, ReelIcon, ScriptIcon, SettingsIcon, UpIcon } from "./icons";
 import { LineView } from "./Line";
 import { Lobby } from "./Lobby";
 import { MicCheck } from "./MicCheck";
-import { Sheet } from "./parts";
+import { NightButton, Sheet } from "./parts";
 import { ScriptPaste } from "./ScriptPaste";
 import { FixSheet, ScriptList, SettingsSheet, WordSheet } from "./Sheets";
 import { Squares, type SquaresState } from "./Squares";
@@ -130,8 +129,6 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
   const changePrefs = (patch: Partial<Prefs>) => setPrefs(show.setPrefs(patch));
   const [peek, setPeek] = useState(-1);
   const [begun, setBegun] = useState<"no" | "mic" | "yes">("no");
-  /** For one blank: say it or pick it, when the learner chose against the usual. */
-  const [way, setWay] = useState<{ line: number; pick: boolean } | null>(null);
   const [wrong, setWrong] = useState<{ line: number; words: ReadonlySet<string> }>({ line: -1, words: new Set() });
 
   const { stage, lines, plans, line, ask, done } = film;
@@ -149,7 +146,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
   const lineBeats = useMemo(() => (now ? now.words.reduce((n, w) => n + splitMora(kanaOf(w) ?? "").length, 0) : 0), [now]);
   const wanted = askFor({ beats: beats.length, lineBeats, tries: ask?.tries ?? 0 });
   const clues = blankWord ? cluesFor(plan.support, ask ? ask.hints + ask.tries : 0, beats.length) : null;
-  const picking = open && (way?.line === line ? way.pick : !ear.speaking || ask.tries >= TRIES);
+  const picking = open && ear.picking;
   const choices = useMemo(() => (picking && blankAt >= 0 ? choicesFor(lines, line, blankAt) : []), [picking, lines, line, blankAt]);
   const waitingForWord = blankAt >= 0 && !done.has(line) && (!asking || open);
   const squares: SquaresState = !asking ? "ahead" : hearing.mic === "listening" ? "listening" : ask.status !== "open" && hearing.mic === "off" && !ask.replaying ? "wrong" : "live";
@@ -172,9 +169,9 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
                   ? "puzzled"
                   : "yourTurn";
   useEffect(() => onMood(mood), [mood, onMood]);
-  const inside = stage !== "lobby" && stage !== "credits" && !info.problem;
+  const inside = stage !== "lobby" && stage !== "credits" && !info.problem && !info.needsTap;
   useEffect(() => onInside(inside), [inside, onInside]);
-  useEffect(() => ear.setAway(!!sheet), [ear, sheet]);
+  useEffect(() => show.setReading(!!sheet), [show, sheet]);
 
   // ---------- what the learner can do ----------
   const toggle = () => (stage === "rolling" ? theater.pause() : theater.play());
@@ -271,7 +268,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
       </div>
     );
 
-  if (info.needsTap) return <TapTheScreen className={slot} />;
+  if (info.needsTap) return <OneMoreTap className={slot} onPlay={youtube ? undefined : () => (asking ? theater.again() : theater.play())} />;
 
   // ---------- the film ----------
   const before = lines[line - 1];
@@ -381,20 +378,14 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
                       extra={
                         prefs.quiet || (hearing.cannot && hearing.cannot !== "silent")
                           ? { label: "Hear it again", onClick: () => theater.again() }
-                          : {
-                              label: hearing.cannot ? "Try speaking" : "Say it instead",
-                              onClick: () => {
-                                setWay({ line, pick: false });
-                                ear.tap();
-                              },
-                            }
+                          : { label: hearing.cannot ? "Try speaking" : "Say it instead", onClick: () => ear.choose("say") }
                       }
                     />
                   </>
                 ) : (
                   <>
                     <SpeakControls ask={ask} ear={hearing} canHint={canHint} onAgain={() => theater.again()} onMic={() => ear.tap()} onHint={() => theater.hint()} />
-                    <WaysOut onShow={() => theater.reveal()} onSkip={() => theater.skip()} extra={{ label: "Pick it instead", onClick: () => setWay({ line, pick: true }) }} />
+                    <WaysOut onShow={() => theater.reveal()} onSkip={() => theater.skip()} extra={{ label: "Pick it instead", onClick: () => ear.choose("pick") }} />
                   </>
                 )
               ) : (
@@ -490,9 +481,20 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
   );
 }
 
-/** Some browsers only start a video when the video itself is tapped. */
-function TapTheScreen({ className }: { className: string }) {
+/** Some browsers want one more tap before anything plays. For a YouTube video, only a tap on the video itself will do. */
+function OneMoreTap({ className, onPlay }: { className: string; onPlay?: () => void }) {
   const still = useReducedMotion();
+  if (onPlay)
+    return (
+      <div role="status" className={`${className} flex flex-col items-center gap-3 px-5 pt-10 text-center`}>
+        <p className="font-display text-xl">One more tap</p>
+        <p className="mb-2 max-w-xs text-sm leading-snug text-balance text-[#a9bab0]">Your browser is holding the sound back.</p>
+        <NightButton onClick={onPlay}>
+          <PlayIcon size={22} />
+          Play the film
+        </NightButton>
+      </div>
+    );
   return (
     <div role="status" className={`${className} flex flex-col items-center gap-3 px-5 pt-10 text-center`}>
       <motion.span aria-hidden="true" className="text-kin-light" animate={still ? {} : { y: [0, -8, 0] }} transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}>

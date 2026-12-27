@@ -179,6 +179,20 @@ describe("listening at a blank", () => {
     expect(mic.opened).toBe(2);
   });
 
+  it("stays closed while the line plays again, whatever else wants it open", async () => {
+    const { mic, theater, ear, roll } = await atBlank();
+    theater.again();
+    await mic.letGo();
+    ear.setOn(true);
+    ear.setAway(true);
+    ear.setAway(false);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(mic.opened).toBe(1);
+    roll(3500);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(mic.opened).toBe(2);
+  });
+
   it("finishes early when the learner taps while talking", async () => {
     const { mic, ear } = await atBlank();
     mic.start();
@@ -192,6 +206,59 @@ describe("listening at a blank", () => {
     theater.skip();
     expect(mic.live).toBe(false);
     expect(ear.getState()).toMatchObject({ mic: "off" });
+  });
+});
+
+describe("picking instead", () => {
+  it("lets go of the microphone until the learner wants to speak again", async () => {
+    const { mic, theater, ear, roll } = await atBlank();
+    mic.start();
+    expect(ear.picking).toBe(false);
+    ear.choose("pick");
+    expect(ear.picking).toBe(true);
+    expect(mic.live).toBe(false);
+    await mic.letGo();
+    theater.again();
+    roll(3500);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(mic.opened).toBe(1);
+    ear.choose("say");
+    expect(ear.picking).toBe(false);
+    expect(mic.opened).toBe(2);
+  });
+
+  it("is only for this blank", async () => {
+    const { mic, theater, ear, roll, ask } = await atBlank();
+    ear.choose("pick");
+    await mic.letGo();
+    theater.skip();
+    roll(20_000);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(ask()?.line).toBe(2);
+    expect(ear.picking).toBe(false);
+    expect(mic.opened).toBe(2);
+  });
+
+  it("is offered after two misses, and then the microphone waits to be asked", async () => {
+    const { mic, theater, ear, roll } = await atBlank();
+    await mic.ends("ねこ");
+    await vi.advanceTimersByTimeAsync(1400);
+    roll(3500);
+    await vi.advanceTimersByTimeAsync(300);
+    await mic.ends("ねこ");
+    expect(ear.picking).toBe(true);
+    theater.again();
+    roll(5000);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(mic.opened).toBe(2);
+    ear.choose("say");
+    expect(mic.opened).toBe(3);
+    // Having asked for it, they get it back after a replay too.
+    theater.again();
+    await mic.letGo();
+    roll(5000);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(mic.opened).toBe(4);
   });
 });
 
@@ -245,9 +312,12 @@ describe("when listening doesn't work", () => {
     // Silence is nobody's mistake.
     expect(ask()?.tries).toBe(0);
 
-    ear.tap();
+    ear.choose("say");
     expect(ear.speaking).toBe(true);
+    expect(ear.picking).toBe(false);
     expect(mic.opened).toBe(4);
+    await mic.fails("no-speech");
+    expect(ear.picking).toBe(true);
   });
 
   it("starts counting again as soon as it hears something", async () => {

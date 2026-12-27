@@ -7,6 +7,8 @@ export class FakeScreen implements PlayerScreen {
   rate = 1;
   playing = false;
   disposed = false;
+  /** Set to an empty list, plays and pauses are only reported at `catchUp`, as slowly as a real player likes. */
+  late: ScreenEvent[] | null = null;
   private listener: (e: ScreenEvent) => void = () => {};
   private infoListener: () => void = () => {};
   private state: PlayerInfo = { ready: true, durationMs: null, needsTap: false, problem: null };
@@ -23,15 +25,22 @@ export class FakeScreen implements PlayerScreen {
     this.state = { ...this.state, ...patch };
     this.infoListener();
   }
+  private report(e: ScreenEvent) {
+    if (this.late) this.late.push(e);
+    else this.listener(e);
+  }
+  catchUp() {
+    for (let e = this.late?.shift(); e; e = this.late?.shift()) this.listener(e);
+  }
   play() {
     if (this.playing) return;
     this.playing = true;
-    this.listener("playing");
+    this.report("playing");
   }
   pause() {
     if (!this.playing) return;
     this.playing = false;
-    this.listener("paused");
+    this.report("paused");
   }
   seek(ms: number) {
     this.t = ms;

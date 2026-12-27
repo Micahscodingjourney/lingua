@@ -1,4 +1,4 @@
-import { blockMic, expect, filmTime, finishHere, lineAtBlank, refuse, say, startFilm, test, TITLE, TRANSCRIPT, VIDEO, withPrefs } from "./support/watch";
+import { blockMic, expect, filmTime, finishHere, holdsStill, lineAtBlank, refuse, say, startFilm, switchApps, test, TITLE, TRANSCRIPT, VIDEO, withPrefs } from "./support/watch";
 
 test("brings a video, and says the word the film waits for", async ({ page, saves }) => {
   await page.goto("/dashboard/immerse");
@@ -40,7 +40,9 @@ test("shows what it heard, and lets the learner pick the word instead", async ({
   await say(page, "ありがとう");
   await expect(page.getByText(/I heard 「ありがとう」/)).toBeVisible();
 
+  await page.getByRole("button", { name: "Stop listening" }).waitFor();
   await page.getByRole("button", { name: "Pick it instead" }).click();
+  expect(await page.evaluate(() => (window as unknown as { __mic: { open: boolean } }).__mic.open)).toBe(false);
   const choices = page.getByRole("group", { name: "Which word was it?" }).getByRole("button");
   await expect(choices).toHaveCount(4);
   // Readings sit above the kanji, so leave them out to compare with the line.
@@ -50,6 +52,26 @@ test("shows what it heard, and lets the learner pick the word instead", async ({
   await expect(choices.nth((right + 1) % 4)).toBeDisabled();
   await choices.nth(right).click();
   await expect(page.getByText("よし！")).toBeVisible();
+});
+
+test("waits while the learner reads a word's meaning, or looks at another app", async ({ page }) => {
+  await withPrefs(page, { pace: "speak" });
+  await startFilm(page);
+  const line = page.getByTestId("line");
+  await say(page, await lineAtBlank(page));
+  await expect(page.getByText("よし！")).toBeVisible();
+  // The film would go on in a moment, but not behind a panel.
+  await line.getByRole("button").first().click();
+  await holdsStill(page);
+  const stoppedAt = await filmTime(page);
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect.poll(() => filmTime(page)).toBeGreaterThan(stoppedAt);
+
+  await lineAtBlank(page);
+  await switchApps(page, "hidden");
+  await expect(page.getByRole("button", { name: "Speak", exact: true })).toBeVisible();
+  await switchApps(page, "visible");
+  await page.getByRole("button", { name: "Stop listening" }).waitFor();
 });
 
 test("keeps a word as a phrase card that leads back to its moment", async ({ page }) => {
@@ -91,6 +113,21 @@ test("plays one of Lingua's own scenes, voices and all", async ({ page }) => {
   await finishHere(page);
   await expect(page.getByText("Voices: VOICEVOX Nemo")).toBeVisible();
   await expect(page.getByRole("link", { name: /^Next:/ })).toBeVisible();
+});
+
+test("asks for one more tap when the browser holds the sound back", async ({ page }) => {
+  await withPrefs(page, { pace: "watch" });
+  await page.addInitScript(() => {
+    const { play } = HTMLMediaElement.prototype;
+    let refusals = 2;
+    HTMLMediaElement.prototype.play = function () {
+      return refusals-- > 0 ? Promise.reject(new DOMException("Not now", "NotAllowedError")) : play.call(this);
+    };
+  });
+  await page.goto("/dashboard/watch/park");
+  await page.getByRole("button", { name: "Start the film" }).click();
+  await page.getByRole("button", { name: "Play the film" }).click();
+  await expect(page.getByTestId("line")).toBeVisible();
 });
 
 test("works from the keyboard", async ({ page, isMobile }) => {

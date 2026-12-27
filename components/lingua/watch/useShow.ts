@@ -27,18 +27,21 @@ export function useShow(box: RefObject<HTMLElement | null>, id: string, makeScre
       mine.tick();
       frame = requestAnimationFrame(tick);
     });
-    // Leaving the page or switching apps: hold the video and save.
-    const onHide = () => {
-      if (document.visibilityState === "hidden") mine.away();
-    };
-    document.addEventListener("visibilitychange", onHide);
-    window.addEventListener("pagehide", onHide);
+    // Leaving the page or switching apps: hold the film and save.
+    const leave = () => mine.away();
+    const back = () => mine.back();
+    const onVisibility = () => (document.visibilityState === "hidden" ? leave() : back());
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", leave);
+    // The browser can bring a page back just as it was left.
+    window.addEventListener("pageshow", back);
     // The show talks to the player outside React, so it can only be made here.
     setShow(mine);
     return () => {
       cancelAnimationFrame(frame);
-      document.removeEventListener("visibilitychange", onHide);
-      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("pageshow", back);
       mine.close();
       setShow(null);
     };

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WordEvent } from "../ladder";
-import { CHEER_MS, lineAt, SHOWN_MS, SLOW_RATE, stopPoint, Theater, type TheaterOptions } from "../theater";
+import { CHEER_MS, ECHO_MS, lineAt, SHOWN_MS, SLOW_RATE, stopPoint, Theater, type TheaterOptions } from "../theater";
 import type { WatchLine, WatchWord } from "../types";
 import { FakeScreen } from "./fakes";
 
@@ -100,14 +100,14 @@ describe("following the video", () => {
   });
 });
 
-describe("a blank", () => {
-  const atBlank = (options: Partial<TheaterOptions> = {}) => {
-    const h = open({ lines: PARK, ...options });
-    h.theater.play();
-    h.roll(12_500);
-    return h;
-  };
+function atBlank(options: Partial<TheaterOptions> = {}) {
+  const h = open({ lines: PARK, ...options });
+  h.theater.play();
+  h.roll(12_500);
+  return h;
+}
 
+describe("a blank", () => {
   it("holds the video right after the line, and waits", () => {
     const { state, screen, roll } = atBlank();
     expect(state().stage).toBe("asking");
@@ -177,6 +177,31 @@ describe("a blank", () => {
     expect(screen.rate).toBe(1);
   });
 
+  it("brings the old speed back however the blank ends", () => {
+    const slowly = () => {
+      const h = atBlank();
+      h.theater.again();
+      h.roll(6000);
+      h.theater.again();
+      h.roll(500);
+      expect(h.screen.rate).toBe(SLOW_RATE);
+      return h;
+    };
+    const finished = slowly();
+    finished.theater.finish();
+    expect(finished.screen.rate).toBe(1);
+
+    const corrected = slowly();
+    corrected.theater.setLines(PARK.map((l, i) => (i === 2 ? { ...l, words: [is] } : l)), Infinity);
+    vi.advanceTimersByTime(0);
+    expect(corrected.state()).toMatchObject({ stage: "rolling", line: 2, ask: null });
+    expect(corrected.screen.rate).toBe(1);
+
+    const over = slowly();
+    over.screen.end();
+    expect(over.screen.rate).toBe(1);
+  });
+
   it("can be answered while the line plays again", () => {
     const { theater, state, screen, roll } = atBlank();
     theater.again();
@@ -214,6 +239,39 @@ describe("a blank", () => {
     const { screen, state } = atBlank();
     screen.play();
     expect(state()).toMatchObject({ stage: "rolling", ask: null });
+  });
+
+  it("isn't skipped by a player that reports the last replay late", () => {
+    const { theater, state, screen } = atBlank();
+    screen.late = [];
+    theater.again();
+    theater.hush();
+    screen.catchUp();
+    expect(state()).toMatchObject({ stage: "asking", ask: { status: "open", replaying: false } });
+    expect(screen.playing).toBe(false);
+
+    // A replay that never got to start leaves nothing behind.
+    vi.advanceTimersByTime(ECHO_MS);
+    screen.play();
+    screen.catchUp();
+    expect(state()).toMatchObject({ stage: "rolling", ask: null });
+  });
+
+  it("lets the learner stop the replay on the video itself", () => {
+    const { theater, state, screen, roll } = atBlank();
+    theater.again();
+    roll(500);
+    screen.pause();
+    expect(state()).toMatchObject({ stage: "asking", ask: { status: "open", replaying: false } });
+  });
+
+  it("rolls on at once when they press play on the video after answering", () => {
+    const { theater, state, screen } = atBlank();
+    theater.answer("match");
+    screen.play();
+    expect(state()).toMatchObject({ stage: "rolling", ask: null });
+    vi.advanceTimersByTime(CHEER_MS + 10);
+    expect(state().stage).toBe("rolling");
   });
 
   it("ignores answers that arrive after it is settled", () => {
@@ -294,6 +352,70 @@ describe("controls", () => {
   });
 });
 
+describe("while the learner looks at something else", () => {
+  it("holds the film, and leaves it to them to go on", () => {
+    const { theater, state, screen, roll } = open({ lines: PARK });
+    theater.play();
+    roll(500);
+    theater.setAway(true);
+    expect(state().stage).toBe("held");
+    theater.setAway(false);
+    expect(state().stage).toBe("held");
+    expect(screen.playing).toBe(false);
+  });
+
+  it("stops a replay, and a line playing by itself", () => {
+    const { theater, state, screen, roll } = atBlank();
+    theater.again();
+    roll(500);
+    theater.setAway(true);
+    expect(screen.playing).toBe(false);
+    expect(state().ask).toMatchObject({ status: "open", replaying: false });
+    // Asked for, a line still plays: the panel for correcting it has a button for that.
+    theater.playClip(0);
+    expect(screen.playing).toBe(true);
+    theater.setAway(true);
+    expect(screen.playing).toBe(false);
+    expect(state().clip).toBeNull();
+  });
+
+  it("rolls on after an answer only once they are back", () => {
+    const { theater, state, screen } = atBlank();
+    theater.answer("match");
+    vi.advanceTimersByTime(CHEER_MS - 100);
+    theater.setAway(true);
+    vi.advanceTimersByTime(60_000);
+    expect(state()).toMatchObject({ stage: "asking", ask: { status: "right" } });
+    expect(screen.playing).toBe(false);
+    theater.setAway(false);
+    vi.advanceTimersByTime(CHEER_MS + 10);
+    expect(state()).toMatchObject({ stage: "rolling", ask: null });
+  });
+
+  it("waits for them when the next piece of the script arrives", () => {
+    const { theater, state, screen, roll } = open({ lines: PARK.slice(0, 2), readyUntil: 8500, pace: "watch" });
+    theater.play();
+    roll(12_000);
+    theater.setAway(true);
+    theater.setLines(PARK, Infinity);
+    expect(state().stage).toBe("waiting");
+    expect(screen.playing).toBe(false);
+    theater.setAway(false);
+    expect(state().stage).toBe("rolling");
+  });
+
+  it("goes where they ask, even from a panel", () => {
+    const { theater, state, screen, roll } = open({ lines: PARK });
+    theater.play();
+    roll(6000);
+    theater.setAway(true);
+    theater.jump(0);
+    theater.setAway(false);
+    expect(state()).toMatchObject({ stage: "rolling", line: 0 });
+    expect(screen.playing).toBe(true);
+  });
+});
+
 describe("after the credits", () => {
   it("plays a single line again and stops there", () => {
     const { theater, screen, state, roll, words } = open({ lines: PARK, pace: "watch" });
@@ -352,6 +474,22 @@ describe("one line while the film is held", () => {
     // Not while it is already playing.
     theater.playClip(0);
     expect(state().clip).toBeNull();
+  });
+});
+
+describe("one line at the very end", () => {
+  it("goes back to where the film was held instead of rolling the credits", () => {
+    const { theater, screen, state, roll } = open({ lines: PARK, pace: "watch" });
+    theater.play();
+    roll(6000);
+    theater.pause();
+    const { t } = screen;
+    theater.playClip(4);
+    roll(500);
+    screen.end();
+    expect(state()).toMatchObject({ stage: "held", clip: null });
+    expect(screen.t).toBe(t);
+    expect(screen.playing).toBe(false);
   });
 });
 

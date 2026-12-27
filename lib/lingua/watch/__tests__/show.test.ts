@@ -9,6 +9,7 @@ import { FakeScreen, fakeStorage } from "./fakes";
 const ID = "aaaaaaaaaaa";
 const raw = (start: number): RawLine => ({ start, end: start + 3000, text: "公園です" });
 const line = ({ start, end }: { start: number; end: number }, meaning = "park"): WatchLine => ({ start, end, words: [{ text: "公園", base: "公園", meaning, reading: "こうえん" }, { text: "です" }] });
+const aMoment = () => new Promise((r) => setTimeout(r));
 const settle = async () => {
   for (let i = 0; i < 40; i++) await Promise.resolve();
 };
@@ -267,6 +268,7 @@ describe("correcting a line", () => {
     play(9000);
     expect(show.theater.getState().stage).toBe("asking");
     await show.fixLine(1, "犬 が います");
+    await aMoment();
     expect(show.theater.getState()).toMatchObject({ stage: "rolling", line: 1, ask: null });
     expect(show.theater.getState().plans[1].treatments).toEqual(["plain", "plain", "plain"]);
   });
@@ -300,6 +302,61 @@ describe("the learner's level", () => {
     await settle();
     expect(saved[0].moments).toEqual([{ base: "公園", event: "known", atMs: 1000, reading: "こうえん", meaning: "park" }]);
     expect(memory.getLocalWords()).toMatchObject([{ base: "公園", rung: 4 }]);
+  });
+});
+
+describe("looking away", () => {
+  /** Two reels that take their time. */
+  async function atTheEdge() {
+    const h = setup({}, { canListen: true });
+    const reels: (() => void)[] = [];
+    h.api.listen.mockImplementation((_id, reel) => new Promise((r) => reels.push(() => r([line(raw(reel * REEL_MS + 1000))]))));
+    h.show.setPrefs({ pace: "watch" });
+    void h.show.open();
+    await settle();
+    reels.shift()!();
+    await settle();
+    h.show.theater.play();
+    h.play(REEL_MS + 1000);
+    expect(h.show.theater.getState().stage).toBe("waiting");
+    return { ...h, arrive: async () => (reels.shift()!(), await settle()) };
+  }
+
+  it("never lets the film roll in a hidden tab or behind a panel, and goes on when the learner is back", async () => {
+    const { show, screen, arrive } = await atTheEdge();
+    show.setReading(true);
+    show.away();
+    await arrive();
+    expect(screen.playing).toBe(false);
+    show.back();
+    expect(show.theater.getState().stage).toBe("waiting");
+    show.setReading(false);
+    expect(show.theater.getState().stage).toBe("rolling");
+  });
+
+  it("closes the microphone, and opens it again when the learner is back", async () => {
+    vi.useFakeTimers();
+    try {
+      const open = vi.fn();
+      const letGo = vi.fn();
+      const listen = () => (open(), { result: new Promise<never>(() => {}), released: Promise.resolve(), stop() {}, abort() {}, letGo });
+      const { show, play } = setup({ lines: [line(raw(1000)), line(raw(5000))], ear: { supported: true, listen } }, { words: [{ base: "公園", rung: 2, seen: 2, said: 0, missed: 0 }] });
+      show.setPrefs({ pace: "speak" });
+      await show.open();
+      show.theater.play();
+      play(9000);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(open).toHaveBeenCalledTimes(1);
+      show.away();
+      expect(letGo).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(open).toHaveBeenCalledTimes(1);
+      show.back();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(open).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -339,6 +396,21 @@ describe("saving", () => {
     await settle();
     expect(b.saved.at(-1)).toMatchObject({ finished: true, positionMs: 0 });
     expect(memory.getLocalShelf()[0]).toMatchObject({ finished: true, positionMs: 0 });
+  });
+
+  it("doesn't take the end of what was heard so far for the end of the video", async () => {
+    const { show, screen, saved, play } = setup({}, { canListen: true });
+    screen.learn({ durationMs: 600_000 });
+    await show.open();
+    await settle();
+    show.setPrefs({ pace: "watch" });
+    show.theater.play();
+    play(5000);
+    expect(show.theater.getState().done.size).toBe(1);
+    show.theater.finish();
+    await settle();
+    expect(saved.at(-1)).toMatchObject({ positionMs: 5000 });
+    expect(saved.at(-1)).not.toHaveProperty("finished");
   });
 
   it("saves and lets go of everything when closed", async () => {

@@ -102,6 +102,8 @@ export const CHEER_MS = 1100;
 export const SHOWN_MS = 1600;
 /** Hearing a line for the third time, it helps to hear it slower. */
 export const SLOW_RATE = 0.75;
+/** A player can take this long to report what it was told to do. */
+export const ECHO_MS = 1500;
 
 /** The line playing at `t`: the last one that has started. -1 before the first. */
 export function lineAt(lines: readonly WatchLine[], t: number): number {
@@ -133,10 +135,19 @@ export class Theater {
   private readyUntil: number;
   /** Where the film was held when a single line started to play by itself. */
   private place: number | null = null;
-  /** Set while we pause or play the video ourselves, so its event isn't taken for the learner's. */
-  private expected: ScreenEvent | null = null;
+  /** What the player was last told to do, by us or by a tap on the player itself. */
+  private told: "playing" | "paused" = "paused";
+  /** It has reported doing that. */
+  private reported = true;
+  /** We changed our mind before it had. Its first report can still come until then, and isn't the learner's doing. */
+  private echoUntil = 0;
   /** Counts our plays and pauses, so a play that had to wait is dropped when a pause came first. */
   private turn = 0;
+  private slow = false;
+  /** The learner is looking at something else. */
+  private away = false;
+  /** What goes on by itself in a moment, or as soon as the learner is back. */
+  private next: { run: () => void; ms: number } | null = null;
 
   constructor(
     private screen: Screen,
@@ -154,7 +165,7 @@ export class Theater {
     return () => this.listeners.delete(listener);
   };
   dispose() {
-    clearTimeout(this.timer);
+    this.stay();
     this.detach();
     this.listeners.clear();
   }
@@ -174,17 +185,63 @@ export class Theater {
   }
   private hold() {
     this.turn++;
-    this.expected = "paused";
-    this.screen.pause();
+    this.tell("paused");
+    this.slowly(false);
   }
   private release() {
     const turn = ++this.turn;
-    this.expected = "playing";
     this.settleClock();
     const wait = this.options.beforePlay?.();
-    if (!wait) return this.screen.play();
-    void wait.then(() => turn === this.turn && this.screen.play());
+    if (!wait) return this.tell("playing");
+    void wait.then(() => turn === this.turn && this.tell("playing"));
   }
+  private tell(to: "playing" | "paused") {
+    if (to !== this.told) {
+      this.echoUntil = this.reported ? 0 : Date.now() + ECHO_MS;
+      this.told = to;
+      this.reported = false;
+    }
+    if (to === "playing") this.screen.play();
+    else this.screen.pause();
+  }
+  /** Slow down for one line. The next pause brings the learner's own speed back. */
+  private slowly(slow: boolean) {
+    if (slow === this.slow) return;
+    this.slow = slow;
+    this.screen.setRate(slow ? Math.min(this.state.rate, SLOW_RATE) : this.state.rate);
+  }
+
+  /** Go on by itself after a moment. When the learner looks away first, that waits for them. */
+  private soon(run: () => void, ms: number) {
+    clearTimeout(this.timer);
+    this.next = { run, ms };
+    if (this.away) return;
+    this.timer = setTimeout(() => {
+      this.next = null;
+      run();
+    }, ms);
+  }
+  private stay() {
+    clearTimeout(this.timer);
+    this.next = null;
+  }
+
+  /**
+   * The learner looks at something else, such as a panel or another app, or is
+   * back. Meanwhile nothing makes a sound unless they ask for it.
+   */
+  setAway(away: boolean) {
+    const was = this.away;
+    this.away = away;
+    if (away) {
+      clearTimeout(this.timer);
+      this.endClip();
+      this.hush();
+      this.pause();
+    } else if (was && this.next) this.soon(this.next.run, this.next.ms);
+    else if (was) this.rollIfReady();
+  }
+
   /** The video starts again. If the learner moved it meanwhile, lines in between were not heard, so nothing is learned from them. */
   private settleClock() {
     const t = this.now();
@@ -312,13 +369,12 @@ export class Theater {
     if (ask.replaying) this.hold();
     this.set({ ask: { ...ask, status, replaying: false } });
     this.replan(ask.line + 1);
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => (event === "missed" ? this.jump(ask.line) : this.onward()), status === "right" ? CHEER_MS : SHOWN_MS);
+    this.soon(() => (event === "missed" ? this.jump(this.state.ask?.line ?? ask.line) : this.onward()), status === "right" ? CHEER_MS : SHOWN_MS);
   }
 
   /** Leave the blank and roll on. */
   onward() {
-    clearTimeout(this.timer);
+    this.stay();
     if (this.state.stage !== "asking" || this.open()) return;
     this.roll();
   }
@@ -346,9 +402,12 @@ export class Theater {
   }
 
   private roll() {
-    if (this.state.ask?.replays) this.screen.setRate(this.state.rate);
     this.set({ stage: "rolling", ask: null, clip: null });
     this.release();
+  }
+  /** The script has caught up. */
+  private rollIfReady() {
+    if (this.state.stage === "waiting" && !this.away && this.now() < this.readyUntil) this.roll();
   }
 
   play() {
@@ -365,10 +424,10 @@ export class Theater {
 
   /** Hear a line again: the blank's line while asking (slower the second time), otherwise the current one. */
   again() {
-    const { line, lines, ask, rate } = this.state;
+    const { line, lines, ask } = this.state;
     if (ask) {
       if (!this.open()) return;
-      if (ask.replays > 0) this.screen.setRate(Math.min(rate, SLOW_RATE));
+      this.slowly(ask.replays > 0);
       this.seekTo(lines[ask.line].start - LEAD_MS);
       this.set({ ask: { ...ask, replays: ask.replays + 1, replaying: true } });
       this.release();
@@ -386,7 +445,7 @@ export class Theater {
   jump(i: number) {
     const { lines } = this.state;
     if (!lines[i]) return;
-    clearTimeout(this.timer);
+    this.stay();
     this.floor = i;
     this.set({ line: i });
     this.seekTo(lines[i].start - LEAD_MS);
@@ -394,13 +453,14 @@ export class Theater {
   }
 
   finish() {
-    clearTimeout(this.timer);
+    this.stay();
     this.hold();
-    this.set({ stage: "credits", ask: null });
+    this.set({ stage: "credits", ask: null, clip: null });
   }
 
   setRate(rate: number) {
     if (rate === this.state.rate) return;
+    this.slow = false;
     this.screen.setRate(rate);
     this.set({ rate });
   }
@@ -451,7 +511,7 @@ export class Theater {
     const same = (t: { line: number; word: number }) => lines[moved(t.line)]?.words[t.word]?.text === old[t.line].words[t.word]?.text;
     const turns = this.state.turns.filter(same).map((t) => ({ ...t, line: moved(t.line) }));
     const lost = !!ask && !same(ask);
-    if (lost) clearTimeout(this.timer);
+    if (lost) this.hold();
     this.set({
       lines,
       plans: kept,
@@ -462,7 +522,13 @@ export class Theater {
       turns,
     });
     this.replan(this.state.line + 1);
-    if (this.state.stage === "waiting" && this.now() < readyUntil) this.roll();
+    // We had stopped the film for that blank, so play the line again as it is now.
+    if (lost) this.soon(() => this.jump(this.state.line), 0);
+    this.rollIfReady();
+  }
+  /** Nothing more of the script is coming. */
+  get complete() {
+    return this.readyUntil === Infinity;
   }
 
   private replan(from: number) {
@@ -474,25 +540,47 @@ export class Theater {
   // ---------- what the player did by itself ----------
 
   private onScreen(e: ScreenEvent) {
-    const ours = this.expected === e;
-    if (ours) this.expected = null;
-    const { stage, line } = this.state;
-
+    const { stage, line, clip, ask } = this.state;
     if (e === "ended") {
+      this.told = "paused";
+      this.reported = true;
+      this.slowly(false);
+      if (clip !== null) {
+        // The last line, played by itself. Going back from the very end would start the film.
+        this.leaveClip();
+        this.echoUntil = Date.now() + ECHO_MS;
+        return this.screen.pause();
+      }
       if (stage === "rolling" && line >= 0) this.finishLine(line);
-      clearTimeout(this.timer);
-      this.set({ stage: "credits", ask: null, clip: null });
-    } else if (this.state.clip !== null) {
-      // The learner stopped it on the video itself.
-      if (e === "paused" && !ours) this.leaveClip();
-    } else if (e === "playing") {
+      this.stay();
+      return this.set({ stage: "credits", ask: null });
+    }
+
+    const ours = e === this.told;
+    if (!ours && Date.now() < this.echoUntil) {
+      if (e === "playing") this.screen.pause();
+      return;
+    }
+    this.told = e;
+    this.reported = true;
+
+    if (e === "playing") {
       this.startedAt ??= Math.max(0, this.now());
-      // Pressing play on the video itself while a blank is open means "not now".
-      if (stage === "asking" && !ours && !this.state.ask?.replaying) this.skip();
-      else if (stage !== "asking" && stage !== "rolling") {
+      if (clip !== null) return;
+      if (stage === "asking") {
+        // Pressing play on the video itself while a blank is open means "not now".
+        if (ours || ask?.replaying) return;
+        if (this.open()) this.skip();
+        else this.onward();
+      } else if (stage !== "rolling") {
         this.settleClock();
         this.set({ stage: "rolling" });
       }
-    } else if (!ours && stage === "rolling") this.set({ stage: "held" });
+    } else if (!ours) {
+      // The learner stopped it on the video itself.
+      if (clip !== null) this.leaveClip();
+      else if (ask?.replaying) this.hush();
+      else if (stage === "rolling") this.set({ stage: "held" });
+    }
   }
 }
