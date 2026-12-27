@@ -24,6 +24,10 @@ export default function PrivacyPage() {
           scores, review schedules, answers in quizzes, XP, streak and time zone. Your phone keeps a copy of your
           phrase cards, so they work without a connection.
         </li>
+        <li>
+          <strong>Films you watch in Lingua</strong>: which videos you opened and where you stopped, the words you
+          met and said, transcripts you paste and subtitles you correct. Your device keeps a copy of these too.
+        </li>
       </ul>
       <p>
         Daily reminder settings in the iOS app stay on your phone. We don&apos;t collect your location, contacts,
@@ -32,10 +36,25 @@ export default function PrivacyPage() {
 
       <h2>Speaking practice</h2>
       <p>
-        Lingua only listens after you tap the microphone, and stops when you finish the phrase. Your browser or
-        phone turns your voice into text. To do that, Chrome sends the audio to Google and Apple devices may send
-        it to Apple. Lingua never receives or stores the recording. We use the text to check your answer and
-        don&apos;t keep it.
+        Lingua listens when you tap the microphone, and stops when you finish the phrase. In a film, the microphone
+        also opens by itself each time the film stops for you to say a word, and closes when you have said it. You
+        can turn that off on the ticket and during the film. Your browser or phone turns your voice into text. To do
+        that, Chrome sends the audio to Google and Apple devices may send it to Apple. Lingua never receives or
+        stores the recording. We use the text to check your answer and don&apos;t keep it.
+      </p>
+
+      <h2>Watching videos</h2>
+      <p>
+        Lingua uses YouTube API Services to play videos in YouTube&apos;s own player. By watching one here you agree
+        to <a href="https://www.youtube.com/t/terms">YouTube&apos;s Terms of Service</a>. As on YouTube itself, the
+        player may show ads and use cookies or similar technology on your device, and Google handles that data under
+        the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.
+      </p>
+      <p>
+        To write subtitles, we send the video&apos;s public link to Google&apos;s Gemini, which listens to it. To
+        explain the words, we send the lines, including ones you paste or correct, to Claude, made by Anthropic. We
+        don&apos;t tell either of them who is watching. We keep what they answer, without your name on it, so the
+        next person who opens the same video doesn&apos;t have to wait.
       </p>
 
       <h2>How we use it</h2>
@@ -50,6 +69,8 @@ export default function PrivacyPage() {
         <li>Supabase stores your account and progress.</li>
         <li>Our web host serves the site and app.</li>
         <li>Google or Apple handle sign-in and speech recognition, under their own privacy policies.</li>
+        <li>Google also plays YouTube videos and writes down what is said in them.</li>
+        <li>Anthropic explains the words in subtitles.</li>
       </ul>
 
       <h2>Deleting your data</h2>

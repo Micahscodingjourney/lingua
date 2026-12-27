@@ -25,7 +25,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Lingua listens when you tap the microphone, so you can practice saying phrases out loud.</string>
+	<string>Lingua listens when you tap the microphone, or when a video stops for you to say a word, so you can practice speaking Japanese.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Lingua turns what you say into text to check your Japanese.</string>
 	<key>UIApplicationSceneManifest</key>

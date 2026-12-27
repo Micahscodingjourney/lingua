@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { getShelf, removeVideo, type ShelfVideo } from "@/lib/lingua/watch/client";
 import { RUNG_NAMES } from "@/lib/lingua/watch/ladder";
@@ -44,7 +45,11 @@ export function Library({ link }: { link?: string }) {
             Videos play in YouTube&apos;s own player, so by watching here you agree to{" "}
             <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
               YouTube&apos;s Terms of Service
-            </a>
+            </a>{" "}
+            and Lingua&apos;s{" "}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-ink">
+              privacy policy
+            </Link>
             . Lingua writes the subtitles by listening to the video with Google&apos;s Gemini, for people aged 18 and over, or uses the transcript you paste. Dictionary: JMdict by the EDRDG. Word frequencies: wordfreq by Robyn Speer. Voices in the short scenes: VOICEVOX Nemo.
           </p>
         </div>

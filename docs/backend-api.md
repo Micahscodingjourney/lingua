@@ -9,9 +9,12 @@ Errors are `{ "error": "<code>" }` with a matching HTTP status; invalid bodies r
 | Variable | Used by |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | all routes (user client, RLS applies) |
-| `SUPABASE_SERVICE_ROLE_KEY` | XP, streak and attempt writes; admin tagging. Server only. |
-| `ANTHROPIC_API_KEY` | `POST /api/admin/signs/:id/suggest` |
+| `SUPABASE_SERVICE_ROLE_KEY` | XP, streak and attempt writes; admin tagging; prepared subtitles and their daily limit. Server only. |
+| `ANTHROPIC_API_KEY` | `POST /api/admin/signs/:id/suggest`; meanings in context for `/api/watch`. Without it, films show dictionary meanings. |
+| `GEMINI_API_KEY` | Optional. Lets `POST /api/watch/:id/listen` write subtitles by listening to a YouTube video. Without it, learners paste a transcript. Use a key with billing on: Google asks for that when an app has users in the EEA, Switzerland or the UK, and doesn't use what paid keys send to improve its products. Server only. |
 | `GOOGLE_VISION_API_KEY` | Optional. `POST /api/admin/signs/:id/suggest` runs Vision OCR first for tight per-character outlines (Cloud Vision API enabled, key restricted to it). Without it, Claude's boxes are used. Server only. |
+| `GEMINI_MODEL`, `WATCH_MODEL` | Optional. The models that listen (`gemini-3.8-flash`) and explain (`claude-opus-5-6`). `claude-haiku-5-5` explains for a small part of the price. |
+| `WATCH_DAILY_STRETCHES` | Optional. New 45-second stretches one learner may have prepared per day (80). Stretches someone has watched before are free. |
 | `LOG_LEVEL` | `debug`, `info` (default), `warn`, `error` |
 
 ## Learning
@@ -43,6 +46,33 @@ The phone works out schedules itself with the same code (`lib/phrases/schedule.t
 is how phones catch up with each other. Each answer counts once, by its id. Phrase ids that aren't in the decks or among
 the learner's saved phrases are skipped.
 
+## Watching videos
+
+Film ids are YouTube ids, or the names of Lingua's own scenes (`park`, `konbini`, `train`). Times are in milliseconds.
+A line is `{ start, end, words, en? }`, and a word is `{ text, reading?, base?, meaning?, plain?, known?, common? }`:
+`base` is the dictionary form, `plain` its own reading and meaning when the line uses another form, `known` means the
+learner has learned every character in it, and `common` is 1 to 3 for the 8,000 most used words.
+
+| Route | Body / query | Returns |
+|---|---|---|
+| `GET /api/watch` | | `{ videos, canListen }`: the learner's 30 latest films, and whether this server can write subtitles by listening |
+| `POST /api/watch` | `{ link }`, any YouTube link | `{ id, startMs, title, channel }`; 400 `not_a_youtube_link`, 404 `video_not_found`, 422 `embedding_off` |
+| `GET /api/watch/:id` | | `{ video, words, canListen, knows }`. `video` holds the place, the pasted `script` and the learner's `fixes`; `knows` is how many everyday words their level in Lingua covers |
+| `PUT /api/watch/:id` | any of `{ title, channel, positionMs, durationMs, nudgeMs, finished, script, fixes, moments }`; a moment is `{ base, event, reading?, meaning?, atMs? }` | `{ saved, xp }` |
+| `DELETE /api/watch/:id` | | `{ ok }`; takes the film off the shelf. Words stay. |
+| `POST /api/watch/lines` | `{ depth: "quick" \| "full", lines: { start, end, text }[] }` (4000 quick, 60 full) | `{ lines }` split into words. `quick` uses the dictionary, `full` asks Claude for meanings that fit the sentence and a translation; 503 `meanings_unavailable`, 429 `daily_limit` |
+| `POST /api/watch/:id/listen` | `{ stretch }`, counted in 45 seconds from the start | `{ lines }` with dictionary meanings; 422 `listen_unavailable` (private, live or too new), 429 `daily_limit`, 501 `listen_not_set_up`, 502 `listen_failed`, 503 `listen_busy` |
+| `POST /api/speech/kana` | `{ texts: string[] }` (10) | `{ kana }`: how each text sounds, in hiragana, to check speech by sound |
+
+The player asks for stretches a little ahead of the learner. What Gemini hears and what Claude explains is kept in
+`watch_cache`, so each stretch is paid for once. Before the watch tables exist, all of this works from memory and the
+device keeps the learner's progress.
+
+Rules that come from others, so check them before changing anything here:
+
+- YouTube ([developer policies](https://developers.google.com/youtube/terms/developer-policies)): nothing may cover the player, films don't play in the background, the video is never downloaded, watching never earns anything, and nobody pays to watch.
+- Google ([Gemini API terms](https://ai.google.dev/gemini-api/terms)): only adults may use it, so the player asks once for "I'm 18 or older" before the first `listen`.
+
 ## News (Lingua's own easy-Japanese articles)
 
 | Route | Body / query | Returns |
@@ -67,6 +97,7 @@ the learner's saved phrases are skipped.
 - Unlocks: next module at 80% of the previous; first module of a stage also needs 80% of the previous stage; sign quiz at 80% of katakana; placement tier opens earlier stages (`progress.ts`).
 - Streaks count days in `profiles.timezone`; daily bonus is `min(streak, 10) * 2` XP. A time zone moving back a day counts as the same day. Empty modules never block the next one. XP and streaks are written atomically by the `award_xp()` RPC.
 - Anti-farming: lesson step XP only the first time; review XP only for due cards; sign XP once per item per 24 h (`sign_answers`); sign write items earn none.
+- Words in films climb a ladder: 0 new, 1 met in English, 2 heard in Japanese, 3 said, 4 yours (`lib/lingua/watch/ladder.ts`). Watching reaches 2; the rest has to be spoken. XP: 3 the first time a word is said without help, 5 when it becomes yours, 10 for finishing one of Lingua's own scenes, nothing for finishing a YouTube video.
 - Sign approval runs in one `approve_sign()` transaction.
 - Sign item levels (`sign_item_level()`, mirrored by `levelFromHistory`): 1 focus, 2 context, 3 find it. Two right in a row move up, a miss moves down one. Derived from `sign_answers`, so nothing extra is stored. Feed items carry `level`; at level 3 `questionType` is `find` and choices are empty.
 - Traces must report one non-negative integer per stroke in `characters.stroke_count` (400 `stroke_count_mismatch`). Counts are schoolbook (KanjiVG). Combos such as きゃ count both glyphs (4 + 3 = 7), so send the mistakes for each glyph concatenated in writing order.
@@ -74,4 +105,4 @@ the learner's saved phrases are skipped.
 
 ## Logs
 
-One JSON line per event: `lesson_complete`, `review_graded`, `sign_answered`, `streak_day`, `tagging_suggested`, `tagging_failed`, `ocr_failed`, `sign_approved`, `article_drafted`, `article_approved`, `photo_uploaded`, `http_rejected`, `invalid_body`, `unhandled_error`.
+One JSON line per event: `lesson_complete`, `review_graded`, `sign_answered`, `streak_day`, `tagging_suggested`, `tagging_failed`, `ocr_failed`, `sign_approved`, `article_drafted`, `article_approved`, `photo_uploaded`, `listen_failed`, `gloss_failed`, `oembed_failed`, `watch_tables_missing`, `watch_cache_read_failed`, `watch_cache_write_failed`, `watch_usage_failed`, `watch_xp_failed`, `http_rejected`, `invalid_body`, `unhandled_error`.
