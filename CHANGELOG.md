@@ -5,6 +5,11 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Phrase cards on Immerse and Home: a shelf of twelve decks from everyday to rare, a page for each, and what's due today. The word of the day now changes daily and can be heard.
+- A short conversation for each deck: あ says a line, you say yours. The other person's English stays under tape until you lift it, and the whole talk plays back at the end.
+- Karuta by ear: a daruma reads a phrase and you take its card, before it finishes if you can. Cards that start alike share the mat, the sound that decides it is marked in gold, and some phrases aren't there at all. Learning and review rounds are built around it.
+- Meet a phrase in an English scene and guess what it means, then say it from memory. Kana ink in as they're heard. There are hints, tiles for when you can't talk, and when the microphone can't help you judge for yourself.
+- Phrases drawn as karuta cards: the rarer the phrase, the more gold in the paper. In running text they come with furigana, the meaning of each word, the melody of the voice as a line, and romaji when you ask for it.
 - Speech checking understands numbers written as digits (もう1回 and もう一回 both count), answers as soon as it has heard the whole phrase, and works around an iOS 27 bug that leaves the microphone deaf after the first try.
 - Phrase progress that works offline: a listening and a speaking schedule per phrase, kept on the phone and synced across devices with `POST /api/phrases/sync`, plus saving phrases from elsewhere as cards.
 - Recordings of all 144 phrases (a woman and a man each) and every conversation line, with the time of each kana and the pitch pattern. Made with VOICEVOX Nemo by `scripts/phrases/record.py`.
@@ -72,6 +77,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Lesson, review and sign quiz screens: top bar turns translucent only once you scroll, a step counter sits next to the progress bar, answer cards rise in and show a check on the right answer, and each session ends on a stamp-style finish screen with one clear next step. Full-screen flows no longer leave extra scroll space at the bottom.
 
 ### Removed
+- The v1 vocabulary screens and their SM-2 schedule. `/dashboard/vocab` now leads to Phrase cards.
 - Speaking and listening modules, ElevenLabs TTS route, and Pronounce buttons (#2).
 
 ### Fixed

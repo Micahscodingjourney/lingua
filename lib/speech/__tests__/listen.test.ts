@@ -261,8 +261,8 @@ describe("on an iPhone", () => {
     await expect(waiting.released).resolves.toBeUndefined();
   });
 
-  it("skips all that before iOS 27", () => {
-    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) Version/26.1 Safari/604.1", platform: "iPhone", maxTouchPoints: 5 });
+  it("skips all that on older versions", () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) Version/26.5 Safari/604.1", platform: "iPhone", maxTouchPoints: 5 });
     listenJapanese();
     expect(FakeRecognition.made).toHaveLength(1);
     expect(spoken).toEqual([]);
