@@ -132,6 +132,7 @@ What to check on the phone:
 
 - [ ] Sign in with Apple, and Continue with Google, both land on the dashboard
 - [ ] Trace あ: you feel a tick per stroke and a buzz on a wrong stroke
+- [ ] Immerse › Phrase cards › learn a round: iOS asks once for the microphone and speech recognition, and a card turns over when you say its phrase. Say at least four in a row: some iOS versions stop hearing after the first (see `lib/speech/listen.ts`)
 - [ ] Turn on Daily reminder for two minutes from now, lock the phone, wait
 - [ ] Airplane mode, reopen the app: the offline screen shows; turn Wi-Fi back on, tap Try again
 - [ ] Dashboard › Account › Delete account with a spare Google account
@@ -151,7 +152,7 @@ In App Store Connect › your app:
 - Identifiers › **User ID**: App Functionality, linked, not tracking
 - User Content › **Other User Content** (traced strokes, answers, pasted transcripts): App Functionality, linked, not tracking
 - Usage Data › **Product Interaction** (films opened and where you stopped): App Functionality, linked, not tracking
-- Everything else: not collected
+- Everything else: not collected. That includes audio: the phone turns speech into text, and Lingua only uses the text to check the answer
 
 **Version page (1.0 Prepare for Submission)**
 - Screenshots: at least 3 at 6.9-inch size. Easiest: run the **iPhone 17 Pro Max** simulator and press `Cmd`+`S` on the path, a lesson, and the sign quiz (saves 1320 × 2868 PNGs to the Desktop).
@@ -160,7 +161,7 @@ In App Store Connect › your app:
 - Build: pick the TestFlight build
 - **App Review Information**: no demo account needed (reviewers can use Sign in with Apple). Paste this in Notes:
 
-  > Lingua teaches Japanese handwriting. Sign in with Apple or Google. Native features: Sign in with Apple, Taptic Engine feedback while tracing characters (Writing tab, trace any character), daily practice reminders via local notifications (dashboard card), offline screen, and in-app account deletion (Dashboard › Account). Watch in Japanese (Immerse tab) plays public YouTube videos that the learner picks, in YouTube's own embedded player: nothing covers it, nothing is downloaded, and nothing is charged or rewarded for watching. The three short scenes on that page are our own work. The microphone is only for checking spoken answers, and recordings are never kept.
+  > Lingua teaches Japanese handwriting. Sign in with Apple or Google. Native features: Sign in with Apple, Taptic Engine feedback while tracing characters (Home › Free writing), speaking practice with speech recognition (Immerse › Phrase cards), daily practice reminders via local notifications (dashboard card), offline screen, and in-app account deletion (Dashboard › Account). Watch in Japanese (Immerse tab) plays public YouTube videos that the learner picks, in YouTube's own embedded player: nothing covers it, nothing is downloaded, and nothing is charged or rewarded for watching. The three short scenes on that page are our own work. The microphone is only for checking spoken answers, and recordings are never kept.
 
 - Pricing and Availability: Free. For EU countries, App Store Connect asks you to declare whether you're a "trader" under the Digital Services Act; answer it, or untick the EU countries for now if you're unsure.
 

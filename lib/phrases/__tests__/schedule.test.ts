@@ -75,8 +75,14 @@ describe("phrase schedule", () => {
 
   it("lists due cards, longest overdue first", () => {
     const c = study(1);
-    const cards = { a: { hear: { ...c, due: T0 + 5 }, say: { ...c, due: T0 - 5 } }, b: { hear: { ...c, due: T0 - 9 } } };
+    const cards = { a: { hear: { ...c, due: T0 + 5 }, say: { ...c, due: T0 - 5 } }, b: { hear: { ...c, due: T0 - 9 }, say: { ...c, due: T0 + 9 } } };
     expect(dueCards(cards, T0).map((d) => `${d.phraseId}.${d.skill}`)).toEqual(["b.hear", "a.say"]);
+  });
+
+  it("asks for the skill a phrase was never tried on, so leaving a round halfway strands nothing", () => {
+    const c = { ...study(1), due: T0 + DAY };
+    const due = (cards: Parameters<typeof dueCards>[0]) => dueCards(cards, T0).map((d) => `${d.phraseId}.${d.skill}`);
+    expect(due({ a: { hear: c }, b: { say: c }, c: { hear: c, say: c }, d: {} })).toEqual(["a.say", "b.hear"]);
   });
 });
 
