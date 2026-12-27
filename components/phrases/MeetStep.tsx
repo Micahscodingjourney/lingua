@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { haptic } from "@/lib/native/haptics";
-import { allPhrases, type Phrase, type Tone } from "@/lib/phrases";
+import type { Phrase, Tone } from "@/lib/phrases";
 import type { Echo } from "@/lib/phrases/echoes";
-import { isSaved } from "@/lib/phrases/mine";
-import { guessesFor } from "@/lib/phrases/rounds";
+import { confusable, isSaved } from "@/lib/phrases/mine";
+import { asGuess, guessesFor } from "@/lib/phrases/rounds";
 import { useProgress } from "@/lib/phrases/progress";
 import { CheckIcon } from "./icons";
 import { BackFace, Card, JapaneseFace, paperOf } from "./Karuta";
@@ -56,8 +56,8 @@ const rise = (order: number) => ({ initial: { opacity: 0, y: 10 }, animate: { op
 export function MeetStep({ phrase, echo, onDone }: { phrase: Phrase; echo: Echo | null; onDone: () => void }) {
   const voice = useVoice(phrase);
   const { play } = voice;
-  const { prefs } = useProgress();
-  const [choices] = useState(() => guessesFor(phrase, allPhrases()));
+  const { prefs, saved } = useProgress();
+  const [choices] = useState(() => guessesFor(phrase, confusable(phrase, saved)));
   const [picked, setPicked] = useState<string | null>(null);
 
   // Hear it as the card turns over, and once more when it means something.
@@ -94,7 +94,7 @@ export function MeetStep({ phrase, echo, onDone }: { phrase: Phrase; echo: Echo 
               onClick={() => pick(c)}
               className="flex min-h-14 w-full items-center rounded-2xl border-2 border-rule bg-white px-4 py-2.5 text-left text-[17px] leading-snug font-medium shadow-[0_1px_0_var(--color-rule)] transition-[border-color,box-shadow] duration-200 hover:border-forest-300 hover:shadow-card"
             >
-              {c}
+              {asGuess(c)}
             </motion.button>
           ))}
         </div>
