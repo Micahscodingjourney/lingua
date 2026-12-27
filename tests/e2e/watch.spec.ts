@@ -53,6 +53,9 @@ test("shows what it heard, and lets the learner pick the word instead", async ({
   await expect(choices.nth((right + 1) % 4)).toBeDisabled();
   await choices.nth(right).click();
   await expect(page.getByText("よし！")).toBeVisible();
+
+  await finishHere(page);
+  await expect(page.getByRole("heading", { name: "You caught 1 word." })).toBeVisible();
 });
 
 test("waits while the learner reads a word's meaning, or looks at another app", async ({ page }) => {

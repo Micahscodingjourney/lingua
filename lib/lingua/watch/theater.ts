@@ -52,6 +52,8 @@ export interface Turn {
   line: number;
   word: number;
   event: WordEvent;
+  /** Answered from the list, not out loud. */
+  picked?: true;
 }
 
 export interface TheaterState {
@@ -334,7 +336,7 @@ export class Theater {
   pick(right: boolean) {
     const ask = this.open();
     if (!ask) return;
-    if (right) this.settle(ask, "right", "helped");
+    if (right) this.settle(ask, "right", "helped", true);
     else this.set({ ask: { ...ask, status: "miss", tries: ask.tries + 1 } });
   }
 
@@ -358,11 +360,11 @@ export class Theater {
     this.onward();
   }
 
-  private settle(ask: Ask, status: "right" | "shown", event: WordEvent) {
+  private settle(ask: Ask, status: "right" | "shown", event: WordEvent, picked?: true) {
     const line = this.state.lines[ask.line];
     const base = line.words[ask.word].base;
     if (base) {
-      this.set({ ladder: climbIn(this.state.ladder, base, event), turns: [...this.state.turns, { line: ask.line, word: ask.word, event }] });
+      this.set({ ladder: climbIn(this.state.ladder, base, event), turns: [...this.state.turns, { line: ask.line, word: ask.word, event, ...(picked && { picked }) }] });
       this.options.onWord?.(base, event, line);
     }
     this.finishLine(ask.line);

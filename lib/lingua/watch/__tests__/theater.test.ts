@@ -290,6 +290,8 @@ describe("a blank", () => {
     expect(state().ask).toMatchObject({ status: "miss", tries: 1 });
     theater.pick(true);
     expect(words.at(-1)).toEqual(["公園", "helped"]);
+    // The credits don't say it was said.
+    expect(state().turns.at(-1)).toMatchObject({ event: "helped", picked: true });
   });
 });
 

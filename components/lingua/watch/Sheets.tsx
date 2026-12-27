@@ -14,7 +14,7 @@ import { LineView } from "./Line";
 import { NightButton, Segments, Sheet, Switch } from "./parts";
 
 /** Four steps from "met" to "yours". */
-export function Steps({ rung, onPaper = false }: { rung: Rung; onPaper?: boolean }) {
+export function Steps({ rung, onPaper = false, name = RUNG_NAMES[rung] }: { rung: Rung; onPaper?: boolean; name?: string }) {
   const [mine, ahead] = onPaper ? [rung >= 3 ? "bg-forest-500" : "bg-kin", "bg-rule"] : [rung >= 3 ? "bg-forest-300" : "bg-kin-light", "bg-night-3"];
   return (
     <span className="inline-flex shrink-0 items-center gap-2">
@@ -23,7 +23,7 @@ export function Steps({ rung, onPaper = false }: { rung: Rung; onPaper?: boolean
           <span key={n} className={`h-2 w-2 rounded-full ${n <= rung ? mine : ahead}`} />
         ))}
       </span>
-      <span className={`text-[13px] ${onPaper ? "text-ink-soft" : "text-[#a9bab0]"}`}>{RUNG_NAMES[rung]}</span>
+      <span className={`text-[13px] ${onPaper ? "text-ink-soft" : "text-[#a9bab0]"}`}>{name}</span>
     </span>
   );
 }

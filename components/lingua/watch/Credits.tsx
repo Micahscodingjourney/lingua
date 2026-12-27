@@ -14,26 +14,31 @@ import { Steps } from "./Sheets";
 export interface Tonight {
   word: WatchWord & { base: string };
   line: number;
-  /** Said it, met it, or had it shown. */
-  how: "said" | "met" | "again";
+  /** Said at once, said with a hint or a second try, picked from the list, met, or shown. */
+  how: "said" | "helped" | "picked" | "met" | "again";
 }
 
-const BEST: Record<WordEvent, number> = { said: 3, helped: 2, missed: 1, spot: 1, english: 1, known: 0, skipped: 0 };
+const BEST: Record<WordEvent, number> = { said: 4, helped: 3, missed: 1, spot: 1, english: 1, known: 0, skipped: 0 };
+const PICKED = 2;
 
 /** One entry per word of the sitting, with the best thing that happened to it. Spoken ones first. */
 export function wordsOf({ turns, lines }: Pick<TheaterState, "turns" | "lines">): Tonight[] {
   const best = new Map<string, Tonight & { score: number }>();
-  for (const { line, word: i, event } of turns) {
+  for (const { line, word: i, event, picked } of turns) {
     const word = lines[line]?.words[i];
-    const score = BEST[event];
+    const score = picked ? PICKED : BEST[event];
     if (!word?.base || !score) continue;
     const before = best.get(word.base);
     if (before && before.score >= score) continue;
-    best.set(word.base, { word: { ...word, base: word.base }, line, score, how: score >= 2 ? "said" : event === "missed" ? "again" : "met" });
+    const how = picked ? "picked" : event === "said" || event === "helped" ? event : event === "missed" ? "again" : "met";
+    best.set(word.base, { word: { ...word, base: word.base }, line, score, how });
   }
   return [...best.values()].sort((a, b) => b.score - a.score).map(({ word, line, how }) => ({ word, line, how }));
 }
 
+const aloud = ({ how }: Tonight) => how === "said" || how === "helped";
+// Keeps the number on the same line as its word.
+const count = (words: number) => `${words}\u00a0${words === 1 ? "word" : "words"}`;
 const stampSize = (word: string) => (word.length <= 3 ? "text-lg" : word.length <= 5 ? "text-[15px]" : "text-[13px]");
 
 export function Credits({
@@ -61,18 +66,24 @@ export function Credits({
   const words = wordsOf(state);
   const loose = words.flatMap(({ word, line }) => (cards.holding(word.base) === "none" ? (cardOf(word, line) ?? []) : []));
   const kept = words.some(({ word }) => cards.holding(word.base) !== "none");
-  const said = words.filter((w) => w.how === "said");
-  const met = words.filter((w) => w.how !== "said");
+  const said = words.filter(aloud).length;
+  const got = said || words.filter((w) => w.how === "picked").length;
+  const more = words.length - got;
+  const title = got ? `You ${said ? "said" : "caught"} ${count(got)}.` : words.length ? "Good watching." : "See you next time.";
   const subtitle = !words.length
     ? "Your place is saved."
-    : !said.length
-      ? `You met ${met.length} ${met.length === 1 ? "word" : "words"} tonight.`
-      : met.length
-        ? `${met.length} more ${met.length === 1 ? "is on its" : "are on their"} way.`
-        : "Every one out loud.";
+    : !got
+      ? `You met ${count(more)} tonight.`
+      : more
+        ? `${more} more ${more === 1 ? "is on its" : "are on their"} way.`
+        : said
+          ? "Every one out loud."
+          : "Next time, try one out loud.";
   const rise = (delay: number) => ({ initial: still ? false : { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.45, ease: [0.22, 1, 0.36, 1] as const } }) as const;
 
-  const row = ({ word, line, how }: Tonight, i: number) => {
+  const row = (tonight: Tonight, i: number) => {
+    const { word, line, how } = tonight;
+    const stamped = aloud(tonight);
     const playing = state.clip === line;
     const card = cardOf(word, line);
     const held = cards.holding(word.base);
@@ -86,10 +97,10 @@ export function Credits({
         >
           <motion.span
             lang="ja"
-            initial={still || how !== "said" ? false : { scale: 1.7, rotate: -16, opacity: 0 }}
-            animate={{ scale: 1, rotate: how === "said" ? (i % 2 ? 3 : -4) : 0, opacity: 1 }}
+            initial={still || !stamped ? false : { scale: 1.7, rotate: -16, opacity: 0 }}
+            animate={{ scale: 1, rotate: stamped ? (i % 2 ? 3 : -4) : 0, opacity: 1 }}
             transition={{ type: "spring", stiffness: 380, damping: 18, delay: 0.35 + i * 0.09 }}
-            className={`font-jp max-w-[42%] min-w-16 shrink-0 rounded-lg px-1.5 py-1.5 text-center leading-tight font-semibold ${stampSize(word.text)} ${how === "said" ? "border-2 border-shu text-shu" : "border-2 border-dashed border-rule text-ink"}`}
+            className={`font-jp max-w-[42%] min-w-16 shrink-0 rounded-lg px-1.5 py-1.5 text-center leading-tight font-semibold ${stampSize(word.text)} border-2 ${stamped ? "border-shu text-shu" : how === "picked" ? "border-forest-500 text-forest-700" : "border-dashed border-rule text-ink"}`}
           >
             {word.text}
           </motion.span>
@@ -102,7 +113,7 @@ export function Credits({
                   {word.reading ?? word.text}
                 </span>
               </span>
-              <Steps rung={rungOf(state.ladder, word.base)} onPaper />
+              <Steps rung={rungOf(state.ladder, word.base)} onPaper name={how === "helped" ? "With help" : how === "picked" ? "Picked" : undefined} />
             </span>
           </span>
         </button>
@@ -137,7 +148,7 @@ export function Credits({
             終
           </motion.span>
           <motion.div {...rise(0.1)}>
-            <h1 className="font-display text-[27px] leading-tight sm:text-3xl">{said.length ? `You said ${said.length} ${said.length === 1 ? "word" : "words"}.` : words.length ? "Good watching." : "See you next time."}</h1>
+            <h1 className="font-display text-[27px] leading-tight sm:text-3xl">{title}</h1>
             <p className="mt-0.5 text-[15px] text-[#a9bab0]">
               {subtitle}
               {xp > 0 && <span className="ml-2 font-semibold whitespace-nowrap text-kin-light">+{xp} XP</span>}
@@ -151,7 +162,7 @@ export function Credits({
               Tonight&apos;s words
               <span className="font-sans tracking-normal text-ink-soft normal-case">Hear it or keep it</span>
             </p>
-            <ul>{[...said, ...met].map(row)}</ul>
+            <ul>{words.map(row)}</ul>
             {(loose.length > 0 || kept) && (
               <p className="flex items-center justify-between gap-3 border-t-2 border-dashed border-rule px-4 py-1.5 text-sm font-semibold text-forest-700">
                 {loose.length > 0 ? (
