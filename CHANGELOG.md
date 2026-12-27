@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Subtitles for public Japanese videos on YouTube: Google's Gemini listens 45 seconds at a time, Claude says what each word means in its line, and both are kept so the next viewer doesn't wait. Films, places and words are saved per learner, with a limit on new listening per day.
 - Japanese lines split into words on the server, each with its reading and a dictionary meaning, and `POST /api/speech/kana`, so an answer the microphone wrote in kanji can still be checked by sound.
 - Groundwork for watching Japanese videos (`lib/lingua/watch`): reads YouTube links and transcripts (pasted from YouTube, .srt or .vtt), and decides line by line which new word is shown in English, which one comes back without it, and which one the learner says.
 - Phrase cards on Immerse and Home: a shelf of twelve decks from everyday to rare, a page for each, and what's due today. The word of the day now changes daily and can be heard. Deleting an account also clears its cards from the phone.
