@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Immerse tab and page: the home for hearing, saying and reading real Japanese. It takes the Trace tab's place in the bottom bar; free writing is still on Home, and the Learn tab stays lit while you write.
 - Shared speech code (`lib/speech`): plays Japanese from a recording or the device's own voice, listens through the browser's speech recognition, and checks what was heard beat by beat, by sound rather than spelling (下さい and ください both count). Microphone and speech permission texts for the iOS app, and a speaking section in the privacy policy.
 - The hemp-leaf background now pulses: a soft wave of extra boldness sweeps from the bottom-left corner to the top-right every 9 seconds (off with Reduce Motion).
 - Bottom bar: a highlight slides to the tapped tab while あ throws い toward it and a daruma catches it (skipped under reduced motion).

@@ -3,10 +3,18 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { NavThrow, THROW_MS } from "@/components/lingua/NavThrow";
 
-const navItems = [
+type NavItem = {
+  href: string;
+  label: string;
+  /** Other sections that belong to this tab, so it stays lit on them. */
+  also?: string[];
+  icon: (active: boolean) => ReactNode;
+};
+
+const navItems: NavItem[] = [
   {
     href: "/dashboard",
     label: "Home",
@@ -19,9 +27,20 @@ const navItems = [
   {
     href: "/dashboard/learn",
     label: "Learn",
+    also: ["/dashboard/trace"],
     icon: (active: boolean) => (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
         <path d="M5 19c3-1 4-4 7-4s4 3 7 2M5 5h6v6H5zM13 9h6" stroke={active ? "var(--color-forest-700)" : "var(--color-ink-soft)"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+  },
+  {
+    href: "/dashboard/immerse",
+    label: "Immerse",
+    also: ["/dashboard/phrases", "/dashboard/watch", "/dashboard/reading"],
+    icon: (active: boolean) => (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M2.5 9.5c1.6-2.4 3.2-2.4 4.75 0s3.2 2.4 4.75 0 3.2-2.4 4.75 0 3.2 2.4 4.75 0M2.5 16c1.6-2.4 3.2-2.4 4.75 0s3.2 2.4 4.75 0 3.2-2.4 4.75 0 3.2 2.4 4.75 0" stroke={active ? "var(--color-forest-700)" : "var(--color-ink-soft)"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
   },
@@ -31,15 +50,6 @@ const navItems = [
     icon: (active: boolean) => (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
         <path d="M4 12a8 8 0 0113.7-5.7L20 8.6M20 4v4.6h-4.6M20 12a8 8 0 01-13.7 5.7L4 15.4M4 20v-4.6h4.6" stroke={active ? "var(--color-forest-700)" : "var(--color-ink-soft)"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    ),
-  },
-  {
-    href: "/dashboard/trace",
-    label: "Trace",
-    icon: (active: boolean) => (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-        <path d="M12 20h9M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z" stroke={active ? "var(--color-forest-700)" : "var(--color-ink-soft)"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
   },
@@ -54,11 +64,14 @@ const navItems = [
   },
 ];
 
-/** Full-screen flows hide the nav so the writing area gets the whole screen. */
-const FOCUS_ROUTES = ["/dashboard/lesson", "/dashboard/review", "/dashboard/signs"];
+/**
+ * Full-screen flows hide the nav so the writing area gets the whole screen.
+ * A trailing slash means only the pages below: the phrase shelf keeps the nav, a round of cards doesn't.
+ */
+const FOCUS_ROUTES = ["/dashboard/lesson", "/dashboard/review", "/dashboard/signs", "/dashboard/phrases/", "/dashboard/watch/"];
 
-function isActive(href: string, pathname: string) {
-  return href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+function isActive({ href, also = [] }: NavItem, pathname: string) {
+  return href === "/dashboard" ? pathname === href : [href, ...also].some((r) => pathname.startsWith(r));
 }
 
 type Throw = { from: number; to: number; key: number };
@@ -82,7 +95,7 @@ export default function BottomNav() {
 
   if (FOCUS_ROUTES.some((r) => pathname.startsWith(r))) return null;
 
-  const routeIndex = navItems.findIndex((item) => isActive(item.href, pathname));
+  const routeIndex = navItems.findIndex((item) => isActive(item, pathname));
   const activeIndex = pending ?? routeIndex;
 
   function centerOf(i: number) {
