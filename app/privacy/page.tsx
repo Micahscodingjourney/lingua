@@ -20,8 +20,9 @@ export default function PrivacyPage() {
           private relay address if you chose to hide it), your name if you shared it, and an account id.
         </li>
         <li>
-          <strong>Learning progress</strong>: the characters you practice, your traced strokes and scores, review
-          schedules, answers in quizzes, XP, streak and time zone.
+          <strong>Learning progress</strong>: the characters and phrases you practice, your traced strokes and
+          scores, review schedules, answers in quizzes, XP, streak and time zone. Your phone keeps a copy of your
+          phrase cards, so they work without a connection.
         </li>
       </ul>
       <p>

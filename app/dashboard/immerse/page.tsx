@@ -20,7 +20,13 @@ export default function ImmersePage() {
     <div className="px-5 pt-12 pb-4">
       <Reveal className="mb-7">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest-500">Immerse</p>
-        <h1 className="mt-1 font-display text-4xl leading-tight text-balance">Hear it, say it, live in it.</h1>
+        <h1 className="mt-1 font-display text-4xl leading-tight text-balance">
+          {["Hear it,", "say it,", "live in it."].map((part) => (
+            <span key={part} className="inline-block whitespace-pre">
+              {part}{" "}
+            </span>
+          ))}
+        </h1>
       </Reveal>
 
       <Reveal order={1} className="mb-5">
