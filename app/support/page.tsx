@@ -10,7 +10,7 @@ export default function SupportPage() {
   return (
     <LegalPage title="Support">
       <p>
-        Something not working, or an idea for Lingua? <a href={ISSUES_URL}>Open an issue on GitHub</a> and we&apos;ll
+        Something not working, or an idea for Lingua? <a href={ISSUES_URL}>Open an issue on GitHub</a>{" "}and we&apos;ll
         get back to you.
       </p>
 
@@ -20,12 +20,12 @@ export default function SupportPage() {
         direction. After two misses a hint glows over the stroke.
       </p>
       <p>
-        <strong>A video won&apos;t play in Lingua.</strong> Its owner may only allow it on YouTube itself. Videos that
+        <strong>A video won&apos;t play in Lingua.</strong>{" "}Its owner may only allow it on YouTube itself. Videos that
         are private or limited by age don&apos;t work either. Ad blockers can stop YouTube&apos;s player, too.
       </p>
       <p>
         <strong>The subtitles of a video are wrong.</strong> Tap a word in the line, then <em>Wrong word? Fix the
-        line</em>. If a lot is wrong, open the video on a computer, choose <em>I have the transcript</em> before you
+        line</em>. If a lot is wrong, open the video on a computer, choose <em>I have the transcript</em>{" "}before you
         start, and paste YouTube&apos;s own.
       </p>
       <p>
