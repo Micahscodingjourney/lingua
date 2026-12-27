@@ -35,7 +35,7 @@ export function Library({ link }: { link?: string }) {
       <div className="space-y-9 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:space-y-0">
         <Reveal order={1} className="lg:sticky lg:top-10">
           <BoxOffice link={link} />
-          <Bookmark />
+          <FromYouTube />
         </Reveal>
         <div className="space-y-9">
           {here ? <Mine /> : <Scenes videos={[]} />}
@@ -158,10 +158,18 @@ function Ideas() {
   );
 }
 
-/** On a computer: a bookmark that brings the YouTube page you're on over here. */
-function Bookmark() {
+/** Shorter ways over from YouTube: its share menu on Android, a bookmark on a computer. */
+function FromYouTube() {
   const here = useBrowser();
   if (!here) return null;
+  if (/Android/.test(navigator.userAgent)) {
+    const installed = matchMedia("(display-mode: standalone)").matches;
+    return (
+      <p className="mt-4 px-1 text-[13px] leading-snug text-ink-soft">
+        {installed ? "In the YouTube app, tap Share and pick Lingua." : "Install Lingua from Chrome's menu, and the YouTube app can share videos straight to it."}
+      </p>
+    );
+  }
   const code = `javascript:location.href=${JSON.stringify(`${location.origin}/dashboard/watch?link=`)}+encodeURIComponent(location.href)`;
   return (
     <div className="mt-5 hidden items-center gap-4 px-1 text-[13px] leading-snug text-ink-soft [@media(hover:hover)_and_(min-width:1024px)]:flex">
