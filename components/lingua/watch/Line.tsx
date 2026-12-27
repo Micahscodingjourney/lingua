@@ -71,11 +71,11 @@ function Tape({ english, on }: { english: string; on: boolean }) {
   );
 }
 
-/** The teacher's red circle: right. */
+/** The teacher's red circle: right. It ends above the readings of the row below. */
 function Maru() {
   const still = useReducedMotion();
   return (
-    <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute -top-1 -left-4 h-[calc(100%+18px)] w-[calc(100%+32px)] overflow-visible">
+    <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute -top-[0.15em] -left-[0.55em] h-[calc(100%+0.4em)] w-[calc(100%+1.1em)] overflow-visible">
       <motion.path
         d="M54 4 C22 1 3 14 4 31 C5 49 26 58 52 57 C80 56 97 44 96 28 C95 12 74 2 44 6"
         fill="none"
@@ -141,7 +141,7 @@ export function LineView({ line, plan, look = "now", over, furigana, blank, chee
             initial={past ? false : { opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.12 }}
-            className={`absolute inset-x-[-1em] top-full -mt-[0.42em] font-sans leading-none font-semibold whitespace-nowrap ${past ? "text-[0.6em]" : "text-[0.42em]"}`}
+            className={`absolute inset-x-[-1em] top-full -mt-[0.88em] font-sans leading-none font-semibold whitespace-nowrap ${past ? "text-[0.6em]" : "text-[0.42em]"}`}
           >
             {english}
           </motion.span>
