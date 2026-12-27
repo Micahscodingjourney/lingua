@@ -15,6 +15,8 @@ create table public.watched_videos (
   -- The transcript the learner pasted: [{"start":0,"end":2000,"text":"..."}]. Private to them.
   -- Null when Lingua listens to the video instead.
   script       jsonb check (script is null or (jsonb_typeof(script) = 'array' and octet_length(script::text) <= 1000000)),
+  -- Lines Lingua heard wrong, corrected by the learner: [{"start":0,"text":"..."}]. No text: nobody says it.
+  fixes        jsonb not null default '[]' check (jsonb_typeof(fixes) = 'array' and octet_length(fixes::text) <= 200000),
   nudge_ms     int  not null default 0 check (nudge_ms between -60000 and 60000),
   finished_at  timestamptz,
   created_at   timestamptz not null default now(),

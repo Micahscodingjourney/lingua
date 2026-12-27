@@ -56,6 +56,18 @@ export function stopVoice() {
   current?.stop();
 }
 
+const SILENCE = "data:audio/wav;base64,UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YRAAAAAAAAAAAAAAAAAAAAAAAAAA";
+let unlocked = false;
+
+/** Call while handling a tap, so that later the voice can start without one. Plays a blink of silence. */
+export function unlockVoice() {
+  if (unlocked || current) return;
+  unlocked = true;
+  const el = audioElement();
+  el.src = SILENCE;
+  el.play().catch(() => (unlocked = false));
+}
+
 export function playJapanese({ text, src, rate = 1, onTime }: PlayOptions): Playback {
   stopVoice();
   let settle!: (end: PlaybackEnd) => void;
