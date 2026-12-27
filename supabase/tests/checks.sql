@@ -407,7 +407,70 @@ begin
 end $$;
 reset role;
 
--- 9. Watch: videos, words, and what only the server may touch ---------------
+-- 9. Phrase cards ------------------------------------------------------------
+set role service_role;
+do $$
+declare
+  a   uuid := '00000000-0000-0000-0000-00000000000a';
+  ans jsonb := '[{"id":"55555555-5555-5555-5555-555555555555","phrase_id":"sumimasen","skill":"hear","rating":3,"xp_awarded":3,"answered_at":"2026-12-27T00:00:00Z"}]';
+  crd jsonb := '[{"phrase_id":"sumimasen","skill":"hear","due":"2026-12-27T00:10:00Z","stability":2.3,"difficulty":2.1,"scheduled_days":0,"learning_steps":1,"reps":1,"lapses":0,"state":1,"last_review":"2026-12-27T00:00:00Z"}]';
+  n   int; ok boolean;
+begin
+  perform record_phrase_answers(a, ans, crd);
+  -- the same answer again is refused, and takes its cards down with it
+  begin
+    perform record_phrase_answers(a, ans, jsonb_set(crd, '{0,reps}', '9'));
+    ok := false;
+  exception when unique_violation then ok := true; end;
+  assert ok, 'answer recorded twice';
+  select reps into n from phrase_cards where user_id = a and phrase_id = 'sumimasen' and skill = 'hear';
+  assert n = 1, 'card changed by a refused answer, reps ' || n;
+  -- a new answer updates the card in place
+  perform record_phrase_answers(a, jsonb_set(ans, '{0,id}', '"66666666-6666-6666-6666-666666666666"'), jsonb_set(crd, '{0,reps}', '2'));
+  select reps into n from phrase_cards where user_id = a and phrase_id = 'sumimasen' and skill = 'hear';
+  assert n = 2, 'card not updated, reps ' || n;
+  perform record_phrase_answers(a, jsonb_set(jsonb_set(ans, '{0,id}', '"77777777-7777-7777-7777-777777777777"'), '{0,phrase_id}', '"mine:木漏れ日"'),
+                                jsonb_set(crd, '{0,phrase_id}', '"mine:木漏れ日"'));
+end $$;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+do $$
+declare n int; ok boolean;
+begin
+  insert into saved_phrases (user_id, text, reading, meaning, source)
+    values (auth.uid(), '木漏れ日', 'こもれび', 'sunlight through leaves', '{"kind":"video","videoId":"x"}');
+  select count(*) into n from phrase_cards; assert n = 2, 'own cards ' || n;
+  begin
+    insert into phrase_cards (user_id, phrase_id, skill, due, stability, difficulty, state) values (auth.uid(), 'x', 'say', now(), 1, 1, 2);
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner wrote a card directly';
+  begin
+    perform record_phrase_answers(auth.uid(), '[]', '[]');
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner called record_phrase_answers';
+  begin
+    insert into saved_phrases (user_id, text, reading, meaning) values ('00000000-0000-0000-0000-00000000000b', '猫', 'ねこ', 'cat');
+    ok := false;
+  exception when insufficient_privilege then ok := true; end;
+  assert ok, 'learner saved a phrase for someone else';
+  -- letting a phrase go removes its cards and nothing else
+  delete from saved_phrases where text = '木漏れ日';
+  select count(*) into n from phrase_cards; assert n = 1, 'cards after letting go ' || n;
+end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+do $$
+declare n int;
+begin
+  select count(*) into n from phrase_cards; assert n = 0, 'B sees cards of A ' || n;
+  select count(*) into n from phrase_answers; assert n = 0, 'B sees answers of A ' || n;
+end $$;
+reset role;
+
+-- 10. Watch: videos, words, and what only the server may touch ---------------
 set role service_role;
 insert into watch_cache (key, lines) values ('heard:1:abc', '[]');
 insert into video_words (user_id, base, reading, meaning, rung, best) values

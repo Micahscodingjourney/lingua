@@ -15,6 +15,12 @@ const nextConfig: NextConfig = {
     "/api/speech/kana": DICTIONARIES,
     "/api/watch/**": DICTIONARIES,
   },
+
+  // Recordings never change under the same name (the folder carries a version),
+  // so phones keep them and the next play starts at once.
+  async headers() {
+    return [{ source: "/audio/:path*.mp3", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }];
+  },
 };
 
 export default nextConfig;

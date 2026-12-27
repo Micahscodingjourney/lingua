@@ -169,6 +169,7 @@ Lingua is built in small, reviewed pull requests with [Conventional Commits](htt
 - Kanji readings and example words: KANJIDIC2 and JMdict from the [EDRDG](https://www.edrdg.org) (CC BY-SA 4.0). See [`supabase/SEED_LICENSE.md`](supabase/SEED_LICENSE.md).
 - Word meanings while you watch: JMdict from the [EDRDG](https://www.edrdg.org) (CC BY-SA 4.0). See [`data/words/LICENSE.md`](data/words/LICENSE.md). Words are split with [kuromoji.js](https://github.com/takuyaa/kuromoji.js) (Apache 2.0) and its IPADIC dictionary ([notice](https://github.com/takuyaa/kuromoji.js/blob/master/NOTICE.md)).
 - Voices in the short scenes: VOICEVOX Nemo. See [`public/audio/scenes/LICENSE.md`](public/audio/scenes/LICENSE.md).
+- Voices in Phrase cards: VOICEVOX Nemo. See [`public/audio/phrases/LICENSE.md`](public/audio/phrases/LICENSE.md).
 - Sign photos are credited on the in-app *Photos in Lingua* page.
 - あ, い and the daruma are Lingua's own characters.
 

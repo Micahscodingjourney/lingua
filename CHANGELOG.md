@@ -5,6 +5,10 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Speech checking understands numbers written as digits (もう1回 and もう一回 both count), answers as soon as it has heard the whole phrase, and works around an iOS 27 bug that leaves the microphone deaf after the first try.
+- Phrase progress that works offline: a listening and a speaking schedule per phrase, kept on the phone and synced across devices with `POST /api/phrases/sync`, plus saving phrases from elsewhere as cards.
+- Recordings of all 144 phrases (a woman and a man each) and every conversation line, with the time of each kana and the pitch pattern. Made with VOICEVOX Nemo by `scripts/phrases/record.py`.
+- Phrase decks (`lib/phrases`): 12 decks of 12 phrases that go from everyday to rare, each with a scene, a word-by-word meaning, a note on when people say it, and a short conversation that uses the deck's phrases.
 - Immerse tab and page: the home for hearing, saying and reading real Japanese. It takes the Trace tab's place in the bottom bar; free writing is still on Home, and the Learn tab stays lit while you write.
 - Shared speech code (`lib/speech`): plays Japanese from a recording or the device's own voice, listens through the browser's speech recognition, and checks what was heard beat by beat, by sound rather than spelling (下さい and ください both count). Microphone and speech permission texts for the iOS app, and a speaking section in the privacy policy.
 - The hemp-leaf background now pulses: a soft wave of extra boldness sweeps from the bottom-left corner to the top-right every 9 seconds (off with Reduce Motion).
