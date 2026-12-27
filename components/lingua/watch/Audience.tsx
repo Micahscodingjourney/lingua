@@ -89,7 +89,8 @@ function pose(mood: Mood, i: number): TargetAndTransition {
   const loop = { repeat: Infinity, ease: "easeInOut" as const, delay: i * 0.35 };
   switch (mood) {
     case "cheering":
-      return { y: [0, -18, 0, -11, 0], rotate: [0, i % 2 ? 9 : -9, 0, i % 2 ? -6 : 6, 0], transition: { duration: 0.85, delay: i * 0.07, ease: "easeOut" } };
+      // They duck behind the seat and pop up again. The row is as tall as it looks, so nobody reaches the player.
+      return { y: [0, 13, -2, 9, -2, 0], rotate: [0, 0, i % 2 ? 6 : -6, 0, i % 2 ? -5 : 5, 0], scaleY: [1, 0.86, 1.04, 0.92, 1.02, 1], transition: { duration: 0.95, delay: i * 0.08, ease: "easeOut" } };
     case "yourTurn":
       return { y: [0, -2.5, 0], rotate: 0, transition: { ...loop, duration: 1.5 } };
     case "puzzled":
@@ -145,9 +146,9 @@ function Seat({ guest, mood, i }: { guest?: Guest; mood: Mood; i: number }) {
 export function Audience({ mood, className = "" }: { mood: Mood; className?: string }) {
   const still = useReducedMotion();
   // Empty seats on both sides fill the row, however wide it is.
-  const spare = 8;
+  const spare = 12;
   return (
-    <div aria-hidden="true" data-mood={mood} className={`pointer-events-none relative flex h-[54px] justify-center overflow-x-clip select-none lg:[mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)] ${className}`}>
+    <div aria-hidden="true" data-mood={mood} className={`pointer-events-none relative flex h-[54px] items-start justify-center overflow-clip select-none short:h-[46px] lg:[mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)] ${className}`}>
       {Array.from({ length: spare }, (_, i) => (
         <Seat key={`l${i}`} mood={mood} i={i} />
       ))}
@@ -159,9 +160,9 @@ export function Audience({ mood, className = "" }: { mood: Mood; className?: str
       ))}
       <AnimatePresence>
         {mood === "dozing" && !still && (
-          <motion.div exit={{ opacity: 0 }} className="absolute left-1/2 bottom-8 ml-16 font-display text-forest-300">
+          <motion.div exit={{ opacity: 0 }} className="absolute bottom-7 left-1/2 ml-17 font-display text-forest-300">
             {["z", "z", "Z"].map((z, i) => (
-              <motion.span key={i} className="absolute" style={{ fontSize: 11 + i * 4 }} animate={{ opacity: [0, 1, 0], x: [0, 8 + i * 6], y: [0, -14 - i * 8] }} transition={{ duration: 2.4, delay: i * 0.6, repeat: Infinity }}>
+              <motion.span key={i} className="absolute" style={{ fontSize: 11 + i * 4 }} animate={{ opacity: [0, 1, 0], x: [0, 8 + i * 6], y: [4, -6 - i * 4] }} transition={{ duration: 2.4, delay: i * 0.6, repeat: Infinity }}>
                 {z}
               </motion.span>
             ))}

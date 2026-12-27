@@ -8,7 +8,9 @@ import type { WatchWord } from "@/lib/lingua/watch/types";
 import { AgainIcon, HintIcon, MicIcon, PauseIcon, PlayIcon, SpeakerIcon } from "./icons";
 import { Key, RoundButton } from "./parts";
 
-const TEXT_BUTTON = "min-h-10 px-3 text-sm font-medium text-[#a9bab0] underline-offset-4 hover:text-paper hover:underline focus-visible:outline-none focus-visible:underline";
+/** Both sets of controls take the same room, so nothing jumps when a blank opens or closes. */
+const ROW = "flex min-h-24 items-start justify-center gap-5";
+const TEXT_BUTTON = "min-h-10 short:min-h-8 px-3 text-sm font-medium text-[#a9bab0] underline-offset-4 hover:text-paper hover:underline focus-visible:outline-none focus-visible:underline";
 
 /** Rings that spread while the microphone is open. */
 function Rings() {
@@ -24,7 +26,7 @@ function Rings() {
 /** While the video plays: again, pause, and the whole line in English. */
 export function PlayControls({ playing, peeking, canPeek, onAgain, onToggle, onPeek }: { playing: boolean; peeking: boolean; canPeek: boolean; onAgain: () => void; onToggle: () => void; onPeek: () => void }) {
   return (
-    <div className="flex items-start justify-center gap-5">
+    <div className={ROW}>
       <RoundButton label="Again" keys="R" onClick={onAgain}>
         <AgainIcon />
       </RoundButton>
@@ -44,7 +46,7 @@ export function SpeakControls({ ask, ear, onAgain, onMic, onHint, canHint }: { a
   const live = ear.mic === "listening";
   const label = ask.replaying ? "Listen…" : live ? "Listening…" : ear.mic === "off" ? "Tap to speak" : "One moment…";
   return (
-    <div className="flex items-start justify-center gap-5">
+    <div className={ROW}>
       <RoundButton label={ask.replays > 0 ? "Slower" : "Hear it again"} keys="R" onClick={onAgain} disabled={ask.replaying}>
         <AgainIcon />
       </RoundButton>
@@ -74,7 +76,7 @@ export function SpeakControls({ ask, ear, onAgain, onMic, onHint, canHint }: { a
 /** At a blank, without speaking: four words, one of them right. */
 export function PickControls({ choices, wrong, onPick }: { choices: WatchWord[]; wrong: ReadonlySet<string>; onPick: (w: WatchWord) => void }) {
   return (
-    <div role="group" aria-label="Which word was it?" className="mx-auto grid w-full max-w-md grid-cols-2 gap-2.5">
+    <div role="group" aria-label="Which word was it?" className="mx-auto grid w-full max-w-md grid-cols-2 gap-2 sm:gap-2.5">
       {choices.map((w, i) => {
         const no = wrong.has(w.text);
         return (
@@ -88,7 +90,7 @@ export function PickControls({ choices, wrong, onPick }: { choices: WatchWord[];
             animate={no ? { opacity: 1, y: 0, x: [0, -6, 6, -4, 4, 0] } : { opacity: 1, y: 0 }}
             whileTap={{ scale: 0.97 }}
             transition={{ duration: 0.3, delay: no ? 0 : i * 0.04 }}
-            className={`font-jp min-h-15 rounded-2xl border-2 px-3 pt-2 pb-1.5 text-xl leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300 ${no ? "border-shu/60 bg-night-2 text-paper/40 line-through" : "border-transparent bg-[#fbf8f0] text-ink hover:border-forest-300"}`}
+            className={`font-jp min-h-13 rounded-2xl border-2 px-3 pt-1.5 pb-1 text-xl leading-snug sm:min-h-15 short:min-h-11 short:text-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300 ${no ? "border-shu/60 bg-night-2 text-paper/40 line-through" : "border-transparent bg-[#fbf8f0] text-ink hover:border-forest-300"}`}
           >
             {rubyParts(w.text, w.reading).map((p, k) =>
               p.over ? (

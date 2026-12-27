@@ -59,9 +59,9 @@ export function MicCheck({ onDone, onQuiet, onMood }: { onDone: () => void; onQu
   };
 
   return (
-    <div className="flex min-h-full flex-col items-center justify-center gap-6 px-5 pt-5 pb-safe-8 text-center">
+    <div className="flex min-h-full flex-col items-center justify-center gap-4 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-center sm:gap-6">
       <div className="space-y-1">
-        <h2 className="font-display text-3xl">{met ? <span lang="ja" className="font-jp">こんばんは！</span> : "Good evening!"}</h2>
+        <h2 className="font-display text-[26px] leading-tight sm:text-3xl">{met ? <span lang="ja" className="font-jp">こんばんは！</span> : "Good evening!"}</h2>
         <p role="status" className="mx-auto max-w-xs text-[15px] leading-snug text-balance text-[#a9bab0]">
           {met ? "They're glad you came. Enjoy the film." : note}
         </p>
@@ -74,15 +74,15 @@ export function MicCheck({ onDone, onQuiet, onMood }: { onDone: () => void; onQu
           whileTap={{ scale: 0.94 }}
           disabled={met}
           aria-label={mic === "listening" ? "Stop listening" : "Speak"}
-          className={`relative grid h-20 w-20 place-items-center rounded-full bg-shu text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-night disabled:bg-forest-500 ${mic === "starting" ? "animate-pulse" : ""}`}
+          className={`relative grid h-[72px] w-[72px] place-items-center rounded-full bg-shu text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-paper focus-visible:ring-offset-2 focus-visible:ring-offset-night disabled:bg-forest-500 ${mic === "starting" ? "animate-pulse" : ""}`}
         >
           {mic === "listening" && <motion.span aria-hidden="true" className="absolute inset-0 rounded-full border-2 border-shu" animate={{ scale: [1, 1.5], opacity: [0.7, 0] }} transition={{ duration: 1.4, repeat: Infinity, ease: "easeOut" }} />}
-          <MicIcon size={36} />
+          <MicIcon size={34} />
         </motion.button>
         <span className="text-[13px] font-medium">{met ? "You're in" : mic === "listening" ? "Listening…" : "Tap and say it"}</span>
       </div>
       {!met && (
-        <button type="button" onClick={onQuiet} className="py-2 text-sm text-[#a9bab0] underline-offset-4 hover:text-paper hover:underline">
+        <button type="button" onClick={onQuiet} className="py-1.5 text-sm text-[#a9bab0] underline-offset-4 hover:text-paper hover:underline">
           I can&apos;t talk right now
         </button>
       )}

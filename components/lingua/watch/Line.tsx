@@ -91,6 +91,10 @@ function Maru() {
   );
 }
 
+/** Long lines get smaller type, so the whole line stays in view on a phone. */
+const sizeFor = (length: number) =>
+  length <= 16 ? "text-[26px] sm:text-[31px]" : length <= 24 ? "text-[23px] sm:text-[29px]" : "text-[20px] sm:text-[26px]";
+
 const COLOR: Record<Exclude<Treatment, "plain">, string> = { english: "text-kin-light", spot: "text-kin-light", say: "text-forest-300" };
 
 export interface LineViewProps {
@@ -155,7 +159,7 @@ export function LineView({ line, plan, look = "now", over, furigana, blank, chee
   };
 
   return (
-    <p lang="ja" className={`font-jp text-balance ${past ? "text-[17px] leading-[2.5] text-[#8fa197]" : "text-[26px] leading-[2.3] text-paper sm:text-[31px] [@media(max-height:560px)]:text-[23px]"}`}>
+    <p lang="ja" className={`font-jp text-balance ${past ? "text-[17px] leading-[2.5] text-[#8fa197]" : `leading-[2.3] text-paper ${sizeFor(line.words.reduce((n, w) => n + w.text.length, 0))} short:text-[20px]`}`}>
       {phrases(line.words).map((g) => (
         <span key={g[0]} className="whitespace-nowrap">
           {g.map((i) => cell(line.words[i], i))}

@@ -51,6 +51,11 @@ export const CloseIcon = ({ size }: P) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </Icon>
 );
+export const UpIcon = ({ size }: P) => (
+  <Icon size={size}>
+    <path d="M12 20V4.5M5.5 11 12 4.5 18.5 11" />
+  </Icon>
+);
 export const ScriptIcon = ({ size }: P) => (
   <Icon size={size}>
     <path d="M5 6h14M5 12h14M5 18h8" />

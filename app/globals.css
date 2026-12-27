@@ -19,6 +19,9 @@
   --font-jp: var(--font-noto-serif-jp), "Hiragino Mincho ProN", "Yu Mincho", serif;
 }
 
+/* Phones held sideways and the smallest phones: the night cinema tightens up. */
+@custom-variant short (@media (max-height: 580px));
+
 @theme {
   --color-paper: #f7f4ec;
   --color-paper-2: #efeadc;

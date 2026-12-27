@@ -22,7 +22,7 @@ export function Squares({ beats, printed, hits, state }: { beats: string[]; prin
   const size = beats.length <= 4 ? 44 : beats.length <= 5 ? 40 : beats.length <= 6 ? 36 : 32;
   const lit = state !== "ahead";
   return (
-    <span className="inline-flex align-middle" style={{ gap: 2 }} data-squares={state}>
+    <span className="inline-flex align-middle short:[zoom:0.8]" style={{ gap: 2 }} data-squares={state}>
       {beats.map((kana, i) => {
         const hit = !!hits[i];
         const missed = state === "wrong" && !hit;

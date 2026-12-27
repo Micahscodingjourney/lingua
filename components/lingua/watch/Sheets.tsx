@@ -11,15 +11,16 @@ import { LineView } from "./Line";
 import { NightButton, Segments, Sheet, Switch } from "./parts";
 
 /** Four steps from "met" to "yours". */
-export function Steps({ rung }: { rung: Rung }) {
+export function Steps({ rung, onPaper = false }: { rung: Rung; onPaper?: boolean }) {
+  const [mine, ahead] = onPaper ? [rung >= 3 ? "bg-forest-500" : "bg-kin", "bg-rule"] : [rung >= 3 ? "bg-forest-300" : "bg-kin-light", "bg-night-3"];
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex shrink-0 items-center gap-2">
       <span aria-hidden="true" className="flex gap-1">
         {[1, 2, 3, 4].map((n) => (
-          <span key={n} className={`h-2 w-2 rounded-full ${n <= rung ? (rung >= 3 ? "bg-forest-300" : "bg-kin-light") : "bg-night-3"}`} />
+          <span key={n} className={`h-2 w-2 rounded-full ${n <= rung ? mine : ahead}`} />
         ))}
       </span>
-      <span className="text-[13px] text-[#a9bab0]">{RUNG_NAMES[rung]}</span>
+      <span className={`text-[13px] ${onPaper ? "text-ink-soft" : "text-[#a9bab0]"}`}>{RUNG_NAMES[rung]}</span>
     </span>
   );
 }

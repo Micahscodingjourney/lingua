@@ -16,7 +16,7 @@ import { cheerFor, PLAYER_PROBLEM, troubleText } from "@/lib/lingua/watch/words"
 import { Audience, type Mood } from "./Audience";
 import { Note, PickControls, PlayControls, SpeakControls, WaysOut } from "./Controls";
 import { Credits } from "./Credits";
-import { CloseIcon, ReelIcon, ScriptIcon, SettingsIcon } from "./icons";
+import { CloseIcon, ReelIcon, ScriptIcon, SettingsIcon, UpIcon } from "./icons";
 import { LineView } from "./Line";
 import { Lobby } from "./Lobby";
 import { MicCheck } from "./MicCheck";
@@ -43,24 +43,26 @@ export function WatchTheater({ id, makeScreen, options = {}, picture, next }: Wa
   const box = useRef<HTMLDivElement>(null);
   const show = useShow(box, id, makeScreen, options);
   const [mood, setMood] = useState<Mood>("greeting");
+  /** The film is on. Before and after it, a wide screen has nothing to put beside the video. */
+  const [inside, setInside] = useState(false);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
 
   return (
     <div data-focus data-wide className="relative text-paper">
       <div aria-hidden="true" className="night-sky fixed inset-0" />
-      <div className="relative mx-auto flex h-[calc(100dvh-env(safe-area-inset-top))] w-full max-w-md flex-col sm:max-w-2xl lg:max-w-7xl landscape:max-lg:max-w-none landscape:max-lg:grid landscape:max-lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] landscape:max-lg:grid-rows-[auto_1fr] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(320px,24rem)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8 lg:px-8">
-        <div className="z-20 flex h-13 shrink-0 items-center gap-1 px-3 lg:col-span-2 lg:h-16 lg:px-0 landscape:max-lg:col-span-2 landscape:max-lg:h-11">{show ? <Header show={show} onSheet={setSheet} /> : <BackLink />}</div>
+      <div className={`relative mx-auto flex h-[calc(100dvh-env(safe-area-inset-top))] w-full max-w-md flex-col sm:max-w-2xl lg:max-w-7xl landscape:max-lg:max-w-none landscape:max-lg:grid landscape:max-lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] landscape:max-lg:grid-rows-[auto_1fr] lg:grid lg:grid-rows-[auto_auto_1fr] lg:px-8 lg:transition-[grid-template-columns] lg:duration-700 lg:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${inside ? "lg:grid-cols-[minmax(0,1fr)_26rem]" : "lg:grid-cols-[minmax(0,1fr)_0rem]"}`}>
+        <div className="z-20 flex h-13 shrink-0 items-center gap-1 px-3 lg:col-span-2 lg:h-16 lg:px-0 landscape:max-lg:col-span-2 short:h-10">{show ? <Header show={show} onSheet={setSheet} /> : <BackLink />}</div>
         <div className="shrink-0 lg:col-start-1 lg:row-start-2 landscape:max-lg:col-start-1 landscape:max-lg:row-start-2">
           <div className="relative mx-auto lg:max-w-[calc(46dvh*16/9)]">
             <div aria-hidden="true" className="absolute inset-x-6 top-1/2 -bottom-8 bg-forest-300/20 blur-2xl" />
-            <div className="relative aspect-video w-full bg-black [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:h-full [&_iframe]:w-full">
+            <div className="relative aspect-video w-full bg-night [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:h-full [&_iframe]:w-full">
               <div ref={box} className="absolute inset-0" />
               {picture?.(show)}
             </div>
           </div>
           <Audience mood={mood} />
         </div>
-        {show ? <House show={show} next={next} onMood={setMood} sheet={sheet} setSheet={setSheet} /> : <div className="flex-1" />}
+        {show ? <House {...{ show, next, sheet, setSheet }} onMood={setMood} onInside={setInside} /> : <div className="flex-1" />}
       </div>
     </div>
   );
@@ -108,7 +110,7 @@ function Header({ show, onSheet }: { show: Show; onSheet: (s: OpenSheet) => void
 }
 
 /** Everything below the screen. */
-function House({ show, next, onMood, sheet, setSheet }: { show: Show; next?: { href: string; label: string }; onMood: (m: Mood) => void; sheet: OpenSheet | null; setSheet: (s: OpenSheet | null) => void }) {
+function House({ show, next, onMood, onInside, sheet, setSheet }: { show: Show; next?: { href: string; label: string }; onMood: (m: Mood) => void; onInside: (inside: boolean) => void; sheet: OpenSheet | null; setSheet: (s: OpenSheet | null) => void }) {
   const still = useReducedMotion();
   const { theater, ear, screen } = show;
   const state = useStore(show);
@@ -159,6 +161,8 @@ function House({ show, next, onMood, sheet, setSheet }: { show: Show; next?: { h
                   ? "puzzled"
                   : "yourTurn";
   useEffect(() => onMood(mood), [mood, onMood]);
+  const inside = stage !== "lobby" && stage !== "credits" && !info.problem;
+  useEffect(() => onInside(inside), [inside, onInside]);
 
   // ---------- what the learner can do ----------
   const toggle = () => (stage === "rolling" ? theater.pause() : theater.play());
@@ -254,12 +258,14 @@ function House({ show, next, onMood, sheet, setSheet }: { show: Show; next?: { h
     );
   if (stage === "credits")
     return (
-      <div className={`${slot} overflow-y-auto`}>
+      <div className={slot}>
         <div className="mx-auto h-full max-w-lg">
           <Credits state={film} xp={state.xp} next={next} onClip={(i) => (i === null ? theater.endClip() : theater.playClip(i))} onAgain={() => theater.jump(0)} />
         </div>
       </div>
     );
+
+  if (info.needsTap) return <TapTheScreen className={slot} />;
 
   // ---------- the film ----------
   const before = lines[line - 1];
@@ -267,9 +273,7 @@ function House({ show, next, onMood, sheet, setSheet }: { show: Show; next?: { h
   const said = film.turns.filter((t) => t.event === "said" || t.event === "helped").length;
 
   let note: { text: ReactNode; tone?: "good" | "gold" } | null = null;
-  if (info.needsTap) note = { text: "Tap the screen above to start the film.", tone: "gold" };
-  else if (stage === "waiting") note = null;
-  else if (asking && ask.status === "right") note = { text: <span lang="ja" className="font-jp text-xl font-semibold">{cheerFor(said)}</span>, tone: "good" };
+  if (asking && ask.status === "right") note = { text: <span lang="ja" className="font-jp text-xl font-semibold">{cheerFor(said)}</span>, tone: "good" };
   else if (asking && ask.status === "shown") note = { text: "Here it is. Listen once more.", tone: "gold" };
   else if (open && ask.replaying) note = { text: ask.replays > 1 ? "A little slower this time…" : "Listen for it…" };
   else if (open && !picking && hearing.note?.kind === "heard")
@@ -303,8 +307,8 @@ function House({ show, next, onMood, sheet, setSheet }: { show: Show; next?: { h
       <div className={`${slot} flex flex-col`}>
         <div className="flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-5 py-1 lg:px-2">
           <div className="mx-auto w-full max-w-3xl text-center">
-            {/* On a short screen the blank needs the room more than the line before it does. */}
-            <div className={`flex min-h-13 items-end justify-center ${asking ? "[@media(max-height:740px)]:hidden" : ""}`}>
+            {/* A wide screen has the whole script beside the film. On a short one, the blank needs the room more than the line before it does. */}
+            <div className={`flex min-h-13 items-end justify-center lg:hidden ${asking ? "[@media(max-height:740px)]:hidden" : ""}`}>
               <AnimatePresence mode="popLayout" initial={false}>
                 {before && (
                   <motion.button
@@ -336,11 +340,11 @@ function House({ show, next, onMood, sheet, setSheet }: { show: Show; next?: { h
                 />
               </motion.div>
             ) : (
-              <p className="py-6 text-[15px] text-[#a9bab0]">{info.needsTap ? "" : "The first words are coming up…"}</p>
+              <p className="py-6 text-[15px] text-[#a9bab0]">The first words are coming up…</p>
             )}
-            <div className="min-h-6">
+            <div className={picking ? "" : "min-h-6"}>
               {lineEnglish && (
-                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-[15px] leading-snug text-balance text-[#c3d0c8]">
+                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-1.5 text-[15px] leading-snug text-balance text-[#c3d0c8]">
                   {lineEnglish}
                 </motion.p>
               )}
@@ -353,7 +357,7 @@ function House({ show, next, onMood, sheet, setSheet }: { show: Show; next?: { h
             <Waiting show={show} trouble={state.trouble} onPaste={() => openSheet({ kind: "paste" })} />
           ) : (
             <>
-              <div className="flex min-h-9 items-center justify-center pb-3">{note && <Note tone={note.tone}>{note.text}</Note>}</div>
+              <div className="flex min-h-9 items-center justify-center pb-3 sm:min-h-12 short:min-h-7 short:pb-1.5">{note && <Note tone={note.tone}>{note.text}</Note>}</div>
               {open ? (
                 picking ? (
                   <>
@@ -373,7 +377,7 @@ function House({ show, next, onMood, sheet, setSheet }: { show: Show; next?: { h
               ) : (
                 <>
                   <PlayControls playing={stage === "rolling" || settled} peeking={peek === line} canPeek={!!now?.en} onAgain={() => theater.again()} onToggle={() => (settled ? theater.onward() : toggle())} onPeek={() => setPeek(peek === line ? -1 : line)} />
-                  <div className="mt-2 h-10" />
+                  <div className="mt-2 h-10 short:h-8" />
                 </>
               )}
             </>
@@ -445,6 +449,20 @@ function House({ show, next, onMood, sheet, setSheet }: { show: Show; next?: { h
   );
 }
 
+/** Some browsers only start a video when the video itself is tapped. */
+function TapTheScreen({ className }: { className: string }) {
+  const still = useReducedMotion();
+  return (
+    <div role="status" className={`${className} flex flex-col items-center gap-3 px-5 pt-10 text-center`}>
+      <motion.span aria-hidden="true" className="text-kin-light" animate={still ? {} : { y: [0, -8, 0] }} transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}>
+        <UpIcon size={40} />
+      </motion.span>
+      <p className="font-display text-xl">Tap the video to begin</p>
+      <p className="max-w-xs text-sm leading-snug text-balance text-[#a9bab0]">Your browser wants the first tap to be on the video itself.</p>
+    </div>
+  );
+}
+
 /** Between reels: the next stretch of subtitles is still being written. */
 function Waiting({ show, trouble, onPaste }: { show: Show; trouble: string | null; onPaste: () => void }) {
   return (
@@ -474,12 +492,19 @@ function Waiting({ show, trouble, onPaste }: { show: Show; trouble: string | nul
 
 /** On a wide screen the script sits beside the film. */
 function Notebook({ film, prefs, said, onJump, onSettings }: { film: TheaterState; prefs: Prefs; said: number; onJump: (i: number) => void; onSettings: () => void }) {
+  const still = useReducedMotion();
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [film.line]);
   return (
-    <aside aria-label="Script so far" className="hidden min-h-0 flex-col overflow-hidden rounded-3xl border border-night-3 bg-night-2 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:mb-8 lg:flex">
+    <motion.aside
+      aria-label="Script so far"
+      initial={still ? false : { opacity: 0, x: 40 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className="hidden min-h-0 flex-col overflow-hidden rounded-3xl border border-night-3 bg-night-2 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:mb-8 lg:ml-8 lg:flex"
+    >
       <div className="flex items-center justify-between border-b border-night-3 py-3 pr-3 pl-5">
         <div>
           <h2 className="font-display text-xl">The script so far</h2>
@@ -493,6 +518,6 @@ function Notebook({ film, prefs, said, onJump, onSettings }: { film: TheaterStat
         <ScriptList lines={film.lines} plans={film.plans} done={film.done} upTo={film.line} current={film.line} furigana={prefs.furigana} onJump={onJump} />
         <div ref={end} />
       </div>
-    </aside>
+    </motion.aside>
   );
 }
