@@ -98,7 +98,7 @@ export default function Shelf() {
           <span lang="ja" className="font-jp text-[0.86em] font-semibold whitespace-nowrap">
             すみません
           </span>
-          . End with proverbs.
+          . <span className="block">End with proverbs.</span>
         </h1>
       </Reveal>
 
