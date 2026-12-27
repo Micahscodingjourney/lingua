@@ -74,7 +74,7 @@ export default function DeckView({ deckId }: { deckId: string }) {
         <ul className="mt-7 space-y-3">
           {talk && (
             <li>
-              <ImmerseRow href={`${base}/talk`} glyph="話" title={deck.dialogue.title} body="A short conversation you're part of" />
+              <ImmerseRow href={`${base}/talk`} glyph="話" title={deck.dialogue.title} body="Hold a short conversation" />
             </li>
           )}
           {met >= MIN_KARUTA && (
