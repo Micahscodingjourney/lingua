@@ -6,7 +6,9 @@ import { signout } from "@/app/auth/actions";
 import { ReminderCard } from "@/components/native/ReminderCard";
 import { Mascot } from "@/components/lingua/Mascot";
 import { Reveal } from "@/components/lingua/Reveal";
+import { PhraseRow } from "@/components/phrases/PhraseRow";
 import { getNextModule, getReviewQueue } from "@/lib/lingua/mock";
+import { DECKS } from "@/lib/phrases";
 
 // TODO(srs): streak, XP and level come from the backend once progress is wired up.
 const STREAK_DAYS = 7;
@@ -17,6 +19,9 @@ const PRACTICE = [
   { href: "/dashboard/signs", glyph: "看", title: "Real signs", body: "Read photos from around Japan" },
   { href: "/dashboard/reading", glyph: "読", title: "Reading", body: "Short texts at your level" },
 ];
+
+/** Words worth a day each: the ones English has no word for, and four-character sayings. */
+const DAILY = DECKS.filter((d) => d.id === "no-word-for-it" || d.id === "four-characters").flatMap((d) => d.phrases);
 
 function Chevron() {
   return (
@@ -39,12 +44,14 @@ export default async function DashboardPage() {
     user.email?.split("@")[0] ||
     "there";
 
-  const hour = new Date().getHours();
+  const now = new Date();
+  const hour = now.getHours();
   const greeting =
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   const next = getNextModule();
   const due = getReviewQueue().length;
+  const word = DAILY[Math.floor(+now / 86_400_000) % DAILY.length];
   const levelPct = ((XP.total - XP.levelStart) / (XP.levelEnd - XP.levelStart)) * 100;
 
   return (
@@ -133,13 +140,16 @@ export default async function DashboardPage() {
 
       {/* Word of the Day */}
       <Reveal order={4}>
-        <WordOfDayCard />
+        <WordOfDayCard phrase={word} />
       </Reveal>
 
       {/* Practice */}
       <Reveal order={5}>
         <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-forest-500">Practice</h2>
         <ul className="space-y-3">
+          <li>
+            <PhraseRow />
+          </li>
           {PRACTICE.map((p) => (
             <li key={p.href}>
               <Link
