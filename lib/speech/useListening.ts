@@ -22,6 +22,7 @@ export function useListening() {
   const [state, setState] = useState<ListeningState>("idle");
   const [interim, setInterim] = useState<string[]>([]);
   const session = useRef<Listening | null>(null);
+  const mic = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => () => session.current?.abort(), []);
 
@@ -30,6 +31,7 @@ export function useListening() {
     setState("starting");
     const mine = listenJapanese({ ...options, onStart: () => setState("listening"), onInterim: setInterim });
     session.current = mine;
+    mic.current = mine.released;
     const result = await mine.result;
     if (session.current === mine) {
       session.current = null;
@@ -40,6 +42,8 @@ export function useListening() {
 
   const stop = useCallback(() => session.current?.stop(), []);
   const abort = useCallback(() => session.current?.abort(), []);
+  /** Resolves once the microphone is free, so a voice can play without being heard. */
+  const micFree = useCallback(() => mic.current, []);
 
-  return { supported, state, interim, listen, stop, abort };
+  return { supported, state, interim, listen, stop, abort, micFree };
 }

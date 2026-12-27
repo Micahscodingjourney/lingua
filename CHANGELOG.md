@@ -5,6 +5,17 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Japanese lines split into words on the server, each with its reading and a dictionary meaning, and `POST /api/speech/kana`, so an answer the microphone wrote in kanji can still be checked by sound.
+- Groundwork for watching Japanese videos (`lib/lingua/watch`): reads YouTube links and transcripts (pasted from YouTube, .srt or .vtt), and decides line by line which new word is shown in English, which one comes back without it, and which one the learner says.
+- Phrase cards on Immerse and Home: a shelf of twelve decks from everyday to rare, a page for each, and what's due today. The word of the day now changes daily and can be heard. Deleting an account also clears its cards from the phone.
+- A short conversation for each deck: あ says a line, you say yours. The other person's English stays under tape until you lift it, and the whole talk plays back at the end.
+- Karuta by ear: a daruma reads a phrase and you take its card, before it finishes if you can. Cards that start alike share the mat, the sound that decides it is marked in gold, and some phrases aren't there at all. Learning and review rounds are built around it.
+- Meet a phrase in an English scene and guess what it means, then say it from memory. Kana ink in as they're heard. There are hints, tiles for when you can't talk, and when the microphone can't help you judge for yourself.
+- Phrases drawn as karuta cards: the rarer the phrase, the more gold in the paper. In running text they come with furigana, the meaning of each word, the melody of the voice as a line, and romaji when you ask for it.
+- Speech checking understands numbers written as digits (もう1回 and もう一回 both count), answers as soon as it has heard the whole phrase, and works around an iOS 27 bug that leaves the microphone deaf after the first try.
+- Phrase progress that works offline: a listening and a speaking schedule per phrase, kept on the phone and synced across devices with `POST /api/phrases/sync`, plus saving phrases from elsewhere as cards.
+- Recordings of all 144 phrases (a woman and a man each) and every conversation line, with the time of each kana and the pitch pattern. Made with VOICEVOX Nemo by `scripts/phrases/record.py`.
+- Phrase decks (`lib/phrases`): 12 decks of 12 phrases that go from everyday to rare, each with a scene, a word-by-word meaning, a note on when people say it, and a short conversation that uses the deck's phrases.
 - Immerse tab and page: the home for hearing, saying and reading real Japanese. It takes the Trace tab's place in the bottom bar; free writing is still on Home, and the Learn tab stays lit while you write.
 - Shared speech code (`lib/speech`): plays Japanese from a recording or the device's own voice, listens through the browser's speech recognition, and checks what was heard beat by beat, by sound rather than spelling (下さい and ください both count). Microphone and speech permission texts for the iOS app, and a speaking section in the privacy policy.
 - The hemp-leaf background now pulses: a soft wave of extra boldness sweeps from the bottom-left corner to the top-right every 9 seconds (off with Reduce Motion).
@@ -58,6 +69,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Kana choices for sign reading questions; finger-sized find-it tap padding.
 
 ### Changed
+- Browser tests in CI run against a production build, so no page reloads in the middle of a test.
 - iOS app loads the live site at https://lingua-xi-rust.vercel.app by default.
 - README is redone in the app's look: an animated banner where あ writes itself and the mascots play catch, Playwright-captured GIFs of tracing and the tab throw, phone screenshots, and kana-numbered sections. Social preview image in `docs/readme/`.
 - Dashboard and free-writing picker use the forest and paper look throughout (no more purple v1 cards or emoji): an Up next card with one Continue lesson button, a Reviews due row, a level bar, a word of the day with furigana, and Practice links, all easing in on load.
@@ -68,6 +80,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Lesson, review and sign quiz screens: top bar turns translucent only once you scroll, a step counter sits next to the progress bar, answer cards rise in and show a check on the right answer, and each session ends on a stamp-style finish screen with one clear next step. Full-screen flows no longer leave extra scroll space at the bottom.
 
 ### Removed
+- The v1 vocabulary screens and their SM-2 schedule. `/dashboard/vocab` now leads to Phrase cards.
 - Speaking and listening modules, ElevenLabs TTS route, and Pronounce buttons (#2).
 
 ### Fixed
