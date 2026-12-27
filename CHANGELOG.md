@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- A small night cinema for those videos. English is taped over new words and comes off as they come back, and the film stops at a blank until you say the word: ink fills one square per beat of what it hears. There is also a word panel, the script so far, slower repeats, and credits with the words you met and said.
 - Subtitles for public Japanese videos on YouTube: Google's Gemini listens 45 seconds at a time, Claude says what each word means in its line, and both are kept so the next viewer doesn't wait. Films, places and words are saved per learner, with a limit on new listening per day.
 - Japanese lines split into words on the server, each with its reading and a dictionary meaning, and `POST /api/speech/kana`, so an answer the microphone wrote in kanji can still be checked by sound.
 - Groundwork for watching Japanese videos (`lib/lingua/watch`): reads YouTube links and transcripts (pasted from YouTube, .srt or .vtt), and decides line by line which new word is shown in English, which one comes back without it, and which one the learner says.
