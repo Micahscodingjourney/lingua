@@ -32,6 +32,8 @@ export async function GET(_req: Request, ctx: Context) {
   }
 }
 
+const clip = (s: string) => s.slice(0, 120);
+
 const Body = z.object({
   title: z.string().max(300).optional(),
   channel: z.string().max(200).optional(),
@@ -53,8 +55,9 @@ const Body = z.object({
       z.object({
         base: z.string().min(1).max(60),
         event: z.enum(["english", "spot", "said", "helped", "missed", "known", "skipped"]),
-        reading: z.string().max(120).optional(),
-        meaning: z.string().max(120).optional(),
+        // A long meaning shouldn't cost the learner the rest of the sitting.
+        reading: z.string().max(1000).transform(clip).optional(),
+        meaning: z.string().max(1000).transform(clip).optional(),
         atMs: z.number().int().min(0).max(86_400_000).optional(),
       }),
     )

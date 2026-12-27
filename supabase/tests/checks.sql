@@ -476,6 +476,8 @@ insert into watch_cache (key, lines) values ('heard:1:abc', '[]');
 insert into video_words (user_id, base, reading, meaning, rung, best) values
   ('00000000-0000-0000-0000-00000000000a', '公園', 'こうえん', 'park', 2, 2),
   ('00000000-0000-0000-0000-00000000000b', '犬', 'いぬ', 'dog', 1, 1);
+-- "I know this word" moves it to the top without the XP that saying it earns.
+update video_words set rung = 4 where base = '犬';
 do $$
 declare d date := '2026-12-27';
 begin
@@ -498,6 +500,13 @@ begin
   values (auth.uid(), 'dQw4w9WgXcQ', 'A walk', '[{"start":0,"end":2000,"text":"公園です"}]');
   update watched_videos set position_ms = 1500 where video_id = 'dQw4w9WgXcQ';
   select position_ms into n from watched_videos; assert n = 1500, 'own video saved';
+  update watched_videos set fixes = '[{"start":0,"text":"公園だよ"},{"start":2000,"text":""}]';
+  select jsonb_array_length(fixes) into n from watched_videos; assert n = 2, 'own corrections saved';
+  begin
+    update watched_videos set fixes = '{"start":0}';
+    ok := false;
+  exception when check_violation then ok := true; end;
+  assert ok, 'took corrections that are not a list';
   begin
     insert into watched_videos (user_id, video_id) values ('00000000-0000-0000-0000-00000000000b', 'dQw4w9WgXcQ');
     ok := false;

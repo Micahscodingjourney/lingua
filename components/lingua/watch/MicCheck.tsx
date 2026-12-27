@@ -11,6 +11,8 @@ import { Squares } from "./Squares";
 
 const GREETING = { text: "こんばんは", reading: "こんばんは", accept: ["今晩は", "こんばんわ"] };
 const BEATS = splitMora(GREETING.reading);
+const match = (heard: string[]) => matchSpoken(GREETING, heard);
+const isGreeting = (heard: string[]) => match(heard).verdict === "match";
 
 /**
  * The first time only: say good evening to the audience. It asks for the
@@ -23,33 +25,38 @@ export function MicCheck({ onDone, onQuiet, onMood }: { onDone: () => void; onQu
   const [note, setNote] = useState("Before the lights go down, say good evening to your neighbours.");
   const [met, setMet] = useState(false);
   const session = useRef<Listening | null>(null);
-  useEffect(() => () => session.current?.abort(), []);
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(leaving.current);
+      session.current?.letGo();
+      session.current = null;
+    },
+    [],
+  );
 
   const speak = async () => {
     if (mic !== "off") return session.current?.stop();
     setMic("starting");
     setHits([]);
-    let heardIt = false;
-    const hear = (heard: string[]) => {
-      const m = matchSpoken(GREETING, heard);
-      setHits(m.units.map((u) => u.hit));
-      if (m.verdict !== "match" || heardIt) return;
-      heardIt = true;
-      mine.abort();
-    };
-    const mine = listenJapanese({ expect: GREETING.text, onStart: () => setMic("listening"), onInterim: hear });
+    const mine = listenJapanese({
+      expect: GREETING.text,
+      until: isGreeting,
+      onStart: () => setMic("listening"),
+      onInterim: (heard) => setHits(match(heard).units.map((u) => u.hit)),
+    });
     session.current = mine;
     const result = await mine.result;
-    if (result.ok) hear(result.alternatives);
     if (session.current !== mine) return;
     setMic("off");
-    if (heardIt) {
+    if (result.ok && isGreeting(result.alternatives)) {
       setHits(BEATS.map(() => true));
       setMet(true);
       haptic("success");
       onMood("cheering");
+      // The film's first words shouldn't reach an open microphone.
       await mine.released;
-      setTimeout(onDone, 1700);
+      if (session.current === mine) leaving.current = setTimeout(onDone, 1700);
     } else if (!result.ok && (result.error === "denied" || result.error === "unsupported" || result.error === "network"))
       setNote(result.error === "denied" ? "The microphone is blocked. Allow it in your browser's settings, or carry on without it." : "This browser can't listen to you. Carry on without speaking.");
     else {
