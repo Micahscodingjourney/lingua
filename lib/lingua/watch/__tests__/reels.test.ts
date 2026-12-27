@@ -117,13 +117,60 @@ describe("a pasted script", () => {
     expect(last().lines).toEqual(script);
   });
 
-  it("stops asking once meanings can't be improved today", async () => {
-    const explain = vi.fn().mockRejectedValue(new WatchError("meanings_unavailable", 503));
+  it.each([
+    ["the day's limit is reached", new WatchError("daily_limit", 429)],
+    ["there is no key", new WatchError("meanings_not_set_up", 501)],
+  ])("stops asking for better meanings when %s", async (_, problem) => {
+    const explain = vi.fn().mockRejectedValue(problem);
     const { reels } = make({ script, explain });
     reels.moveTo(0);
     await settle();
+    const asked = explain.mock.calls.length;
     reels.moveTo(200_000);
     await settle();
-    expect(explain.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(explain).toHaveBeenCalledTimes(asked);
+  });
+
+  it("asks again when Claude is busy, a few times at most", async () => {
+    const better = async (raw: RawLine[]) => raw.map((r) => ({ ...line(r.start), en: "At the park." }));
+    const busy = new WatchError("meanings_busy", 503);
+    const one = vi.fn(better).mockRejectedValueOnce(busy).mockRejectedValueOnce(new WatchError("offline"));
+    const first = make({ script: [line(1000)], explain: one });
+    first.reels.moveTo(0);
+    await settle();
+    expect(one).toHaveBeenCalledTimes(3);
+    expect(first.last().lines[0].en).toBe("At the park.");
+
+    const never = vi.fn().mockRejectedValue(busy);
+    const second = make({ script: [line(1000)], explain: never });
+    second.reels.moveTo(0);
+    await settle();
+    // The player says where it is many times a second.
+    for (let ms = 100; ms < 3000; ms += 100) second.reels.moveTo(ms);
+    await settle();
+    expect(never).toHaveBeenCalledTimes(4);
+  });
+
+  it("leaves a stretch alone that Claude can't explain, and asks about the next one", async () => {
+    const explain = vi.fn(async (raw: RawLine[]) => raw.map((r) => ({ ...line(r.start), en: "At the park." }))).mockRejectedValueOnce(new WatchError("meanings_failed", 502));
+    const { reels, last } = make({ script, explain });
+    reels.moveTo(0);
+    await settle();
+    reels.moveTo(2000);
+    await settle();
+    expect(explain).toHaveBeenCalledTimes(2);
+    expect(last().lines.map((l) => l.en)).toEqual([undefined, "At the park.", undefined]);
+  });
+
+  it("stops asking when the learner has left", async () => {
+    let goOn!: () => void;
+    const explain = vi.fn().mockRejectedValue(new WatchError("meanings_busy", 503));
+    const { reels } = make({ script: [line(1000)], explain, wait: () => new Promise((r) => (goOn = r)) });
+    reels.moveTo(0);
+    await settle();
+    reels.close();
+    goOn();
+    await settle();
+    expect(explain).toHaveBeenCalledTimes(1);
   });
 });

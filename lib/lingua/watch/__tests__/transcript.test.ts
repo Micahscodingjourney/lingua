@@ -41,6 +41,15 @@ describe("YouTube's transcript panel", () => {
     ]);
   });
 
+  it("makes one line of two that start in the same second", () => {
+    const got = lines("0:05\nこんにちは、皆さん。\n0:05\n今日は公園に行きます。\n0:09\nいい天気ですね。");
+    expect(got).toEqual([
+      { start: 5000, end: 9000, text: "こんにちは、皆さん。\u3000今日は公園に行きます。" },
+      { start: 9000, end: 13_000, text: "いい天気ですね。" },
+    ]);
+    expect(lines("0:05\n今日は公園に\n0:05\n行きたいと思います\n0:09\nいい天気ですね")[0].text).toBe("今日は公園に行きたいと思います");
+  });
+
   it("joins the crumbs auto-captions leave behind", () => {
     const got = lines("0:01\nえっと\n0:02\n今日は公園に\n0:04\n行きたいと思います\n0:08\nいい天気ですね");
     expect(got[0]).toEqual({ start: 1000, end: 4000, text: "えっと今日は公園に" });
@@ -118,6 +127,47 @@ describe("shaping lines", () => {
     expect(got.map((l) => l.text)).toEqual(["昨日は友達と一緒に公園へ行きました。", "とても天気がよくて、たくさん写真を撮りました。"]);
     expect(got[0].end).toBe(got[1].start);
     expect(got[1].end).toBe(10_000);
+  });
+
+  it("cuts speech that runs on without a pause, where a word starts if it can", () => {
+    const talk = "それで昨日は友達と一緒に駅前の新しい店に行ってみたんですけどすごく混んでいて全然入れなくて仕方なく近くの公園で一時間くらい待ってからもう一度行ってみたらやっと入れたので本当に嬉しかったです";
+    const got = shapeLines([{ start: 0, end: 20_000, text: talk }]);
+    expect(got.map((l) => l.text).join("")).toBe(talk);
+    expect(got.map((l) => l.text.slice(0, 2))).toEqual(["それ", "全然", "一時"]);
+    expect(got.at(-1)!.end).toBe(20_000);
+  });
+
+  it("never makes a line the server would refuse", () => {
+    const got = shapeLines([
+      { start: 0, end: 60_000, text: "あ".repeat(1000) },
+      { start: 60_000, end: null, text: "𠮷".repeat(200) },
+      { start: 70_000, end: null, text: "thank you so much for watching this one and see you in the next video ".repeat(5) },
+    ]);
+    for (const l of got) expect(l.text.length).toBeLessThanOrEqual(51);
+    // No half characters, and no English word cut in two.
+    expect(got.map((l) => l.text).join("")).not.toMatch(/(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/);
+    const words = got.filter((l) => l.start >= 70_000).flatMap((l) => l.text.trim().split(/\s+/));
+    expect(new Set(words)).toEqual(new Set("thank you so much for watching this one and see you in the next video".split(" ")));
+  });
+
+  it("gives a paragraph the time it takes to say it", () => {
+    const paragraph = "今日は公園に行きました。犬と遊びました。".repeat(8);
+    expect(shapeLines([{ start: 0, end: 45_000, text: paragraph }]).at(-1)!.end).toBe(45_000);
+    // One short line still leaves the screen.
+    expect(shapeLines([{ start: 0, end: 45_000, text: "はい、わかりました。" }])[0].end).toBe(12_000);
+  });
+
+  it("starts every line at a moment of its own", () => {
+    const got = shapeLines([
+      { start: 1000, end: 1001, text: "一番目の文です。二番目の文です。三番目の文です。四番目の文です。五番目の文です。" },
+      { start: 1002, end: 5000, text: "次の文です。" },
+    ]);
+    expect(got.length).toBeGreaterThan(2);
+    got.slice(1).forEach((l, i) => expect(l.start).toBeGreaterThan(got[i].start));
+  });
+
+  it("says a line once when a file has it twice", () => {
+    expect(shapeLines([{ start: 0, end: 2000, text: "はい。" }, { start: 0, end: 3000, text: "はい。" }])).toEqual([{ start: 0, end: 3000, text: "はい。" }]);
   });
 
   it("orders lines and never lets one run into the next", () => {

@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Subtitles that hold up with real captions: speech without a single pause is cut where words start, two lines in the same second become one, and 食べませんでした is one word, "didn't eat". Meanings from Claude have a daily limit of their own, and a try that was turned away doesn't count.
 - What you do in a film is never lost and never counted twice: without a connection it waits on the device, and two devices add up. The place, the words and their XP are saved together.
 - Films hold still while you read a panel or use another app, and go on when you're back. The microphone never opens while a line plays, and closes when you'd rather pick.
 - Before Google's Gemini listens to a video, Lingua asks once whether the learner is 18 or older, as Google's terms require. Pasting a transcript works at any age.

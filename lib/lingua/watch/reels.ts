@@ -12,7 +12,7 @@ import { WatchError } from "./client";
 export const REEL_MS = 45_000;
 /** How many reels to keep ready beyond the one that is playing. */
 const AHEAD = 2;
-/** Wait this long before asking again when the service is busy. */
+/** Wait this long before asking again when something went wrong. */
 const RETRY_MS = [3_000, 8_000, 20_000];
 /** The server explains this many lines at a time. */
 const MAX_EXPLAINED = 60;
@@ -173,8 +173,12 @@ export class Reels {
     }
   }
 
+  private wait(ms: number): Promise<void> {
+    return this.options.wait?.(ms) ?? new Promise((r) => setTimeout(r, ms));
+  }
+
   private async hear(reel: number) {
-    const { listen, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = this.options;
+    const { listen } = this.options;
     if (!listen) return;
     this.listening.add(reel);
     try {
@@ -189,7 +193,7 @@ export class Reels {
             this.problem = code;
             break;
           }
-          await wait(RETRY_MS[attempt]);
+          await this.wait(RETRY_MS[attempt]);
           if (this.closed) return;
         }
       }
@@ -204,18 +208,26 @@ export class Reels {
     const { explain } = this.options;
     const lines = this.heard.get(reel);
     if (!explain || this.explainOff || this.explained.has(reel) || !lines?.length) return;
+    // Asked for once, however it ends: the quick meanings are fine to go on with.
     this.explained.add(reel);
-    try {
-      const spoken = lines.filter((l) => l.words.length).slice(0, MAX_EXPLAINED);
-      if (!spoken.length) return;
-      const better = new Map((await explain(spoken.map(toRaw))).map((l) => [l.start, l]));
-      const now = this.heard.get(reel) ?? lines;
-      // The words must be the same, or places in the line would shift under the player.
-      this.heard.set(reel, now.map((l) => (better.has(l.start) && sameWords(better.get(l.start)!, l) ? better.get(l.start)! : l)));
-      this.changed();
-    } catch (e) {
-      if (e instanceof WatchError && (e.status === 429 || e.status === 503)) this.explainOff = true;
-      else this.explained.delete(reel);
+    const spoken = lines.filter((l) => l.words.length).slice(0, MAX_EXPLAINED);
+    if (!spoken.length) return;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const better = new Map((await explain(spoken.map(toRaw))).map((l) => [l.start, l]));
+        const now = this.heard.get(reel) ?? lines;
+        // The words must be the same, or places in the line would shift under the player.
+        this.heard.set(reel, now.map((l) => (better.has(l.start) && sameWords(better.get(l.start)!, l) ? better.get(l.start)! : l)));
+        this.changed();
+        return;
+      } catch (e) {
+        const code = e instanceof WatchError ? e.code : "internal_error";
+        if (code === "daily_limit" || code === "meanings_not_set_up") this.explainOff = true;
+        const passing = ["meanings_busy", "offline", "internal_error"].includes(code);
+        if (!passing || attempt >= RETRY_MS.length) return;
+        await this.wait(RETRY_MS[attempt]);
+        if (this.closed || this.explainOff) return;
+      }
     }
   }
 }

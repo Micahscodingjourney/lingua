@@ -16,7 +16,7 @@ export const MAX_TRANSCRIPT_LINES = 4000;
 
 /** A line with no known end (the last one) stays up this long. */
 const LAST_LINE_MS = 4000;
-/** Never hold a line on screen longer than this when the next one is far away. */
+/** Never hold a line on screen longer than this when the next one is far away. A paragraph gets this for each line in it. */
 const MAX_LINE_MS = 12_000;
 /** Longer lines are split so there is one thing to listen for at a time. */
 const MAX_LINE_CHARS = 34;
@@ -157,6 +157,26 @@ function parsePanel(rows: string[]): Cue[] {
 
 const SENTENCE_END = /[。！？!?…]$/;
 
+interface TimedText {
+  start: number;
+  end: number | null;
+  text: string;
+}
+
+/** YouTube's panel counts in whole seconds, so two lines can claim the same moment. They become one. */
+function joinSameStart(cues: TimedText[], glue: string): TimedText[] {
+  const out: TimedText[] = [];
+  for (const cue of cues) {
+    const prev = out[out.length - 1];
+    if (prev?.start !== cue.start) out.push(cue);
+    else {
+      const text = prev.text === cue.text ? prev.text : prev.text + glue + cue.text;
+      out[out.length - 1] = { start: prev.start, end: prev.end === null || cue.end === null ? (prev.end ?? cue.end) : Math.max(prev.end, cue.end), text };
+    }
+  }
+  return out;
+}
+
 /** Join crumbs, so every line is worth pausing after. */
 function joinCrumbs(lines: RawLine[], glue: string): RawLine[] {
   const out: RawLine[] = [];
@@ -170,18 +190,37 @@ function joinCrumbs(lines: RawLine[], glue: string): RawLine[] {
   return out;
 }
 
+/** Where a new word most likely starts, the best guess first: after a space or a particle, then wherever kana meets kanji. */
+const WORD_STARTS = [/(?<=\s)(?=\S)|(?<=[はがをにでともてへねよ])(?=[一-龠々ァ-ヶ])/g, /(?<=[ぁ-ん])(?<![おごっ])(?=[一-龠々ァ-ヶ])/g];
+
+/** Automatic captions have no pauses to split at. Cut them into about equal parts, at a word if one starts nearby. */
+function cutEvenly(text: string): string[] {
+  const count = Math.ceil(text.length / MAX_LINE_CHARS);
+  const starts = WORD_STARTS.map((re) => [...text.matchAll(re)].map((m) => m.index));
+  const cuts = Array.from({ length: count - 1 }, (_, i) => {
+    const even = Math.round((text.length * (i + 1)) / count);
+    const nearest = (at: number[]) => at.filter((s) => Math.abs(s - even) <= MAX_LINE_CHARS / 4).sort((a, b) => Math.abs(a - even) - Math.abs(b - even))[0];
+    const near = nearest(starts[0]) ?? nearest(starts[1]);
+    // Never between the two halves of a rare kanji or an emoji.
+    return near ?? (/[\uDC00-\uDFFF]/.test(text[even]) ? even + 1 : even);
+  });
+  return [0, ...cuts].map((from, i) => text.slice(from, cuts[i]));
+}
+
 /** Split a long line at sentence ends, then at pauses, sharing out its time by length. */
 function splitLong(line: RawLine): RawLine[] {
   if (line.text.length <= MAX_LINE_CHARS) return [line];
   const pieces = (re: RegExp) => line.text.split(re).filter((p) => p.trim());
   let parts = pieces(/(?<=[。！？!?])/);
   if (parts.some((p) => p.length > MAX_LINE_CHARS)) parts = pieces(/(?<=[。！？!?、\u3000])/);
-  const chunks: string[] = [];
+  const phrases: string[] = [];
   for (const p of parts) {
-    const last = chunks[chunks.length - 1];
-    if (last && !/[。！？!?]$/.test(last) && last.length + p.length <= MAX_LINE_CHARS) chunks[chunks.length - 1] = last + p;
-    else chunks.push(p);
+    const last = phrases[phrases.length - 1];
+    if (last && !/[。！？!?]$/.test(last) && last.length + p.length <= MAX_LINE_CHARS) phrases[phrases.length - 1] = last + p;
+    else phrases.push(p);
   }
+  // A phrase that is only a little too long stays whole. One that runs on and on can't.
+  const chunks = phrases.flatMap((p) => (p.length > MAX_LINE_CHARS * 2 ? cutEvenly(p) : [p]));
   if (chunks.length < 2) return [line];
   const total = chunks.reduce((n, c) => n + c.length, 0);
   let at = line.start;
@@ -192,20 +231,30 @@ function splitLong(line: RawLine): RawLine[] {
   });
 }
 
+/** A line is known by the moment it starts, so no two may share one. */
+function apart(lines: RawLine[]): RawLine[] {
+  let last = -1;
+  return lines.map((l) => {
+    last = Math.max(l.start, last + 1);
+    return { ...l, start: last, end: Math.max(l.end, last + 1) };
+  });
+}
+
 /** Clean, order and shape timed lines from any source (pasted, a file, or transcribed audio). */
-export function shapeLines(cues: { start: number; end: number | null; text: string }[]): RawLine[] {
-  const sorted = cues
+export function shapeLines(cues: TimedText[]): RawLine[] {
+  const spoken = cues
     .map((c) => ({ ...c, text: cleanCaption(c.text) }))
     .filter((c) => c.text && Number.isFinite(c.start) && c.start >= 0 && /[\p{L}\p{N}]/u.test(c.text))
     .sort((a, b) => a.start - b.start);
+  // Auto-captions have no punctuation at all: their crumbs are one flowing phrase.
+  const glue = spoken.some((l) => /[。、！？]/.test(l.text)) ? "\u3000" : "";
+  const sorted = joinSameStart(spoken, glue);
   const timed: RawLine[] = sorted.map((c, i) => {
     const next = sorted[i + 1]?.start ?? Infinity;
     const end = c.end !== null && c.end > c.start ? c.end : next === Infinity ? c.start + LAST_LINE_MS : next;
-    return { start: c.start, end: Math.min(end, next > c.start ? next : end, c.start + MAX_LINE_MS), text: c.text };
+    return { start: c.start, end: Math.min(end, next, c.start + MAX_LINE_MS * Math.ceil(c.text.length / MAX_LINE_CHARS)), text: c.text };
   });
-  // Auto-captions have no punctuation at all: their crumbs are one flowing phrase.
-  const glue = timed.some((l) => /[。、！？]/.test(l.text)) ? "\u3000" : "";
-  return joinCrumbs(timed, glue).flatMap(splitLong);
+  return apart(joinCrumbs(timed, glue).flatMap(splitLong));
 }
 
 export function parseTranscript(input: string): ParsedTranscript {
