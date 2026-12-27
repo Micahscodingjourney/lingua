@@ -134,6 +134,35 @@ test("shows a long line whole on the shortest phones", async ({ page }) => {
   await expect.poll(async () => (await line.boundingBox())!.height).not.toBe(small);
 });
 
+test("shows everything in a laptop's low window", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 625 });
+  await withPrefs(page, { pace: "speak" });
+  await page.goto(`/dashboard/watch/${VIDEO}`);
+  await page.getByLabel("Transcript").fill(TRANSCRIPT);
+  const whole = { ratio: 0.98 };
+  await expect(page.getByRole("button", { name: "Use these words" })).toBeInViewport(whole);
+  await page.getByRole("button", { name: "Use these words" }).click();
+  await expect(page.getByRole("button", { name: "Start the film" })).toBeInViewport(whole);
+  await page.getByRole("button", { name: "Start the film" }).click();
+
+  await page.getByRole("button", { name: "Stop listening" }).waitFor();
+  const script = page.getByRole("complementary", { name: "Script so far" });
+  // From 800 pixels on, there is room for the script beside the film as well.
+  for (const height of [625, 799, 800]) {
+    await page.setViewportSize({ width: 1366, height });
+    await expect(page.getByTestId("line")).toBeInViewport(whole);
+    await expect(page.getByRole("button", { name: "Skip" })).toBeInViewport(whole);
+    await expect(script).toBeVisible({ visible: height >= 800 });
+  }
+});
+
+test("brings the button into view once the words are in", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 553 });
+  await page.goto(`/dashboard/watch/${VIDEO}`);
+  await page.getByLabel("Transcript").fill(TRANSCRIPT);
+  await expect(page.getByRole("button", { name: "Use these words" })).toBeInViewport({ ratio: 0.98 });
+});
+
 test("asks for one more tap when the browser holds the sound back", async ({ page }) => {
   await withPrefs(page, { pace: "watch" });
   await page.addInitScript(() => {
@@ -228,11 +257,11 @@ test("says when the microphone is blocked, and goes on with picking", async ({ p
   await expect(page.getByRole("group", { name: "Which word was it?" }).getByRole("button")).toHaveCount(4);
 });
 
-test("says so when a video may only be watched on YouTube", async ({ page }) => {
+test("says so when YouTube won't play a video here", async ({ page }) => {
   await page.goto(`/dashboard/watch/${VIDEO}`);
   await page.getByLabel("Transcript").waitFor();
   await refuse(page, 150);
-  await expect(page.getByText("The owner of this video only allows it on YouTube itself.")).toBeVisible();
+  await expect(page.getByText("YouTube won't play this video here.")).toBeVisible();
   await page.getByRole("link", { name: "Pick another film" }).click();
   await expect(page.getByRole("heading", { name: "What are we watching?" })).toBeVisible();
 });

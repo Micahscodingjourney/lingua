@@ -42,7 +42,7 @@ export function Room({ line, children }: { line: number; children: ReactNode }) 
 
   return (
     <div ref={box} data-tight="0" className="group/room flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto">
-      <div ref={content} className="mx-auto w-full max-w-3xl px-5 py-1 text-center lg:px-2">
+      <div ref={content} className="mx-auto w-full max-w-3xl px-5 py-1 text-center roomy:px-2">
         {children}
       </div>
     </div>

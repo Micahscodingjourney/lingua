@@ -50,17 +50,18 @@ export function WatchTheater({ id, makeScreen, options = {}, picture, company, n
   const box = useRef<HTMLDivElement>(null);
   const show = useShow(box, id, makeScreen, options);
   const [mood, setMood] = useState<Mood>("greeting");
-  /** The film is on. Before and after it, a wide screen has nothing to put beside the video. */
+  /** The film is on. Before and after it, a big window has nothing to put beside the video. */
   const [inside, setInside] = useState(false);
   const [sheet, setSheet] = useState<OpenSheet | null>(null);
 
   return (
     <div data-focus data-wide className="relative text-paper">
       <div aria-hidden="true" className="night-sky fixed inset-0" />
-      <div className={`relative mx-auto flex h-[calc(100dvh-env(safe-area-inset-top))] w-full max-w-md flex-col sm:max-w-2xl lg:max-w-7xl landscape:max-lg:max-w-none landscape:max-lg:grid landscape:max-lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] landscape:max-lg:grid-rows-[auto_1fr] lg:grid lg:grid-rows-[auto_auto_1fr] lg:px-8 lg:transition-[grid-template-columns] lg:duration-700 lg:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${inside ? "lg:grid-cols-[minmax(0,1fr)_26rem]" : "lg:grid-cols-[minmax(0,1fr)_0rem]"}`}>
-        <div className="z-20 flex h-13 shrink-0 items-center gap-1 px-3 lg:col-span-2 lg:h-16 lg:px-0 landscape:max-lg:col-span-2 short:h-10">{show ? <Header show={show} onSheet={setSheet} /> : <BackLink />}</div>
-        <div className="shrink-0 lg:col-start-1 lg:row-start-2 landscape:max-lg:col-start-1 landscape:max-lg:row-start-2">
-          <div className="relative mx-auto lg:max-w-[calc(46dvh*16/9)]">
+      <div className={`relative mx-auto flex h-[calc(100dvh-env(safe-area-inset-top))] w-full max-w-md flex-col sm:max-w-2xl lg:px-8 lg:split:gap-x-6 split:grid split:max-w-[96rem] split:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] split:grid-rows-[auto_1fr] roomy:grid roomy:max-w-7xl roomy:grid-rows-[auto_auto_1fr] roomy:transition-[grid-template-columns] roomy:duration-700 roomy:ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${inside ? "roomy:grid-cols-[minmax(0,1fr)_26rem]" : "roomy:grid-cols-[minmax(0,1fr)_0rem]"}`}>
+        <div className="z-20 flex h-13 shrink-0 items-center gap-1 px-3 lg:h-16 lg:px-0 short:h-10 split:col-span-2 roomy:col-span-2">{show ? <Header show={show} onSheet={setSheet} /> : <BackLink />}</div>
+        <div className="shrink-0 split:col-start-1 split:row-start-2 split:self-center roomy:col-start-1 roomy:row-start-2">
+          {/* As big as it can get while a line of two rows still has its place. */}
+          <div className="relative mx-auto max-w-[calc(40dvh*16/9)] split:max-w-[calc((100dvh-7.5rem)*16/9)] split:short:max-w-[calc((100dvh-5rem)*16/9)] roomy:max-w-[calc(min(46dvh,100dvh-29rem)*16/9)]">
             <div aria-hidden="true" className="absolute inset-x-6 top-1/2 -bottom-8 bg-forest-300/20 blur-2xl" />
             {/* YouTube asks for 200 pixels each way, also on the narrowest phones. */}
             <div className="relative aspect-video min-h-[200px] w-full bg-night [&_iframe]:absolute [&_iframe]:inset-0 [&_iframe]:h-full [&_iframe]:w-full">
@@ -104,7 +105,7 @@ function Header({ show, onSheet }: { show: Show; onSheet: (s: OpenSheet) => void
       <BackLink />
       <p className="min-w-0 flex-1 truncate px-1 text-center text-[13px] font-medium text-[#a9bab0]">{inside ? title : ""}</p>
       {inside && (
-        <div className="flex shrink-0 lg:hidden">
+        <div className="flex shrink-0 roomy:hidden">
           <button type="button" aria-label="Script so far" onClick={() => onSheet(withFilmHeld(show, { kind: "script" }))} className={HEADER_BUTTON}>
             <ScriptIcon size={20} />
           </button>
@@ -234,7 +235,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
     };
   }, [screen]);
 
-  const slot = "relative min-h-0 flex-1 lg:col-start-1 lg:row-start-3 landscape:max-lg:col-start-2 landscape:max-lg:row-start-2";
+  const slot = "relative min-h-0 flex-1 split:col-start-2 split:row-start-2 roomy:col-start-1 roomy:row-start-3";
 
   // ---------- before and after ----------
   if (info.problem) return <PlayerTrouble problem={info.problem} className={`${slot} px-8`} />;
@@ -255,9 +256,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
             }}
           />
         ) : (
-          <div className="mx-auto h-full max-w-lg">
-            <Lobby show={show} state={state} fit={fit} rate={film.rate} prefs={prefs} cannot={hearing.cannot} torn={begun === "yes"} onPrefs={changePrefs} onStart={start} />
-          </div>
+          <Lobby show={show} state={state} fit={fit} rate={film.rate} prefs={prefs} cannot={hearing.cannot} torn={begun === "yes"} onPrefs={changePrefs} onStart={start} />
         )}
       </div>
     );
@@ -325,8 +324,8 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
     <>
       <div className={`${slot} flex flex-col`}>
         <Room line={line}>
-          {/* A wide screen has the whole script beside the film. */}
-          <div className={`flex min-h-13 items-end justify-center group-not-data-[tight=0]/room:hidden lg:hidden ${now ? "" : "hidden"}`}>
+          {/* A big window has the whole script beside the film. */}
+          <div className={`flex min-h-13 items-end justify-center group-not-data-[tight=0]/room:hidden roomy:hidden ${now ? "" : "hidden"}`}>
             <AnimatePresence mode="popLayout" initial={false}>
               {before && (
                 <motion.button
@@ -523,7 +522,7 @@ const ChangingReels = () => (
   </div>
 );
 
-/** On a wide screen the script sits beside the film. */
+/** In a big window the script sits beside the film. */
 function Notebook({ film, prefs, said, onJump, onFix, onSettings }: { film: TheaterState; prefs: Prefs; said: number; onJump: (i: number) => void; onFix?: (i: number) => void; onSettings: () => void }) {
   const still = useReducedMotion();
   const end = useRef<HTMLDivElement>(null);
@@ -536,7 +535,7 @@ function Notebook({ film, prefs, said, onJump, onFix, onSettings }: { film: Thea
       initial={still ? false : { opacity: 0, x: 40 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      className="hidden min-h-0 flex-col overflow-hidden rounded-3xl border border-night-3 bg-night-2 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:mb-8 lg:ml-8 lg:flex"
+      className="hidden min-h-0 flex-col overflow-hidden rounded-3xl border border-night-3 bg-night-2 roomy:col-start-2 roomy:row-span-2 roomy:row-start-2 roomy:mb-8 roomy:ml-8 roomy:flex"
     >
       <div className="flex items-center justify-between border-b border-night-3 py-3 pr-3 pl-5">
         <div>

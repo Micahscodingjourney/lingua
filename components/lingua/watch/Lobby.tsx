@@ -84,7 +84,7 @@ export function Lobby({
   const needsWords = missing && (!state.trouble || wayOut(state.trouble) === "paste");
   if (needsWords || pasting)
     return (
-      <div className="px-5 pt-5 pb-safe-8">
+      <div className="mx-auto max-w-lg px-5 pt-5 pb-safe-8 roomy:max-w-4xl">
         <h2 className="font-display text-2xl">Bring the words</h2>
         <ScriptPaste
           videoId={show.id}
@@ -115,7 +115,7 @@ export function Lobby({
   if (missing) return <ScriptTrouble code={state.trouble!} onRetry={() => show.retry()} onPaste={() => setPasting(true)} className="h-full px-8" />;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="mx-auto flex h-full max-w-lg flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4 pb-3 sm:gap-5 sm:pt-6 short:gap-2.5 short:pt-2">
         <Ticket title={state.title} channel={state.channel} durationMs={state.durationMs} fit={fit} torn={torn} />
 

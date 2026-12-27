@@ -41,7 +41,8 @@ export const ADULTS_ONLY = "Google's Gemini listens to the video for us, a minut
 
 export const PLAYER_PROBLEM = {
   "not-found": TROUBLE.video_not_found,
-  "embedding-off": TROUBLE.embedding_off,
+  // The player gives this code for a video that has been taken down, too.
+  "embedding-off": "YouTube won't play this video here. It may be gone, or its owner only allows it on YouTube itself. Try another one.",
   blocked: "YouTube's player couldn't load. An ad blocker or a strict network can stop it.",
   failed: "This video wouldn't play. Try another one.",
 } as const;
