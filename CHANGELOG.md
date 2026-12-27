@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- A short conversation for each deck: あ says a line, you say yours. The other person's English stays under tape until you lift it, and the whole talk plays back at the end.
 - Karuta by ear: a daruma reads a phrase and you take its card, before it finishes if you can. Cards that start alike share the mat, the sound that decides it is marked in gold, and some phrases aren't there at all. Learning and review rounds are built around it.
 - Meet a phrase in an English scene and guess what it means, then say it from memory. Kana ink in as they're heard. There are hints, tiles for when you can't talk, and when the microphone can't help you judge for yourself.
 - Phrases drawn as karuta cards: the rarer the phrase, the more gold in the paper. In running text they come with furigana, the meaning of each word, the melody of the voice as a line, and romaji when you ask for it.
