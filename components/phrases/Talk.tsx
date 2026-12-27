@@ -170,7 +170,9 @@ export default function Talk({ deckId }: { deckId: string }) {
               line={line}
               others={deck.phrases}
               onDone={({ correct, helped }) => {
-                if (line.phraseId && correct && counts(cards[line.phraseId]?.say, Date.now())) recordAnswer({ phraseId: line.phraseId, skill: "say", correct, helped });
+                const { phraseId } = line;
+                // A phrase that hasn't been met stays new, so its own round still teaches it.
+                if (phraseId && cards[phraseId] && correct && counts(cards[phraseId].say, Date.now())) recordAnswer({ phraseId, skill: "say", correct, helped });
                 setAt(at + 1);
               }}
             />

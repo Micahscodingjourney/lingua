@@ -9,6 +9,8 @@ function subscribe(onChange: () => void) {
     now = Date.now();
     onChange();
   };
+  // Coming back to a screen, the time it last showed may be long gone. React looks again right after this.
+  if (Date.now() - now > 30_000) now = Date.now();
   const timer = setInterval(tick, 30_000);
   document.addEventListener("visibilitychange", tick);
   return () => {

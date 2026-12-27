@@ -141,6 +141,10 @@ test("holds a conversation, then plays it back", async ({ page }) => {
   await button(page, "Hear it all").click();
   await expect(button(page, "Stop")).toBeVisible();
   await expect(button(page, "Hear it all")).toBeVisible({ timeout: 15_000 });
+
+  // Talking teaches nothing by itself: the deck still has all its cards to learn.
+  await page.getByRole("link", { name: "Back to the deck" }).click();
+  await expect(page.getByText("0 / 12")).toBeVisible();
 });
 
 test("deleting an account takes its cards off the phone", async ({ page, context }) => {
