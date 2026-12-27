@@ -6,6 +6,7 @@
 import { learnerTag } from "@/lib/learnerTag";
 import type { ShelfVideo } from "./client";
 import type { Ladder } from "./ladder";
+import type { Unsent } from "./saver";
 import type { Fix, Knows, Pace, RawLine, WordState } from "./types";
 
 /** The tag comes last: that is how components/auth/ForgetPhone.tsx finds what belongs to a deleted account. */
@@ -75,20 +76,55 @@ export function takeOffShelf(id: string) {
   write("shelf", getLocalShelf().filter((v) => v.id !== id));
   dropScript(id);
   putFixes(id, []);
+  putUnsent(id, null);
 }
 
-/** Both copies of the shelf as one, newest first. */
-export function mergeShelves(server: ShelfVideo[], local: ShelfVideo[]): ShelfVideo[] {
+/**
+ * Both copies of the shelf as one, the latest film first. The server knows the
+ * place best, unless this device has one it couldn't send yet. Clocks don't
+ * decide that, since two devices rarely agree on the time.
+ */
+export function mergeShelves(server: ShelfVideo[], local: ShelfVideo[], unsent: ReadonlySet<string> = new Set()): ShelfVideo[] {
   const all = new Map(server.map((v) => [v.id, v]));
   for (const v of local) {
     const other = all.get(v.id);
     if (!other) all.set(v.id, v);
     else {
-      const newer = v.updatedAt > other.updatedAt ? v : other;
-      all.set(v.id, { ...newer, title: newer.title || other.title || v.title, channel: newer.channel || other.channel || v.channel, hasScript: v.hasScript || other.hasScript, finished: v.finished || other.finished });
+      const [best, rest] = unsent.has(v.id) ? [v, other] : [other, v];
+      all.set(v.id, {
+        ...best,
+        title: best.title || rest.title,
+        channel: best.channel || rest.channel,
+        durationMs: best.durationMs ?? rest.durationMs,
+        hasScript: v.hasScript || other.hasScript,
+        finished: v.finished || other.finished,
+        updatedAt: v.updatedAt > other.updatedAt ? v.updatedAt : other.updatedAt,
+      });
     }
   }
   return [...all.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+/** What each film still has to tell the server. A transcript is big and is on this device already, so it is only mentioned. */
+type Kept = Omit<Unsent, "patch"> & { patch: Omit<Unsent["patch"], "script"> & { script?: true } };
+const allUnsent = () => read<Record<string, Kept>>("unsent", {});
+export const unsentIds = () => Object.keys(allUnsent());
+export function getUnsent(id: string): Unsent | null {
+  const kept = allUnsent()[id];
+  if (!kept) return null;
+  const { script, ...patch } = kept.patch;
+  const lines = script && getScript(id);
+  return { ...kept, patch: lines ? { ...patch, script: lines } : patch };
+}
+export function putUnsent(id: string, unsent: Unsent | null) {
+  const all = allUnsent();
+  if (!unsent && !all[id]) return;
+  delete all[id];
+  if (unsent) {
+    const { script, ...patch } = unsent.patch;
+    all[id] = { ...unsent, patch: script ? { ...patch, script: true } : patch };
+  }
+  write("unsent", all);
 }
 
 const scriptIds = () => read<string[]>("scripts", []);

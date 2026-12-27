@@ -58,11 +58,15 @@ learner has learned every character in it, and `common` is 1 to 3 for the 8,000 
 | `GET /api/watch` | | `{ videos, canListen }`: the learner's 30 latest films, and whether this server can write subtitles by listening |
 | `POST /api/watch` | `{ link }`, any YouTube link | `{ id, startMs, title, channel }`; 400 `not_a_youtube_link`, 404 `video_not_found`, 422 `embedding_off` |
 | `GET /api/watch/:id` | | `{ video, words, canListen, knows }`. `video` holds the place, the pasted `script` and the learner's `fixes`; `knows` is how many everyday words their level in Lingua covers |
-| `PUT /api/watch/:id` | any of `{ title, channel, positionMs, durationMs, nudgeMs, finished, script, fixes, moments }`; a moment is `{ base, event, reading?, meaning?, atMs? }` | `{ saved, xp }` |
+| `PUT /api/watch/:id` | any of `{ title, channel, positionMs, durationMs, nudgeMs, finished, script, fixes, batches }`; a batch is `{ id, moments }` (5, with 40 moments each), its `id` a uuid made on the device, and a moment is `{ base, event, reading?, meaning?, atMs? }` | `{ saved, xp }`; 409 `try_again` when other devices keep getting in first. A batch counts once, by its id. |
 | `DELETE /api/watch/:id` | | `{ ok }`; takes the film off the shelf. Words stay. |
 | `POST /api/watch/lines` | `{ depth: "quick" \| "full", lines: { start, end, text }[] }` (4000 quick, 60 full) | `{ lines }` split into words. `quick` uses the dictionary, `full` asks Claude for meanings that fit the sentence and a translation; 503 `meanings_unavailable`, 429 `daily_limit` |
 | `POST /api/watch/:id/listen` | `{ stretch }`, counted in 45 seconds from the start | `{ lines }` with dictionary meanings; 422 `listen_unavailable` (private, live or too new), 429 `daily_limit`, 501 `listen_not_set_up`, 502 `listen_failed`, 503 `listen_busy` |
 | `POST /api/speech/kana` | `{ texts: string[] }` (10) | `{ kana }`: how each text sounds, in hiragana, to check speech by sound |
+
+The device keeps what it couldn't send (`lib/lingua/watch/saver.ts`) and sends it again under the same ids, at the
+latest when the learner opens the list of films. For the place, the transcript and corrections the server's copy wins,
+except over something the device hasn't been able to send yet.
 
 The player asks for stretches a little ahead of the learner. What Gemini hears and what Claude explains is kept in
 `watch_cache`, so each stretch is paid for once. Before the watch tables exist, all of this works from memory and the
@@ -105,4 +109,4 @@ Rules that come from others, so check them before changing anything here:
 
 ## Logs
 
-One JSON line per event: `lesson_complete`, `review_graded`, `sign_answered`, `streak_day`, `tagging_suggested`, `tagging_failed`, `ocr_failed`, `sign_approved`, `article_drafted`, `article_approved`, `photo_uploaded`, `listen_failed`, `gloss_failed`, `oembed_failed`, `watch_tables_missing`, `watch_cache_read_failed`, `watch_cache_write_failed`, `watch_usage_failed`, `watch_xp_failed`, `http_rejected`, `invalid_body`, `unhandled_error`.
+One JSON line per event: `lesson_complete`, `review_graded`, `sign_answered`, `streak_day`, `tagging_suggested`, `tagging_failed`, `ocr_failed`, `sign_approved`, `article_drafted`, `article_approved`, `photo_uploaded`, `listen_failed`, `gloss_failed`, `oembed_failed`, `watch_tables_missing`, `watch_cache_read_failed`, `watch_cache_write_failed`, `watch_usage_failed`, `http_rejected`, `invalid_body`, `unhandled_error`.

@@ -98,6 +98,46 @@ describe("finding the script", () => {
     expect(saved).toEqual([]);
   });
 
+  it("takes the transcript another device corrected, but not over one that couldn't be sent yet", async () => {
+    const corrected = [{ ...raw(1000), text: "犬です" }];
+    memory.putScript(ID, [raw(1000)]);
+    const { show, api } = setup({}, { script: corrected });
+    await show.open();
+    await settle();
+    expect(api.annotateQuick).toHaveBeenLastCalledWith(corrected);
+    expect(memory.getScript(ID)).toEqual(corrected);
+
+    const mine = [{ ...raw(1000), text: "猫です" }];
+    memory.putScript(ID, mine);
+    memory.putUnsent(ID, { patch: { script: mine }, batches: [] });
+    const later = setup({}, { script: corrected });
+    await later.show.open();
+    await settle();
+    expect(later.api.annotateQuick).toHaveBeenCalledTimes(1);
+    expect(memory.getScript(ID)).toEqual(mine);
+    expect(later.saved[0].script).toEqual(mine);
+  });
+
+  it("uses the newest transcript even when an older one is ready later", async () => {
+    memory.putScript(ID, [raw(1000)]);
+    const { show, api } = setup({}, { script: [raw(5000)] });
+    let late!: () => void;
+    api.annotateQuick.mockImplementationOnce((lines) => new Promise((r) => (late = () => r(lines.map((l) => line(l))))));
+    await show.open();
+    await settle();
+    late();
+    await settle();
+    expect(show.theater.getState().lines.map((l) => l.start)).toEqual([5000]);
+  });
+
+  it("gives the server a transcript it doesn't have", async () => {
+    memory.putScript(ID, [raw(1000)]);
+    const { show, saved } = setup({}, { video: { title: "Walk" } });
+    await show.open();
+    await settle();
+    expect(saved).toEqual([{ script: [raw(1000)] }]);
+  });
+
   it("starts from this device's copy even when the server can't be reached", async () => {
     memory.putScript(ID, [raw(1000)]);
     const { show, api } = setup();
@@ -185,12 +225,25 @@ describe("coming back", () => {
     expect(setup().screen.t).toBe(57_000);
   });
 
-  it("goes to another device's place when that one is newer", async () => {
+  it("goes to the place the server knows, whatever this device's clock says", async () => {
+    // Another device went on since. Opening the ticket here has just touched this device's copy.
     memory.putOnShelf(ID, { positionMs: 60_000 });
-    const { show, screen } = setup({}, { video: { positionMs: 90_000, nudgeMs: 500 } });
+    const { show, screen } = setup({}, { video: { positionMs: 90_000, nudgeMs: 500, updatedAt: "2020-01-01T00:00:00Z" } });
     await show.open();
     expect(screen.t).toBe(87_000);
     expect(show.theater.getState().nudge).toBe(500);
+  });
+
+  it("stays at this device's place when the server hasn't heard of it, and tells it", async () => {
+    memory.putOnShelf(ID, { positionMs: 60_000 });
+    memory.putUnsent(ID, { patch: { positionMs: 60_000, nudgeMs: -250 }, batches: [{ id: "1", moments: [{ base: "公園", event: "said" }] }] });
+    const { show, screen, saved } = setup({}, { video: { title: "Walk", positionMs: 90_000, nudgeMs: 500 } });
+    await show.open();
+    await settle();
+    expect(screen.t).toBe(57_000);
+    expect(show.theater.getState().nudge).toBe(-250);
+    expect(saved).toMatchObject([{ positionMs: 60_000, batches: [{ id: "1" }] }]);
+    expect(memory.unsentIds()).toEqual([]);
   });
 
   it("starts over when it was nearly over, and follows a link that points into the video", () => {
@@ -223,7 +276,8 @@ describe("correcting a line", () => {
     await settle();
     expect(saved[0].fixes).toEqual([{ start: 1000, text: "犬 が います" }]);
 
-    // Next time the same line is heard wrong again, a little earlier.
+    // Next time the same line is heard wrong again, a little earlier. The server never got this correction.
+    memory.putUnsent(ID, { patch: { fixes: memory.getFixes(ID) }, batches: [] });
     const again = setup({}, { canListen: true, fixes: [{ start: 1200, text: "from another phone" }, { start: 46_000, text: "" }] });
     again.api.annotateQuick.mockImplementation(async (lines) => lines.map(words));
     await again.show.open();
@@ -234,6 +288,15 @@ describe("correcting a line", () => {
     again.show.tick();
     await settle();
     expect(again.show.theater.getState().lines.find((l) => l.start === 46_000)?.words).toEqual([]);
+  });
+
+  it("takes over what another device corrected later", async () => {
+    memory.putFixes(ID, [{ start: 1000, text: "猫 です" }]);
+    const { show, api } = setup({}, { canListen: true, fixes: [{ start: 1000, text: "犬 です" }] });
+    api.annotateQuick.mockImplementation(async (lines) => lines.map(words));
+    await show.open();
+    await settle();
+    expect(textAt(show, 0)).toBe("犬 です");
   });
 
   it("changes a pasted transcript itself", async () => {
@@ -300,7 +363,7 @@ describe("the learner's level", () => {
     expect(taped(show)).toBe("plain");
     show.away();
     await settle();
-    expect(saved[0].moments).toEqual([{ base: "公園", event: "known", atMs: 1000, reading: "こうえん", meaning: "park" }]);
+    expect(saved[0].batches![0].moments).toEqual([{ base: "公園", event: "known", atMs: 1000, reading: "こうえん", meaning: "park" }]);
     expect(memory.getLocalWords()).toMatchObject([{ base: "公園", rung: 4 }]);
   });
 });
@@ -371,7 +434,7 @@ describe("saving", () => {
     show.away();
     await settle();
     expect(screen.playing).toBe(false);
-    expect(saved[0]).toMatchObject({ title: "Walk", channel: "Hana", durationMs: 120_000, positionMs: 5000, moments: [{ base: "公園", event: "english", reading: "こうえん", meaning: "park", atMs: 1000 }] });
+    expect(saved[0]).toMatchObject({ title: "Walk", channel: "Hana", durationMs: 120_000, positionMs: 5000, batches: [{ moments: [{ base: "公園", event: "english", reading: "こうえん", meaning: "park", atMs: 1000 }] }] });
     expect(memory.getLocalShelf()[0]).toMatchObject({ title: "Walk", positionMs: 5000 });
     expect(memory.getLocalWords()[0]).toMatchObject({ base: "公園", rung: 1 });
     expect(show.getState().xp).toBe(3);

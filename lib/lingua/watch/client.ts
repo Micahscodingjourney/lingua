@@ -47,6 +47,12 @@ export interface Moment {
   atMs?: number;
 }
 
+/** Moments that travel together. The server counts each batch once, by its id, however often it arrives. */
+export interface Batch {
+  id: string;
+  moments: Moment[];
+}
+
 export interface SaveBody {
   title?: string;
   channel?: string;
@@ -56,7 +62,7 @@ export interface SaveBody {
   finished?: boolean;
   script?: RawLine[] | null;
   fixes?: Fix[];
-  moments?: Moment[];
+  batches?: Batch[];
 }
 
 export const getShelf = () => call<{ videos: ShelfVideo[]; canListen: boolean }>("/api/watch");

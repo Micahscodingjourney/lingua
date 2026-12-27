@@ -39,6 +39,9 @@ export async function holdsStill(page: Page) {
   await page.waitForTimeout(1800);
   expect(await filmTime(page)).toBe(at);
 }
+/** What the server heard being said. */
+export const wordsSaid = (saves: Saved[]) => saves.flatMap((s) => s.batches ?? []).flatMap((b) => b.moments).filter((m) => m.event === "said");
+
 /** The learner goes to another tab or app, or comes back. */
 export const switchApps = (page: Page, to: "hidden" | "visible") =>
   page.evaluate((state) => {
@@ -77,7 +80,7 @@ export async function finishHere(page: Page) {
 }
 
 export interface Saved {
-  moments?: { base: string; event: string }[];
+  batches?: { moments: { base: string; event: string }[] }[];
   finished?: boolean;
   script?: unknown[];
 }

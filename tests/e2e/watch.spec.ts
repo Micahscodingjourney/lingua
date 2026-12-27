@@ -1,4 +1,5 @@
-import { blockMic, expect, filmTime, finishHere, holdsStill, lineAtBlank, refuse, say, startFilm, switchApps, test, TITLE, TRANSCRIPT, VIDEO, withPrefs } from "./support/watch";
+import type { Route } from "@playwright/test";
+import { blockMic, expect, filmTime, finishHere, holdsStill, lineAtBlank, refuse, say, startFilm, switchApps, test, TITLE, TRANSCRIPT, VIDEO, withPrefs, wordsSaid } from "./support/watch";
 
 test("brings a video, and says the word the film waits for", async ({ page, saves }) => {
   await page.goto("/dashboard/immerse");
@@ -30,7 +31,7 @@ test("brings a video, and says the word the film waits for", async ({ page, save
 
   await finishHere(page);
   await expect(page.getByRole("heading", { name: "You said 1 word." })).toBeVisible();
-  await expect.poll(() => saves.flatMap((s) => s.moments ?? []).filter((m) => m.event === "said")).toHaveLength(1);
+  await expect.poll(() => wordsSaid(saves)).toHaveLength(1);
 });
 
 test("shows what it heard, and lets the learner pick the word instead", async ({ page }) => {
@@ -177,6 +178,25 @@ test("gets going again after a lost connection", async ({ page }) => {
   await expect(page.getByText("You seem to be offline.")).toBeVisible();
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByLabel("Transcript")).toBeVisible();
+});
+
+test("tells the server later what was said without a connection", async ({ page, saves }) => {
+  await withPrefs(page, { pace: "speak" });
+  await startFilm(page);
+  const noSaving = (r: Route) => (r.request().method() === "PUT" ? r.abort() : r.fallback());
+  await page.route(`**/api/watch/${VIDEO}`, noSaving);
+  await say(page, await lineAtBlank(page));
+  await expect(page.getByText("よし！")).toBeVisible();
+  await finishHere(page);
+  await expect(page.getByRole("heading", { name: "You said 1 word." })).toBeVisible();
+  expect(wordsSaid(saves)).toEqual([]);
+
+  await page.unroute(`**/api/watch/${VIDEO}`, noSaving);
+  await page.goto("/dashboard/watch");
+  await expect.poll(() => wordsSaid(saves)).toHaveLength(1);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Your films", exact: true })).toBeVisible();
+  expect(wordsSaid(saves)).toHaveLength(1);
 });
 
 test("says when the microphone is blocked, and goes on with picking", async ({ page }) => {

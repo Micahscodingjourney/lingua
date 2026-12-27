@@ -27,13 +27,21 @@ describe("the shelf", () => {
     expect(memory.getLocalShelf().map((v) => v.id)).toEqual(["b"]);
   });
 
-  it("joins this device and the server, newest place in the video wins", () => {
+  it("joins this device and the server, latest film first", () => {
     const merged = memory.mergeShelves(
-      [video("a", { positionMs: 1000, title: "Walk", finished: true }), video("b")],
+      [video("a", { positionMs: 1000, durationMs: 9000, finished: true }), video("b")],
       [video("a", { positionMs: 5000, title: "", hasScript: true, updatedAt: "2026-12-27T11:00:00Z" }), video("c", { updatedAt: "2026-12-26T10:00:00Z" })],
     );
     expect(merged.map((v) => v.id)).toEqual(["a", "b", "c"]);
-    expect(merged[0]).toMatchObject({ positionMs: 5000, title: "Walk", hasScript: true, finished: true });
+    expect(merged[0]).toMatchObject({ title: "a", durationMs: 9000, hasScript: true, finished: true });
+  });
+
+  it("trusts the server with the place, unless this device couldn't send its own yet", () => {
+    // This device's clock is an hour ahead. That must not matter.
+    const theirs = [video("a", { positionMs: 9000 })];
+    const mine = [video("a", { positionMs: 5000, updatedAt: "2026-12-27T11:00:00Z" })];
+    expect(memory.mergeShelves(theirs, mine)[0].positionMs).toBe(9000);
+    expect(memory.mergeShelves(theirs, mine, new Set(["a"]))[0].positionMs).toBe(5000);
   });
 });
 
@@ -74,6 +82,28 @@ describe("scripts", () => {
   });
 });
 
+describe("what the server hasn't heard yet", () => {
+  const batches = [{ id: "1", moments: [{ base: "公園", event: "said" as const }] }];
+
+  it("waits for each film on its own, and points to the transcript instead of keeping it twice", () => {
+    const script = [{ start: 0, end: 1000, text: "公園です" }];
+    memory.putScript("a", script);
+    memory.putUnsent("a", { patch: { positionMs: 5, script }, batches });
+    memory.putUnsent("b", { patch: {}, batches });
+    expect(store.getItem("lingua:watch-unsent:guest")).not.toContain("公園です");
+    expect(memory.getUnsent("a")).toEqual({ patch: { positionMs: 5, script }, batches });
+    memory.putUnsent("a", null);
+    expect(memory.unsentIds()).toEqual(["b"]);
+    expect(memory.getUnsent("a")).toBeNull();
+  });
+
+  it("goes with the film when it is taken off the shelf", () => {
+    memory.putUnsent("a", { patch: {}, batches });
+    memory.takeOffShelf("a");
+    expect(memory.unsentIds()).toEqual([]);
+  });
+});
+
 describe("preferences", () => {
   it("start with sensible values and survive bad data", () => {
     store.setItem("lingua:watch-prefs:guest", "{oops");
@@ -98,8 +128,9 @@ it("keeps everything under the learner's own tag, so it can go when their accoun
   memory.putOnShelf("a", { title: "Walk" });
   memory.putScript("a", [{ start: 0, end: 1000, text: "公園です" }]);
   memory.putFixes("a", [{ start: 0, text: "公園だ" }]);
+  memory.putUnsent("a", { patch: { positionMs: 5 }, batches: [] });
   memory.putWords(new Map([["公園", word("公園")]]));
-  expect(store.keys().length).toBeGreaterThanOrEqual(5);
+  expect(store.keys().length).toBeGreaterThanOrEqual(6);
   // The shape components/auth/ForgetPhone.tsx clears.
   for (const key of store.keys()) expect(key).toMatch(/^lingua:[^:]+:1a2b3c4d$/);
 });

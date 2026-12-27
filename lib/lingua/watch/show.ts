@@ -74,6 +74,10 @@ const REWIND_MS = 3000;
 const LOOK_EVERY_MS = 500;
 
 const codeOf = (e: unknown) => (e instanceof client.WatchError ? e.code : "internal_error");
+/** The server hands lines back with their fields in another order, so compare what they say. */
+const sameScript = (a: RawLine[], b: RawLine[]) => a.length === b.length && a.every((l, i) => l.start === b[i].start && l.end === b[i].end && l.text === b[i].text);
+/** No Japanese word is this long, and the server has no room for one. */
+const MAX_BASE = 60;
 
 export class Show {
   readonly theater: Theater;
@@ -97,6 +101,9 @@ export class Show {
   private fixes: Fix[] = [];
   /** This device's place in the video, from last time. */
   private left: client.ShelfVideo | undefined;
+  private from: number;
+  /** The newest script wins, whichever is prepared first. */
+  private scriptTurn = 0;
 
   constructor(
     readonly id: string,
@@ -112,9 +119,11 @@ export class Show {
     this.saver = new Saver({
       send: (body, leaving) => this.api.saveVideo(id, body, leaving),
       onXp: (xp) => this.set({ xp: this.state.xp + xp }),
+      kept: memory.getUnsent(id),
+      keep: (unsent) => memory.putUnsent(id, unsent),
     });
-    const from = options.startMs || this.resumeAt(this.left);
-    if (from) screen.seek(from);
+    this.from = options.startMs || this.resumeAt(this.left);
+    if (this.from) screen.seek(this.from);
     this.state = { ...this.state, title: options.title || this.left?.title || "", channel: options.channel || this.left?.channel || "", durationMs: this.left?.durationMs ?? null, knows: knows ?? 0 };
     memory.putOnShelf(id, { title: options.title, channel: options.channel });
     this.undo.push(this.theater.subscribe(this.onTheater), screen.onInfo(this.onInfo));
@@ -162,25 +171,39 @@ export class Show {
       trouble = codeOf(e);
     }
     if (this.closed) return;
+    const video = saved?.video;
+    const nudge = this.saver.value("nudgeMs") ?? video?.nudgeMs;
+    if (nudge) this.theater.setNudge(nudge);
     if (saved) {
-      const { video, words, knows } = saved;
+      const { words, knows } = saved;
       this.theater.meet(words);
       if (memory.getPrefs().knows === null) this.knows(knows);
       if (video?.durationMs && !this.state.durationMs) this.set({ durationMs: video.durationMs });
       if (!video?.title) void this.learnTitle();
       else if (!this.state.title) this.set({ title: video.title, channel: video.channel });
-      if (video?.nudgeMs) this.theater.setNudge(video.nudgeMs);
-      // Lines corrected on this device win over what other devices sent.
-      this.fixes = memory.getFixes(this.id);
-      for (const fix of video?.fixes ?? []) if (!this.fixes.some((f) => f.start === fix.start)) this.fixes.push(fix);
-      // Another device may have got further since.
-      const lobby = this.theater.getState().stage === "lobby";
-      if (video && lobby && !startMs && video.updatedAt > (this.left?.updatedAt ?? "")) this.screen.seek(this.resumeAt(video));
+      this.fixes = this.newest(video?.fixes ?? [], memory.getFixes(this.id));
+      // The learner may have gone on somewhere else since. This device's place is only newer when the server hasn't heard of it.
+      const place = this.resumeAt(video);
+      if (video && !startMs && !this.saver.waiting("positionMs") && place !== this.from && this.theater.getState().stage === "lobby") this.screen.seek(place);
     }
-    if (lines || mine) return;
-    if (saved?.video?.script?.length) return this.useScript(saved.video.script, false);
-    if (saved?.canListen) return memory.getPrefs().adult ? this.listen() : this.set({ script: "adults" });
-    this.set({ script: "missing", trouble });
+    if (lines) return;
+    const theirs = video?.script;
+    if (mine) {
+      // The same goes for the transcript.
+      if (theirs?.length && !this.saver.waiting("script") && !sameScript(mine, theirs)) void this.useScript(theirs, false);
+      else if (video && !theirs) this.saver.mark({ script: mine });
+    } else if (theirs?.length) void this.useScript(theirs, false);
+    else if (saved?.canListen) {
+      if (memory.getPrefs().adult) this.listen();
+      else this.set({ script: "adults" });
+    } else this.set({ script: "missing", trouble });
+    if (saved) void this.saver.flush();
+  }
+
+  /** Corrections from the server and from this device as one list. Of two for the same line, take the one that was made last. */
+  private newest(theirs: Fix[], mine: Fix[]): Fix[] {
+    const [first, second] = this.saver.waiting("fixes") ? [mine, theirs] : [theirs, mine];
+    return [...first, ...second.filter((fix) => !first.some((f) => f.start === fix.start))];
   }
 
   /** The learner says they are 18 or older, so Google may listen for them from now on. */
@@ -204,15 +227,17 @@ export class Show {
 
   /** Use a transcript: one the learner just pasted, or one from last time. */
   async useScript(raw: RawLine[], isNew = true) {
+    const turn = ++this.scriptTurn;
     this.set({ script: "preparing", trouble: null, heard: false });
     let script: WatchLine[];
     try {
       script = await this.api.annotateQuick(raw);
     } catch (e) {
+      if (turn !== this.scriptTurn) return;
       this.unread = { raw, isNew };
       return this.set({ script: "missing", trouble: codeOf(e) });
     }
-    if (this.closed) return;
+    if (this.closed || turn !== this.scriptTurn) return;
     this.unread = null;
     this.pasted = raw;
     memory.putScript(this.id, raw);
@@ -225,6 +250,7 @@ export class Show {
   }
 
   private listen() {
+    this.scriptTurn++;
     this.set({ script: "preparing", trouble: null, heard: true });
     this.pasted = null;
     this.load({ listen: (reel) => this.api.listen(this.id, reel), fixes: this.fixes });
@@ -307,6 +333,7 @@ export class Show {
   }
 
   private onWord = (base: string, event: WordEvent, line: WatchLine) => {
+    if (base.length > MAX_BASE) return;
     const word = line.words.find((w) => w.base === base);
     // The dictionary form's own, where the line has another form of it.
     const { reading, meaning } = { ...word, ...word?.plain };

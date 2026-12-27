@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { getShelf, removeVideo, type ShelfVideo } from "@/lib/lingua/watch/client";
 import { RUNG_NAMES } from "@/lib/lingua/watch/ladder";
-import { getLocalShelf, getLocalWords, mergeShelves, takeOffShelf } from "@/lib/lingua/watch/memory";
+import { getLocalShelf, getLocalWords, mergeShelves, takeOffShelf, unsentIds } from "@/lib/lingua/watch/memory";
+import { sendLeftovers } from "@/lib/lingua/watch/saver";
 import { isSceneId } from "@/lib/lingua/watch/scenes";
 import { Reveal } from "../Reveal";
 import { BoxOffice } from "./BoxOffice";
@@ -74,8 +75,9 @@ function Mine() {
   const [words] = useState(getLocalWords);
   useEffect(() => {
     let gone = false;
-    getShelf()
-      .then((r) => !gone && setVideos((mine) => mergeShelves(r.videos, mine)))
+    sendLeftovers()
+      .then(getShelf)
+      .then((r) => !gone && setVideos((mine) => mergeShelves(r.videos, mine, new Set(unsentIds()))))
       .catch(() => {}); // Offline, or signed out: this device's copy will do.
     return () => {
       gone = true;
