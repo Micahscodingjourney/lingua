@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Keep a word from a film as a phrase card, with its line and a link back to that moment. Films, in turn, ask for the words on your cards.
 - Correct a subtitle that was heard wrong, from the word panel or the script. It stays corrected.
 - Films teach the most used words first, leave out the English on words your level already covers, and say on the ticket how hard a film is.
 - Films answer the moment they hear the word, ask for the whole line when one short word is hard to catch, and switch to picking from four words when a phone's microphone goes quiet.
