@@ -35,13 +35,13 @@ beforeEach(() => {
   audio = new FakeAudio();
   time = 0;
   events = [];
-  screen = new SceneScreen("/audio/park.mp3", { title: "公園", channel: "Lingua", durationMs: 54_000 }, audio as unknown as HTMLAudioElement, () => time);
+  screen = new SceneScreen("/audio/park.mp3", 54_000, audio as unknown as HTMLAudioElement, () => time);
   screen.on((e) => events.push(e));
 });
 
 describe("a scene's screen", () => {
-  it("is ready once the sound is known, and says what it shows from the start", () => {
-    expect(screen.info()).toMatchObject({ title: "公園", durationMs: 54_000, ready: false });
+  it("is ready once the sound is known, and says how long it is from the start", () => {
+    expect(screen.info()).toMatchObject({ durationMs: 54_000, ready: false });
     audio.dispatchEvent(new Event("loadedmetadata"));
     expect(screen.info().ready).toBe(true);
   });

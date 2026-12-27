@@ -18,11 +18,11 @@ export class SceneScreen implements PlayerScreen {
 
   constructor(
     src: string,
-    about: Pick<PlayerInfo, "title" | "channel" | "durationMs">,
+    durationMs: number,
     private audio: HTMLAudioElement = new Audio(),
     private clock: () => number = () => performance.now(),
   ) {
-    this.state = { ...about, ready: false, needsTap: false, problem: null };
+    this.state = { durationMs, ready: false, needsTap: false, problem: null };
     audio.preload = "auto";
     audio.addEventListener("loadedmetadata", () => this.learn({ ready: true }));
     audio.addEventListener("playing", () => {

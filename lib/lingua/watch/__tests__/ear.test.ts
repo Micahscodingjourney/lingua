@@ -34,10 +34,17 @@ class FakeMic {
         this.live = false;
         this.settle({ ok: false, error: "aborted" });
       },
+      letGo: () => {
+        this.live = false;
+        this.settle({ ok: false, error: "aborted" });
+      },
     };
   };
   start = () => this.options.onStart?.();
-  hears = (...alternatives: string[]) => this.options.onInterim?.(alternatives);
+  hears = (...alternatives: string[]) => {
+    this.options.onInterim?.(alternatives);
+    if (this.options.until?.(alternatives)) this.live = false;
+  };
   ends = async (...alternatives: string[]) => {
     this.live = false;
     this.settle({ ok: true, alternatives });
@@ -83,7 +90,7 @@ describe("listening at a blank", () => {
   it("opens by itself and inks beats in while the learner talks", async () => {
     const { ear, mic } = await atBlank();
     expect(mic.opened).toBe(1);
-    expect(mic.options.expect).toEqual(["橋", "はし"]);
+    expect(mic.options.expect).toEqual(["橋", "はし", "橋です"]);
     expect(ear.getState().mic).toBe("starting");
     mic.start();
     expect(ear.getState().mic).toBe("listening");
@@ -153,6 +160,13 @@ describe("listening at a blank", () => {
     expect(mic.opened).toBe(3);
   });
 
+  it("takes the word out of the whole line", async () => {
+    const { mic, ask } = await atBlank();
+    mic.start();
+    mic.hears("橋です");
+    expect(ask()?.status).toBe("right");
+  });
+
   it("is quiet while the line plays again, and a tap cuts the replay short", async () => {
     const { mic, theater, ask, ear, screen } = await atBlank();
     mic.start();
@@ -199,6 +213,39 @@ describe("when listening doesn't work", () => {
     await vi.advanceTimersByTimeAsync(1400);
     await mic.fails("network");
     expect(ear.getState().cannot).toBe("network");
+  });
+
+  it("offers words to pick when it hears nothing at all, whichever blank it is", async () => {
+    const { mic, ear, theater, roll, ask } = await atBlank();
+    await mic.fails("no-speech");
+    await vi.advanceTimersByTimeAsync(300);
+    await mic.fails("no-speech");
+    expect(ear.getState().cannot).toBeNull();
+    theater.skip();
+    await vi.advanceTimersByTimeAsync(10);
+    roll(20_000);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(ask()?.line).toBe(2);
+    await mic.fails("no-speech");
+    expect(ear.getState().cannot).toBe("silent");
+    expect(ear.speaking).toBe(false);
+    // Silence is nobody's mistake.
+    expect(ask()?.tries).toBe(0);
+
+    ear.tap();
+    expect(ear.speaking).toBe(true);
+    expect(mic.opened).toBe(4);
+  });
+
+  it("starts counting again as soon as it hears something", async () => {
+    const { mic, ear } = await atBlank();
+    await mic.fails("no-speech");
+    await vi.advanceTimersByTimeAsync(300);
+    mic.hears("は");
+    await mic.fails("no-speech");
+    ear.tap();
+    await mic.fails("no-speech");
+    expect(ear.getState().cannot).toBeNull();
   });
 
   it("never opens when the learner would rather pick, until they switch it on", async () => {

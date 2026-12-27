@@ -46,7 +46,7 @@ export async function POST(req: Request) {
       }
     } catch (e) {
       if (e instanceof HttpError) throw e;
-      // The player knows the title too, so a slow lookup shouldn't stop anyone.
+      // A film can be watched without its title, so a slow lookup shouldn't stop anyone.
       log.warn("oembed_failed", errorFields(e));
     }
     return NextResponse.json({ ...ref, title, channel });

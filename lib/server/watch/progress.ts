@@ -1,5 +1,6 @@
 /** Turn what happened during a sitting into word progress and XP. Pure. */
 import { climb, newWord, type WordEvent } from "@/lib/lingua/watch/ladder";
+import { isSceneId } from "@/lib/lingua/watch/scenes";
 import type { WordState } from "@/lib/lingua/watch/types";
 
 export const WATCH_XP = {
@@ -7,9 +8,17 @@ export const WATCH_XP = {
   said: 3,
   /** The first time a word reaches the top. */
   yours: 5,
-  /** The first time a video is watched to the end. */
-  finished: 10,
+  /** The first time one of Lingua's own scenes is played to the end. */
+  scene: 10,
 } as const;
+
+/**
+ * XP for reaching the end of a film for the first time. Nothing for a YouTube
+ * video: there, only what the learner says may count, since YouTube doesn't
+ * allow rewards for watching.
+ * https://developers.google.com/youtube/terms/developer-policies
+ */
+export const xpForTheEnd = (id: string): number => (isSceneId(id) ? WATCH_XP.scene : 0);
 
 export interface WordMoment {
   base: string;

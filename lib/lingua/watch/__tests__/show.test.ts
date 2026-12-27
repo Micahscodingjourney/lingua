@@ -27,6 +27,7 @@ function setup(options: ShowOptions = {}, server: { script?: RawLine[]; words?: 
       saved.push(body);
       return { saved: true, xp: 3 };
     }),
+    lookUp: vi.fn(async () => ({ id: ID, startMs: 0, title: "Walk", channel: "Hana" })),
     annotateQuick: vi.fn(async (lines: RawLine[]) => lines.map((l) => line(l))),
     annotateFull: vi.fn(async (lines: RawLine[]) => lines.map((l) => line(l, "the park"))),
     listen: vi.fn(async (_id: string, reel: number) => [line(raw(reel * REEL_MS + 1000))]),
@@ -102,6 +103,37 @@ describe("finding the script", () => {
   });
 });
 
+describe("its title", () => {
+  it("is looked up when a video was opened by its address, and kept", async () => {
+    const { show, api, saved } = setup();
+    await show.open();
+    await settle();
+    expect(api.lookUp).toHaveBeenCalledWith(`https://www.youtube.com/watch?v=${ID}`);
+    expect(show.getState()).toMatchObject({ title: "Walk", channel: "Hana" });
+    expect(memory.getLocalShelf()[0]).toMatchObject({ title: "Walk", channel: "Hana" });
+    show.away();
+    await settle();
+    expect(saved[0]).toMatchObject({ title: "Walk", channel: "Hana" });
+  });
+
+  it("isn't looked up twice, and a failed look-up changes nothing", async () => {
+    memory.putOnShelf(ID, { title: "From the link", channel: "Hana" });
+    const known = setup();
+    await known.show.open();
+    expect(known.api.lookUp).not.toHaveBeenCalled();
+    const elsewhere = setup({}, { video: { title: "From another phone" } });
+    await elsewhere.show.open();
+    expect(elsewhere.api.lookUp).not.toHaveBeenCalled();
+
+    vi.stubGlobal("localStorage", fakeStorage());
+    const lost = setup();
+    lost.api.lookUp.mockRejectedValue(new WatchError("offline"));
+    await lost.show.open();
+    await settle();
+    expect(lost.show.getState().title).toBe("");
+  });
+});
+
 describe("coming back", () => {
   it("starts a moment before the place this device remembers", () => {
     memory.putOnShelf(ID, { positionMs: 60_000, durationMs: 600_000 });
@@ -132,8 +164,9 @@ describe("coming back", () => {
 describe("saving", () => {
   it("reports what happened to each word, and the place", async () => {
     const { show, screen, saved, play } = setup({ lines: [line(raw(1000)), line(raw(5000))] });
-    screen.learn({ title: "Walk", channel: "Hana", durationMs: 120_000 });
+    screen.learn({ durationMs: 120_000 });
     await show.open();
+    await settle();
     show.theater.play();
     play(5000);
     show.away();

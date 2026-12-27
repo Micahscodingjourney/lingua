@@ -1,7 +1,8 @@
 /**
  * Plays a YouTube video through YouTube's own embedded player and lets the
- * theater drive it. Nothing is drawn over the player and nothing is hidden
- * from it, which YouTube asks of sites that embed videos.
+ * theater drive it. Nothing is drawn over the player, nothing is hidden from
+ * it, and only documented calls are used, as YouTube asks of sites that embed
+ * videos: https://developers.google.com/youtube/terms/developer-policies
  */
 import type { PlayerInfo, PlayerScreen } from "./show";
 import type { ScreenEvent } from "./theater";
@@ -15,8 +16,6 @@ interface Player {
   setPlaybackRate(rate: number): void;
   getCurrentTime(): number;
   getDuration(): number;
-  getVideoData?(): { title?: string; author?: string };
-  unloadModule?(name: string): void;
   getIframe(): HTMLIFrameElement;
   destroy(): void;
 }
@@ -76,7 +75,7 @@ export class YouTubeScreen implements PlayerScreen {
   private player: Player | null = null;
   private listeners = new Set<(e: ScreenEvent) => void>();
   private infoListeners = new Set<() => void>();
-  private state: PlayerInfo = { ready: false, title: "", channel: "", durationMs: null, needsTap: false, problem: null };
+  private state: PlayerInfo = { ready: false, durationMs: null, needsTap: false, problem: null };
   private gone = false;
   private playing = false;
   private started = false;
@@ -109,8 +108,6 @@ export class YouTubeScreen implements PlayerScreen {
           playerVars: {
             playsinline: 1,
             rel: 0,
-            // Lingua shows the words, one step at a time. The player's own captions would give them away.
-            cc_load_policy: 0,
             iv_load_policy: 3,
             // Full screen would leave the subtitles and the microphone behind.
             fs: 0,
@@ -123,7 +120,7 @@ export class YouTubeScreen implements PlayerScreen {
               const iframe = player.getIframe();
               iframe.title = "YouTube video player";
               this.learn({ ready: true });
-              this.learnVideo();
+              this.learnLength();
               if (this.startMs !== startMs) player.cueVideoById({ videoId, startSeconds: this.startMs / 1000 });
               if (this.wantsToPlay) player.playVideo();
             },
@@ -156,24 +153,18 @@ export class YouTubeScreen implements PlayerScreen {
     for (const l of [...this.infoListeners]) l();
   }
 
-  /** Title and length. The player may know them right away, or only once the video starts. */
-  private learnVideo() {
-    if (!this.player) return;
-    const { title, author } = this.player.getVideoData?.() ?? {};
-    const next = { title: title || this.state.title, channel: author || this.state.channel, durationMs: Math.round(this.player.getDuration() * 1000) || this.state.durationMs };
-    if (next.title !== this.state.title || next.channel !== this.state.channel || next.durationMs !== this.state.durationMs) this.learn(next);
+  /** The player may know the length right away, or only once the video starts. */
+  private learnLength() {
+    const durationMs = Math.round((this.player?.getDuration() ?? 0) * 1000);
+    if (durationMs && durationMs !== this.state.durationMs) this.learn({ durationMs });
   }
 
   private onState(state: number) {
     this.playing = state === PLAYING;
     this.reported = -1;
-    this.learnVideo();
+    this.learnLength();
     if (state === PLAYING) {
-      if (!this.started) {
-        this.started = true;
-        // Captions can be on by default in the viewer's own YouTube settings.
-        this.player?.unloadModule?.("captions");
-      }
+      this.started = true;
       if (this.state.needsTap) this.learn({ needsTap: false });
       this.emit("playing");
     } else if (state === PAUSED) this.emit("paused");

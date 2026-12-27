@@ -5,7 +5,7 @@ import { RUNG_NAMES } from "@/lib/lingua/watch/ladder";
 import type { Prefs } from "@/lib/lingua/watch/memory";
 import type { Rung, WatchLine, WatchWord } from "@/lib/lingua/watch/types";
 import type { LinePlan } from "@/lib/lingua/watch/weave";
-import { PACES } from "@/lib/lingua/watch/words";
+import { NO_CAPTIONS, PACES } from "@/lib/lingua/watch/words";
 import { SpeakerIcon } from "./icons";
 import { LineView } from "./Line";
 import { NightButton, Segments, Sheet, Switch } from "./parts";
@@ -65,6 +65,7 @@ export function SettingsSheet({
   rate,
   nudge,
   heard,
+  youtube,
   onPrefs,
   onRate,
   onNudge,
@@ -78,6 +79,8 @@ export function SettingsSheet({
   nudge: number;
   /** Lingua wrote the subtitles by ear. */
   heard: boolean;
+  /** It plays in YouTube's own player, which can show subtitles too. */
+  youtube: boolean;
   onPrefs: (patch: Partial<Prefs>) => void;
   onRate: (rate: number) => void;
   onNudge: (nudge: number) => void;
@@ -139,6 +142,7 @@ export function SettingsSheet({
           ))}
         </div>
       </div>
+      {youtube && <p className="border-t border-night-3 py-3.5 text-[13px] leading-snug text-[#a9bab0]">{NO_CAPTIONS}</p>}
       <NightButton quiet className="mt-3 w-full" onClick={onFinish}>
         Finish here
       </NightButton>

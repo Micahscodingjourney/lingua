@@ -6,7 +6,6 @@ class FakePlayer {
   static last: FakePlayer;
   seconds = 0;
   calls: string[] = [];
-  data = { title: "", author: "" };
   constructor(
     public el: unknown,
     public options: { playerVars: Record<string, unknown>; events: Record<string, (e: { data?: unknown }) => void> },
@@ -23,8 +22,6 @@ class FakePlayer {
   setPlaybackRate = (r: number) => void this.calls.push(`rate ${r}`);
   getCurrentTime = () => this.seconds;
   getDuration = () => 120;
-  getVideoData = () => this.data;
-  unloadModule = (m: string) => void this.calls.push(`unload ${m}`);
   getIframe = () => ({ title: "" });
   destroy = () => void this.calls.push("destroy");
 }
@@ -49,15 +46,13 @@ beforeEach(() => {
 });
 
 describe("the YouTube player", () => {
-  it("keeps the player's own captions out of the way and starts where asked", async () => {
+  it("starts where asked and learns how long the video is", async () => {
     const { screen, player, events } = await open(42_500);
-    expect(player.options.playerVars).toMatchObject({ playsinline: 1, cc_load_policy: 0, start: 42 });
+    expect(player.options.playerVars).toMatchObject({ playsinline: 1, start: 42 });
     player.fire("onReady");
     expect(screen.info().ready).toBe(true);
-    player.data = { title: "Walk", author: "Hana" };
     player.fire("onStateChange", 1);
-    expect(player.calls).toContain("unload captions");
-    expect(screen.info()).toMatchObject({ title: "Walk", channel: "Hana", durationMs: 120_000 });
+    expect(screen.info()).toMatchObject({ durationMs: 120_000 });
     expect(events).toEqual(["playing"]);
   });
 

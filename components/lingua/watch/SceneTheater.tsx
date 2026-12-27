@@ -11,12 +11,11 @@ import { WatchTheater } from "./WatchTheater";
 export function SceneTheater({ id, startMs }: { id: SceneId; startMs: number }) {
   const [scene] = useState(() => getScene(id));
   const { title, english, audio, durationMs, film, next } = scene;
-  const about = { title: `${title} | ${english}`, channel: "Lingua", durationMs };
   return (
     <WatchTheater
       id={id}
-      makeScreen={() => new SceneScreen(audio, about)}
-      options={{ lines: film, title: about.title, channel: about.channel, startMs }}
+      makeScreen={() => new SceneScreen(audio, durationMs)}
+      options={{ lines: film, title: `${title} | ${english}`, channel: "Lingua", startMs }}
       picture={(show) => <Stage id={id} play={PLAYS[id]} clock={show?.screen.now} />}
       company="vowels"
       thanks="Voices: VOICEVOX Nemo"

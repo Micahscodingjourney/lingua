@@ -51,8 +51,6 @@ const PLAYER = /* js */ `
     setPlaybackRate(r) { this.t = this.time(); this.since = performance.now(); this.rate = r; }
     getCurrentTime() { return this.reported; }
     getDuration() { return this.state === -1 ? 0 : DURATION; }
-    getVideoData() { return window.__videoInfo || { title: "公園をお散歩 | A walk in the park", author: "さんぽ日和" }; }
-    unloadModule() {}
     getIframe() { return this.frame; }
     destroy() { this.frame.remove(); }
   }

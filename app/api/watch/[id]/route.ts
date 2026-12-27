@@ -12,7 +12,7 @@ import { MAX_TRANSCRIPT_LINES } from "@/lib/lingua/watch/transcript";
 import { awardXp, errorResponse, requireUser } from "@/lib/server/db";
 import { errorFields, log } from "@/lib/server/log";
 import { getVideo, getWords, toLadder } from "@/lib/server/watch/learner";
-import { applyMoments, WATCH_XP } from "@/lib/server/watch/progress";
+import { applyMoments, xpForTheEnd } from "@/lib/server/watch/progress";
 import { isMissingTable } from "@/lib/server/watch/store";
 import { canListen } from "@/lib/server/watch/transcribe";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -87,7 +87,7 @@ export async function PUT(req: Request, ctx: Context) {
       throw error;
     }
 
-    let xp = body.finished && !before?.finished ? WATCH_XP.finished : 0;
+    let xp = body.finished && !before?.finished ? xpForTheEnd(id) : 0;
     if (body.moments.length) {
       const known = await getWords(supabase, user.id, [...new Set(body.moments.map((m) => m.base))]);
       const result = applyMoments(known, body.moments);

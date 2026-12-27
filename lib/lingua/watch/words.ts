@@ -28,11 +28,27 @@ export const PLAYER_PROBLEM = {
   failed: "This video wouldn't play. Try another one.",
 } as const;
 
+/** We may not switch them off for the learner: YouTube's player has no documented call for it. */
+export const NO_CAPTIONS = "Subtitles in the video itself? Turn them off with its CC button, or they'll give the answers away.";
+
 export const CANNOT_LISTEN = {
   unsupported: "This browser can't listen to you, so you'll pick words instead. Chrome and Safari can.",
   denied: "The microphone is blocked for this site. Allow it in your browser's settings, or keep picking words.",
   network: "Your browser can't reach its speech service, so you'll pick words for now.",
+  silent: "I couldn't hear you, so you'll pick words for now. Turn the microphone on to try again.",
 } as const;
+
+/** A whole line longer than this is a mouthful. */
+const MOUTHFUL = 14;
+/**
+ * How much to ask for at a blank. One short word on its own is the hardest
+ * thing to recognise, so short words, and any word after a miss, come with
+ * more of their line.
+ */
+export function askFor({ beats, lineBeats, tries }: { beats: number; lineBeats: number; tries: number }): "word" | "line" | "around" {
+  if (beats > 2 && !tries) return "word";
+  return lineBeats <= MOUTHFUL ? "line" : "around";
+}
 
 const CHEERS = ["いいね！", "よし！", "その調子！", "ばっちり！", "さすが！"];
 export const cheerFor = (n: number) => CHEERS[n % CHEERS.length];

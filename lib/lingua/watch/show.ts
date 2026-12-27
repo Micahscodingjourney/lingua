@@ -12,11 +12,10 @@ import { Reels, type ReelsOptions } from "./reels";
 import { Saver } from "./saver";
 import { Theater, type Screen } from "./theater";
 import type { RawLine, WatchLine } from "./types";
+import { videoUrl } from "./youtube";
 
 export interface PlayerInfo {
   ready: boolean;
-  title: string;
-  channel: string;
   durationMs: number | null;
   /** The browser won't start the video for us: the learner has to tap it. */
   needsTap: boolean;
@@ -33,7 +32,7 @@ export interface PlayerScreen extends Screen {
 }
 
 export interface ShowState {
-  /** From the player, or from last time until it knows. */
+  /** Empty until it has been looked up. */
   title: string;
   channel: string;
   durationMs: number | null;
@@ -58,7 +57,7 @@ export interface ShowOptions {
   channel?: string;
   /** Start here, from a link that points into the video. */
   startMs?: number;
-  api?: Pick<typeof client, "openVideo" | "saveVideo" | "annotateQuick" | "annotateFull" | "listen">;
+  api?: Pick<typeof client, "openVideo" | "saveVideo" | "lookUp" | "annotateQuick" | "annotateFull" | "listen">;
   ear?: Partial<EarOptions>;
 }
 
@@ -149,7 +148,9 @@ export class Show {
     if (saved) {
       const { video, words } = saved;
       this.theater.meet(words);
-      if (video && !this.state.title) this.set({ title: video.title, channel: video.channel, durationMs: this.state.durationMs ?? video.durationMs });
+      if (video?.durationMs && !this.state.durationMs) this.set({ durationMs: video.durationMs });
+      if (!video?.title) void this.learnTitle();
+      else if (!this.state.title) this.set({ title: video.title, channel: video.channel });
       if (video?.nudgeMs) this.theater.setNudge(video.nudgeMs);
       // Another device may have got further since.
       const lobby = this.theater.getState().stage === "lobby";
@@ -159,6 +160,19 @@ export class Show {
     if (saved?.video?.script?.length) return this.useScript(saved.video.script, false);
     if (saved?.canListen) return this.listen();
     this.set({ script: "missing", trouble });
+  }
+
+  /** The server doesn't have this video's name yet. Neither do we, when it was opened by its address. */
+  private async learnTitle() {
+    let { title, channel } = this.state;
+    if (!title) {
+      const found = await this.api.lookUp(videoUrl(this.id)).catch(() => null);
+      if (!found?.title || this.closed) return;
+      ({ title, channel } = found);
+      this.set({ title, channel });
+      memory.putOnShelf(this.id, { title, channel });
+    }
+    this.saver.mark({ title, channel });
   }
 
   /** Use a transcript: one the learner just pasted, or one from last time. */
@@ -236,12 +250,13 @@ export class Show {
   };
 
   private onInfo = () => {
-    const { title, channel, durationMs } = this.screen.info();
-    if (durationMs) this.reels?.setDuration(durationMs);
-    if (!title && !durationMs) return;
-    this.set({ ...(title ? { title, channel } : {}), ...(durationMs ? { durationMs } : {}) });
-    memory.putOnShelf(this.id, { ...(title ? { title, channel } : {}), ...(durationMs ? { durationMs } : {}) });
-    this.saver.mark({ ...(title ? { title, channel } : {}), ...(durationMs ? { durationMs } : {}) });
+    const { durationMs } = this.screen.info();
+    if (!durationMs) return;
+    this.reels?.setDuration(durationMs);
+    if (durationMs === this.state.durationMs) return;
+    this.set({ durationMs });
+    memory.putOnShelf(this.id, { durationMs });
+    this.saver.mark({ durationMs });
   };
 
   private onTheater = () => {

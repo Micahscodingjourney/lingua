@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { applyMoments, WATCH_XP, type StoredWord } from "../progress";
+import { applyMoments, WATCH_XP, xpForTheEnd, type StoredWord } from "../progress";
 import { cached, cacheKey, DAILY_STRETCHES, isMissingTable, Recent, spendStretch } from "../store";
 
 // No service key here, so everything below runs on the stand-ins in memory.
@@ -70,6 +70,11 @@ describe("word progress", () => {
     expect(applyMoments(none, [{ base: "公園", event: "english" }, { base: "公園", event: "spot" }]).xp).toBe(0);
     expect(applyMoments(none, [{ base: "公園", event: "said" }]).xp).toBe(WATCH_XP.said);
     expect(applyMoments(none, [{ base: "公園", event: "said" }, { base: "公園", event: "said" }]).xp).toBe(WATCH_XP.said + WATCH_XP.yours);
+  });
+
+  it("gives nothing for watching a YouTube video to its end, which YouTube forbids", () => {
+    expect(xpForTheEnd("park")).toBe(WATCH_XP.scene);
+    expect(xpForTheEnd("dQw4w9WgXcQ")).toBe(0);
   });
 
   it("never pays twice for the same word", () => {

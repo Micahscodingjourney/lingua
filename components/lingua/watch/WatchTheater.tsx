@@ -12,7 +12,7 @@ import type { PlayerScreen, Show, ShowOptions } from "@/lib/lingua/watch/show";
 import type { TheaterState } from "@/lib/lingua/watch/theater";
 import type { WatchWord } from "@/lib/lingua/watch/types";
 import { kanaOf } from "@/lib/lingua/watch/weave";
-import { cheerFor, PLAYER_PROBLEM, troubleText } from "@/lib/lingua/watch/words";
+import { askFor, cheerFor, NO_CAPTIONS, PLAYER_PROBLEM, troubleText } from "@/lib/lingua/watch/words";
 import { Audience, type Company, type Mood } from "./Audience";
 import { Note, PickControls, PlayControls, SpeakControls, WaysOut } from "./Controls";
 import { Credits } from "./Credits";
@@ -66,7 +66,7 @@ export function WatchTheater({ id, makeScreen, options = {}, picture, company, n
           </div>
           <Audience mood={mood} company={company} />
         </div>
-        {show ? <House {...{ show, next, thanks, sheet, setSheet }} onMood={setMood} onInside={setInside} /> : <div className="flex-1" />}
+        {show ? <House {...{ show, next, thanks, sheet, setSheet }} youtube={!picture} onMood={setMood} onInside={setInside} /> : <div className="flex-1" />}
       </div>
     </div>
   );
@@ -114,7 +114,7 @@ function Header({ show, onSheet }: { show: Show; onSheet: (s: OpenSheet) => void
 }
 
 /** Everything below the screen. */
-function House({ show, next, thanks, onMood, onInside, sheet, setSheet }: { show: Show; next?: { href: string; label: string }; thanks?: string; onMood: (m: Mood) => void; onInside: (inside: boolean) => void; sheet: OpenSheet | null; setSheet: (s: OpenSheet | null) => void }) {
+function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet }: { show: Show; youtube: boolean; next?: { href: string; label: string }; thanks?: string; onMood: (m: Mood) => void; onInside: (inside: boolean) => void; sheet: OpenSheet | null; setSheet: (s: OpenSheet | null) => void }) {
   const still = useReducedMotion();
   const { theater, ear, screen } = show;
   const state = useStore(show);
@@ -141,6 +141,8 @@ function House({ show, next, thanks, onMood, onInside, sheet, setSheet }: { show
   const blankWord = blankAt >= 0 ? now.words[blankAt] : null;
   const beats = useMemo(() => (blankWord ? splitMora(kanaOf(blankWord) ?? blankWord.text) : []), [blankWord]);
   const open = asking && ask.status !== "right" && ask.status !== "shown";
+  const lineBeats = useMemo(() => (now ? now.words.reduce((n, w) => n + splitMora(kanaOf(w) ?? "").length, 0) : 0), [now]);
+  const wanted = askFor({ beats: beats.length, lineBeats, tries: ask?.tries ?? 0 });
   const clues = blankWord ? cluesFor(plan.support, ask ? ask.hints + ask.tries : 0, beats.length) : null;
   const picking = open && (way?.line === line ? way.pick : !ear.speaking || ask.tries >= TRIES);
   const choices = useMemo(() => (picking && blankAt >= 0 ? choicesFor(lines, line, blankAt) : []), [picking, lines, line, blankAt]);
@@ -277,6 +279,7 @@ function House({ show, next, thanks, onMood, onInside, sheet, setSheet }: { show
   const settled = asking && !open;
   const said = film.turns.filter((t) => t.event === "said" || t.event === "helped").length;
 
+  const meaning = <b className="font-semibold text-kin-light">{blankWord?.meaning}</b>;
   let note: { text: ReactNode; tone?: "good" | "gold" } | null = null;
   if (asking && ask.status === "right") note = { text: <span lang="ja" className="font-jp text-xl font-semibold">{cheerFor(said)}</span>, tone: "good" };
   else if (asking && ask.status === "shown") note = { text: "Here it is. Listen once more.", tone: "gold" };
@@ -285,22 +288,22 @@ function House({ show, next, thanks, onMood, onInside, sheet, setSheet }: { show
     note = {
       text: (
         <>
-          {hearing.note.close ? "So close! " : ""}I heard <span lang="ja" className="font-jp font-semibold text-paper">「{hearing.note.text}」</span>
+          {hearing.note.close ? "So close! " : ""}I heard <span lang="ja" className="font-jp font-semibold text-paper">「{hearing.note.text}」</span> Try {wanted === "line" ? "the whole line" : "more of the line"}.
         </>
       ),
     };
-  else if (open && !picking && hearing.note?.kind === "silence") note = { text: "I didn't hear anything. Tap the microphone when you're ready." };
+  else if (open && hearing.note?.kind === "silence") note = { text: picking ? "I can't hear you just now, so pick it instead." : "I didn't hear anything. Tap the microphone when you're ready." };
+  else if (open && picking) note = { text: clues?.meaning ? <>Which word was {meaning}?</> : "Which word was missing?" };
   else if (open)
     note = {
-      text: clues?.meaning ? (
-        <>
-          {picking ? "Which word was" : "Say the word for"} <b className="font-semibold text-kin-light">{blankWord?.meaning}</b>
-          {picking ? "?" : ""}
-        </>
-      ) : picking ? (
-        "Which word was missing?"
+      text: !clues?.meaning ? (
+        wanted === "word" ? "Say the missing word" : wanted === "line" ? "Say the whole line, with the missing word" : "Say the missing word, with the words around it"
+      ) : wanted === "word" ? (
+        <>Say the word for {meaning}</>
+      ) : wanted === "line" ? (
+        <>Say the whole line, with the word for {meaning} in it</>
       ) : (
-        "Say the missing word"
+        <>Say the word for {meaning}, with the words around it</>
       ),
     };
 
@@ -313,7 +316,7 @@ function House({ show, next, thanks, onMood, onInside, sheet, setSheet }: { show
         <div className="flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-5 py-1 lg:px-2">
           <div className="mx-auto w-full max-w-3xl text-center">
             {/* A wide screen has the whole script beside the film. On a short one, the blank needs the room more than the line before it does. */}
-            <div className={`flex min-h-13 items-end justify-center lg:hidden ${asking ? "[@media(max-height:740px)]:hidden" : ""}`}>
+            <div className={`flex min-h-13 items-end justify-center lg:hidden ${!now ? "hidden" : asking ? "[@media(max-height:740px)]:hidden" : ""}`}>
               <AnimatePresence mode="popLayout" initial={false}>
                 {before && (
                   <motion.button
@@ -345,7 +348,10 @@ function House({ show, next, thanks, onMood, onInside, sheet, setSheet }: { show
                 />
               </motion.div>
             ) : (
-              <p className="py-6 text-[15px] text-[#a9bab0]">The first words are coming up…</p>
+              <div className="flex flex-col gap-1.5 py-4 text-balance text-[#a9bab0]">
+                <p className="text-[15px]">The first words are coming up…</p>
+                {youtube && <p className="text-[13px] leading-snug">{NO_CAPTIONS}</p>}
+              </div>
             )}
             <div className={picking ? "" : "min-h-6"}>
               {lineEnglish && (
@@ -370,7 +376,17 @@ function House({ show, next, thanks, onMood, onInside, sheet, setSheet }: { show
                     <WaysOut
                       onShow={() => theater.reveal()}
                       onSkip={() => theater.skip()}
-                      extra={hearing.cannot || prefs.quiet ? { label: "Hear it again", onClick: () => theater.again() } : { label: "Say it instead", onClick: () => { setWay({ line, pick: false }); ear.tap(); } }}
+                      extra={
+                        prefs.quiet || (hearing.cannot && hearing.cannot !== "silent")
+                          ? { label: "Hear it again", onClick: () => theater.again() }
+                          : {
+                              label: hearing.cannot ? "Try speaking" : "Say it instead",
+                              onClick: () => {
+                                setWay({ line, pick: false });
+                                ear.tap();
+                              },
+                            }
+                      }
                     />
                   </>
                 ) : (
@@ -410,6 +426,7 @@ function House({ show, next, thanks, onMood, onInside, sheet, setSheet }: { show
               rate={film.rate}
               nudge={film.nudge}
               heard={state.heard}
+              youtube={youtube}
               onPrefs={changePrefs}
               onRate={(r) => theater.setRate(r)}
               onNudge={(n) => show.setNudge(n)}

@@ -9,7 +9,7 @@ export class FakeScreen implements PlayerScreen {
   disposed = false;
   private listener: (e: ScreenEvent) => void = () => {};
   private infoListener: () => void = () => {};
-  private state: PlayerInfo = { ready: true, title: "", channel: "", durationMs: null, needsTap: false, problem: null };
+  private state: PlayerInfo = { ready: true, durationMs: null, needsTap: false, problem: null };
   on(l: (e: ScreenEvent) => void) {
     this.listener = l;
     return () => {};

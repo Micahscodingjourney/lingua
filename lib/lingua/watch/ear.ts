@@ -10,7 +10,7 @@ import type { Theater } from "./theater";
 import { kanaOf } from "./weave";
 
 export type Mic = "off" | "starting" | "listening" | "checking";
-export type Cannot = "unsupported" | "denied" | "network";
+export type Cannot = "unsupported" | "denied" | "network" | "silent";
 export type EarNote = { kind: "silence" } | { kind: "heard"; text: string; close: boolean };
 
 export interface EarState {
@@ -40,6 +40,8 @@ const READ_MS = 1300;
 /** After this many misses the learner decides what happens next. */
 export const TRIES = 2;
 const MAX_SILENCES = 2;
+/** Turns in a row without a sound, over all blanks. By then it's the microphone, not the learner. */
+const DEAF_AFTER = 3;
 const MAX_FAILURES = 2;
 
 export class Ear {
@@ -51,6 +53,7 @@ export class Ear {
   private blank: string | null = null;
   private wasReplaying = false;
   private silences = 0;
+  private deafTurns = 0;
   /** Browsers that want a tap each time refuse to open by themselves. After two refusals, wait for the tap. */
   private refusals = 0;
   private networkFailures = 0;
@@ -86,7 +89,7 @@ export class Ear {
     if (!on) this.close();
     // Someone who switches it back on wants another try, whatever went wrong before.
     if (on && this.state.cannot !== "unsupported") this.set({ cannot: null });
-    this.refusals = this.networkFailures = 0;
+    this.refusals = this.networkFailures = this.deafTurns = 0;
     this.set({});
     if (on && this.theater.open()) this.soon(OPEN_MS);
   }
@@ -120,6 +123,7 @@ export class Ear {
 
   /** The microphone button. */
   tap() {
+    if (this.state.cannot === "silent") this.set({ cannot: null });
     if (this.state.mic === "listening") return this.listening?.stop();
     if (this.state.mic !== "off" || !this.theater.open()) return;
     this.theater.hush();
@@ -143,16 +147,19 @@ export class Ear {
 
     const show = (m: SpokenMatch) => this.set({ hits: m.units.map((u) => u.hit) });
     const mine = this.options.listen({
-      expect: [target.text, target.reading],
+      // Learners may well say the whole line, and a longer hint is a stronger one.
+      expect: [target.text, target.reading, target.words!.map((w) => w.text).join("")],
+      // Heard it. No need to wait for the learner to go quiet.
+      until: (heard) => matchSpoken(target, heard).verdict === "match",
       onStart: () => {
         this.refusals = 0;
         if (this.listening === mine) this.set({ mic: "listening" });
       },
       onInterim: (heard) => {
         if (this.listening !== mine) return;
+        this.deafTurns = 0;
         const m = matchSpoken(target, heard);
         show(m);
-        // Heard it. No need to wait for the learner to go quiet.
         if (m.verdict === "match") this.right();
       },
     });
@@ -194,7 +201,9 @@ export class Ear {
   }
 
   private right() {
-    this.close();
+    // The turn is ending by itself. Nothing it still says matters.
+    this.listening = null;
+    this.set({ mic: "off" });
     this.set({ hits: this.state.hits.map(() => true), note: null });
     this.options.onRight?.();
     this.theater.answer("match");
@@ -204,7 +213,9 @@ export class Ear {
     switch (error) {
       case "no-speech":
         this.set({ note: { kind: "silence" } });
-        if (++this.silences < MAX_SILENCES) this.soon(OPEN_MS);
+        // Some phones hear nothing for a while and never say so. Don't leave the learner talking to a wall.
+        if (++this.deafTurns >= DEAF_AFTER) this.set({ cannot: "silent" });
+        else if (++this.silences < MAX_SILENCES) this.soon(OPEN_MS);
         return;
       case "denied":
         // Without a tap this can simply mean "tap first".
@@ -225,13 +236,15 @@ export class Ear {
     clearTimeout(this.timer);
     const mine = this.listening;
     this.listening = null;
-    mine?.abort();
+    mine?.letGo();
     if (this.state.mic !== "off") this.set({ mic: "off" });
   }
 
   dispose() {
     this.stop();
-    this.close();
+    clearTimeout(this.timer);
+    this.listening?.abort();
+    this.listening = null;
     this.listeners.clear();
   }
 }
