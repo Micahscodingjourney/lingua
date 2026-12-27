@@ -1,42 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WordEvent } from "../ladder";
-import { CHEER_MS, lineAt, SHOWN_MS, SLOW_RATE, stopPoint, Theater, type Screen, type ScreenEvent, type TheaterOptions } from "../theater";
+import { CHEER_MS, lineAt, SHOWN_MS, SLOW_RATE, stopPoint, Theater, type TheaterOptions } from "../theater";
 import type { WatchLine, WatchWord } from "../types";
-
-/** A pretend player: time only moves when the test says so. */
-class FakeScreen implements Screen {
-  t = 0;
-  rate = 1;
-  playing = false;
-  private listener: (e: ScreenEvent) => void = () => {};
-  on(l: (e: ScreenEvent) => void) {
-    this.listener = l;
-    return () => {};
-  }
-  play() {
-    if (this.playing) return;
-    this.playing = true;
-    this.listener("playing");
-  }
-  pause() {
-    if (!this.playing) return;
-    this.playing = false;
-    this.listener("paused");
-  }
-  seek(ms: number) {
-    this.t = ms;
-  }
-  setRate(r: number) {
-    this.rate = r;
-  }
-  now() {
-    return this.t;
-  }
-  end() {
-    this.playing = false;
-    this.listener("ended");
-  }
-}
+import { FakeScreen } from "./fakes";
 
 const w = (text: string, base?: string, meaning?: string, reading?: string): WatchWord => ({ text, base, meaning, reading });
 const park = w("公園", "公園", "park", "こうえん");
@@ -120,7 +86,7 @@ describe("following the video", () => {
   it("takes in what the learner already knew", () => {
     const { theater, state } = open({ lines: PARK });
     expect(state().plans[0].treatments[0]).toBe("english");
-    theater.meet(new Map([["公園", { base: "公園", rung: 4, seen: 9, said: 6, missed: 0 }]]));
+    theater.meet([{ base: "公園", rung: 4, seen: 9, said: 6, missed: 0 }]);
     expect(state().plans[0].treatments[0]).toBe("plain");
   });
 
@@ -161,6 +127,16 @@ describe("a blank", () => {
     vi.advanceTimersByTime(CHEER_MS + 10);
     expect(state()).toMatchObject({ stage: "rolling", ask: null });
     expect(screen.playing).toBe(true);
+  });
+
+  it("remembers what happened to each word, for the credits", () => {
+    const { theater, state } = atBlank();
+    theater.answer("match");
+    expect(state().turns.map((t) => [t.line, t.word, t.event])).toEqual([
+      [0, 0, "english"],
+      [1, 0, "spot"],
+      [2, 0, "said"],
+    ]);
   });
 
   it("counts a second try or a hint as help", () => {
@@ -315,6 +291,33 @@ describe("controls", () => {
     b.theater.finish();
     expect(b.state().stage).toBe("credits");
     expect(b.screen.playing).toBe(false);
+  });
+});
+
+describe("after the credits", () => {
+  it("plays a single line again and stops there", () => {
+    const { theater, screen, state, roll, words } = open({ lines: PARK, pace: "watch" });
+    theater.play();
+    roll(6000);
+    theater.finish();
+    const count = words.length;
+    theater.playClip(0);
+    expect(state()).toMatchObject({ stage: "credits", clip: 0 });
+    expect(screen.playing).toBe(true);
+    roll(5000);
+    expect(state()).toMatchObject({ stage: "credits", clip: null });
+    expect(screen.playing).toBe(false);
+    expect(screen.t).toBeLessThan(5000);
+    expect(words).toHaveLength(count);
+  });
+
+  it("goes back into the film from any line", () => {
+    const { theater, state, roll } = open({ lines: PARK, pace: "watch" });
+    theater.play();
+    roll(6000);
+    theater.finish();
+    theater.jump(1);
+    expect(state()).toMatchObject({ stage: "rolling", line: 1 });
   });
 });
 

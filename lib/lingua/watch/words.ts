@@ -1,0 +1,38 @@
+/** Everything the watching screens say about what can go wrong, in one place. */
+
+export const PACES = [
+  { value: "watch", label: "Just watch", body: "English sits on new words, then comes off. The video never stops." },
+  { value: "join", label: "Join in", body: "English on new words, and every now and then the video waits for you to say one." },
+  { value: "speak", label: "Speak up", body: "You fill in a word in almost every line. A workout for your mouth." },
+] as const;
+
+/** By the server's error code. */
+const TROUBLE: Record<string, string> = {
+  listen_busy: "Too many people are asking Google to listen right now. Give it a minute.",
+  listen_unavailable: "Lingua can't listen to this video. It may be private, live or brand new. You can paste its transcript instead.",
+  listen_not_set_up: "Lingua can't listen to videos yet. Paste the transcript and it works right away.",
+  listen_failed: "Lingua couldn't make out this part of the video.",
+  daily_limit: "That's all the listening for today. Come back tomorrow, or paste a transcript.",
+  offline: "You seem to be offline.",
+  unauthorized: "You've been signed out. Sign in again to go on.",
+  not_a_youtube_link: "That doesn't look like a YouTube link.",
+  embedding_off: "The owner of this video only allows it on YouTube itself. Try another one.",
+  video_not_found: "YouTube can't find this video. It may be private or deleted.",
+};
+export const troubleText = (code: string) => TROUBLE[code] ?? "Something went wrong. Try again in a moment.";
+
+export const PLAYER_PROBLEM = {
+  "not-found": TROUBLE.video_not_found,
+  "embedding-off": TROUBLE.embedding_off,
+  blocked: "YouTube's player couldn't load. An ad blocker or a strict network can stop it.",
+  failed: "This video wouldn't play. Try another one.",
+} as const;
+
+export const CANNOT_LISTEN = {
+  unsupported: "This browser can't listen to you, so you'll pick words instead. Chrome and Safari can.",
+  denied: "The microphone is blocked for this site. Allow it in your browser's settings, or keep picking words.",
+  network: "Your browser can't reach its speech service, so you'll pick words for now.",
+} as const;
+
+const CHEERS = ["いいね！", "よし！", "その調子！", "ばっちり！", "さすが！"];
+export const cheerFor = (n: number) => CHEERS[n % CHEERS.length];

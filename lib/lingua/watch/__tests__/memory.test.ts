@@ -2,24 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShelfVideo } from "../client";
 import * as memory from "../memory";
 import type { WordState } from "../types";
+import { fakeStorage } from "./fakes";
 
-/** Just enough of localStorage, with a size limit. */
-function storage(limit = Infinity) {
-  const items = new Map<string, string>();
-  return {
-    getItem: (k: string) => items.get(k) ?? null,
-    setItem: (k: string, v: string) => {
-      const others = [...items].reduce((n, [key, value]) => n + (key === k ? 0 : value.length), 0);
-      if (others + v.length > limit) throw new Error("QuotaExceededError");
-      items.set(k, v);
-    },
-    removeItem: (k: string) => void items.delete(k),
-    keys: () => [...items.keys()],
-  };
-}
-let store: ReturnType<typeof storage>;
+let store: ReturnType<typeof fakeStorage>;
 beforeEach(() => {
-  store = storage();
+  store = fakeStorage();
   vi.stubGlobal("localStorage", store);
 });
 
@@ -50,11 +37,6 @@ describe("the shelf", () => {
 });
 
 describe("words", () => {
-  it("trusts the copy that has seen more", () => {
-    const merged = memory.mergeWords([word("公園", { rung: 2, seen: 4 })], [word("公園", { rung: 1, seen: 2 }), word("犬")]);
-    expect(merged.get("公園")?.rung).toBe(2);
-    expect(merged.size).toBe(2);
-  });
   it("adds to what was there", () => {
     memory.putWords(new Map([["公園", word("公園")]]));
     memory.putWords(new Map([["犬", word("犬")], ["公園", word("公園", { rung: 3 })]]));
@@ -70,7 +52,7 @@ describe("scripts", () => {
     expect(memory.getScript("b")).toBeNull();
   });
   it("lets go of the oldest when there is no more room", () => {
-    store = storage(400);
+    store = fakeStorage(400);
     vi.stubGlobal("localStorage", store);
     for (const id of ["a", "b", "c", "d", "e", "f"]) memory.putScript(id, [...lines, ...lines]);
     expect(memory.getScript("f")).not.toBeNull();

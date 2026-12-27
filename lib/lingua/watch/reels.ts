@@ -14,6 +14,8 @@ export const REEL_MS = 45_000;
 const AHEAD = 2;
 /** Wait this long before asking again when the service is busy. */
 const RETRY_MS = [3_000, 8_000, 20_000];
+/** The server explains this many lines at a time. */
+const MAX_EXPLAINED = 60;
 
 export interface ReelsState {
   lines: readonly WatchLine[];
@@ -152,7 +154,7 @@ export class Reels {
     if (!explain || this.explainOff || this.explained.has(reel) || !lines?.length) return;
     this.explained.add(reel);
     try {
-      const better = new Map((await explain(lines.map(toRaw))).map((l) => [l.start, l]));
+      const better = new Map((await explain(lines.slice(0, MAX_EXPLAINED).map(toRaw))).map((l) => [l.start, l]));
       const now = this.heard.get(reel) ?? lines;
       // The words must be the same, or places in the line would shift under the player.
       this.heard.set(reel, now.map((l) => (better.get(l.start)?.words.length === l.words.length ? better.get(l.start)! : l)));

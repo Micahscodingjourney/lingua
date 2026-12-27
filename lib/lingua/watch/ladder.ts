@@ -60,3 +60,14 @@ export function climbIn(ladder: Ladder, base: string, event: WordEvent): Ladder 
   next.set(base, climb(ladder.get(base) ?? newWord(base), event));
   return next;
 }
+
+/** Several copies of what a learner knows as one: for each word, trust the copy that has seen more of it. */
+export function mergeLadders(...copies: Iterable<WordState>[]): Map<string, WordState> {
+  const all = new Map<string, WordState>();
+  for (const copy of copies)
+    for (const w of copy) {
+      const other = all.get(w.base);
+      if (!other || w.seen > other.seen) all.set(w.base, w);
+    }
+  return all;
+}

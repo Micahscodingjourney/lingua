@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { climb, climbIn, newWord, rungOf, type WordEvent } from "../ladder";
+import { climb, climbIn, mergeLadders, newWord, rungOf, type WordEvent } from "../ladder";
 import type { Rung } from "../types";
 
 const after = (...events: WordEvent[]) => events.reduce(climb, newWord("公園")).rung;
@@ -46,5 +46,11 @@ describe("the ladder", () => {
     const next = climbIn(before, "公園", "english");
     expect(rungOf(next, "公園")).toBe(1);
     expect(rungOf(before, "公園")).toBe(0);
+  });
+
+  it("trusts the copy that has seen more when two devices disagree", () => {
+    const merged = mergeLadders([{ ...newWord("公園"), rung: 2, seen: 4 }], [{ ...newWord("公園"), rung: 1, seen: 2 }, newWord("犬")]);
+    expect(merged.get("公園")?.rung).toBe(2);
+    expect(merged.size).toBe(2);
   });
 });

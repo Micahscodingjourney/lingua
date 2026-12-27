@@ -110,13 +110,3 @@ export function putWords(ladder: Ladder) {
   }
   write("words", [...words.values()].slice(-MAX_WORDS));
 }
-
-/** For each word, trust the copy that has seen more of it. */
-export function mergeWords(...copies: WordState[][]): Map<string, WordState> {
-  const all = new Map<string, WordState>();
-  for (const w of copies.flat()) {
-    const other = all.get(w.base);
-    if (!other || w.seen > other.seen) all.set(w.base, w);
-  }
-  return all;
-}

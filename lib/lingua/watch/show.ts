@@ -1,0 +1,286 @@
+/**
+ * One video, opened: finds its script, brings what the learner already
+ * knows, keeps the next stretch ready, and saves what happens. The theater
+ * runs the sitting itself.
+ */
+import { isSpeechSupported, listenJapanese } from "@/lib/speech";
+import * as client from "./client";
+import { Ear, type EarOptions } from "./ear";
+import type { WordEvent } from "./ladder";
+import * as memory from "./memory";
+import { Reels, type ReelsOptions } from "./reels";
+import { Saver } from "./saver";
+import { Theater, type Screen } from "./theater";
+import type { RawLine, WatchLine } from "./types";
+
+export interface PlayerInfo {
+  ready: boolean;
+  title: string;
+  channel: string;
+  durationMs: number | null;
+  /** The browser won't start the video for us: the learner has to tap it. */
+  needsTap: boolean;
+  problem: "not-found" | "embedding-off" | "blocked" | "failed" | null;
+}
+
+/** A screen that also knows what it is showing. */
+export interface PlayerScreen extends Screen {
+  info(): PlayerInfo;
+  onInfo(listener: () => void): () => void;
+  dispose(): void;
+}
+
+export interface ShowState {
+  /** From the player, or from last time until it knows. */
+  title: string;
+  channel: string;
+  durationMs: number | null;
+  /**
+   * - looking: asking the server what we have
+   * - missing: no transcript, and nobody to listen to the video for us
+   * - preparing: the first words are on their way
+   * - ready: enough is there to start
+   */
+  script: "looking" | "missing" | "preparing" | "ready";
+  /** Why no more of the script is coming. A code from the server. */
+  trouble: string | null;
+  /** Lingua writes the script by listening, so its times can be a little off. */
+  heard: boolean;
+  xp: number;
+}
+
+export interface ShowOptions {
+  /** One of Lingua's own scenes: its script is built in. */
+  lines?: readonly WatchLine[];
+  title?: string;
+  channel?: string;
+  /** Start here, from a link that points into the video. */
+  startMs?: number;
+  api?: Pick<typeof client, "openVideo" | "saveVideo" | "annotateQuick" | "annotateFull" | "listen">;
+  ear?: Partial<EarOptions>;
+}
+
+/** Leaving this close to the end means the video was watched. */
+const NEARLY_OVER_MS = 15_000;
+/** Coming back starts a moment earlier, to find the thread again. */
+const REWIND_MS = 3000;
+/** How often to look where the learner is, to prepare what comes next. */
+const LOOK_EVERY_MS = 500;
+
+const codeOf = (e: unknown) => (e instanceof client.WatchError ? e.code : "internal_error");
+
+export class Show {
+  readonly theater: Theater;
+  readonly ear: Ear;
+  private reels: Reels | null = null;
+  private saver: Saver;
+  private api: NonNullable<ShowOptions["api"]>;
+  private state: ShowState = { title: "", channel: "", durationMs: null, script: "looking", trouble: null, heard: false, xp: 0 };
+  private listeners = new Set<() => void>();
+  private undo: (() => void)[] = [];
+  private closed = false;
+  private over = false;
+  private lastLook = -Infinity;
+  /** This device's place in the video, from last time. */
+  private left: client.ShelfVideo | undefined;
+
+  constructor(
+    readonly id: string,
+    readonly screen: PlayerScreen,
+    private options: ShowOptions = {},
+  ) {
+    this.api = options.api ?? client;
+    this.left = memory.getLocalShelf().find((v) => v.id === id);
+    const ladder = new Map(memory.getLocalWords().map((w) => [w.base, w]));
+    const { pace, quiet } = memory.getPrefs();
+    this.theater = new Theater(screen, { lines: [], readyUntil: 0, ladder, pace, onWord: this.onWord, beforePlay: () => this.ear.free() });
+    this.ear = new Ear(this.theater, { listen: listenJapanese, toKana: client.toKana, supported: isSpeechSupported(), on: !quiet, ...options.ear });
+    this.saver = new Saver({
+      send: (body, leaving) => this.api.saveVideo(id, body, leaving),
+      onXp: (xp) => this.set({ xp: this.state.xp + xp }),
+    });
+    const from = options.startMs || this.resumeAt(this.left);
+    if (from) screen.seek(from);
+    this.state = { ...this.state, title: options.title || this.left?.title || "", channel: options.channel || this.left?.channel || "", durationMs: this.left?.durationMs ?? null };
+    memory.putOnShelf(id, { title: options.title, channel: options.channel });
+    this.undo.push(this.theater.subscribe(this.onTheater), screen.onInfo(this.onInfo));
+    this.onInfo();
+  }
+
+  getState = () => this.state;
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+  private set(patch: Partial<ShowState>) {
+    if (this.closed) return;
+    this.state = { ...this.state, ...patch };
+    for (const l of [...this.listeners]) l();
+  }
+
+  private resumeAt(v: client.ShelfVideo | null | undefined): number {
+    if (!v || (v.durationMs && v.positionMs > v.durationMs - NEARLY_OVER_MS)) return 0;
+    return Math.max(0, v.positionMs - REWIND_MS);
+  }
+
+  // ---------- the script ----------
+
+  /** Find the script and what the learner knows. */
+  async open() {
+    const { lines, startMs } = this.options;
+    if (lines) {
+      this.theater.setLines(lines, Infinity);
+      this.set({ script: "ready" });
+    }
+    // A script kept on this device can start without waiting for the server.
+    const mine = lines ? null : memory.getScript(this.id);
+    if (mine) void this.useScript(mine, false);
+
+    let saved: Awaited<ReturnType<typeof client.openVideo>> | null = null;
+    let trouble: string | null = null;
+    try {
+      saved = await this.api.openVideo(this.id);
+    } catch (e) {
+      trouble = codeOf(e);
+    }
+    if (this.closed) return;
+    if (saved) {
+      const { video, words } = saved;
+      this.theater.meet(words);
+      if (video && !this.state.title) this.set({ title: video.title, channel: video.channel, durationMs: this.state.durationMs ?? video.durationMs });
+      if (video?.nudgeMs) this.theater.setNudge(video.nudgeMs);
+      // Another device may have got further since.
+      const lobby = this.theater.getState().stage === "lobby";
+      if (video && lobby && !startMs && video.updatedAt > (this.left?.updatedAt ?? "")) this.screen.seek(this.resumeAt(video));
+    }
+    if (lines || mine) return;
+    if (saved?.video?.script?.length) return this.useScript(saved.video.script, false);
+    if (saved?.canListen) return this.listen();
+    this.set({ script: "missing", trouble });
+  }
+
+  /** Use a transcript: one the learner just pasted, or one from last time. */
+  async useScript(raw: RawLine[], isNew = true) {
+    this.set({ script: "preparing", trouble: null, heard: false });
+    let script: WatchLine[];
+    try {
+      script = await this.api.annotateQuick(raw);
+    } catch (e) {
+      return this.set({ script: "missing", trouble: codeOf(e) });
+    }
+    if (this.closed) return;
+    memory.putScript(this.id, raw);
+    memory.putOnShelf(this.id, { hasScript: true });
+    if (isNew) {
+      this.saver.mark({ script: raw });
+      void this.saver.flush();
+    }
+    this.load({ script, explain: this.api.annotateFull });
+  }
+
+  private listen() {
+    this.set({ script: "preparing", trouble: null, heard: true });
+    this.load({ listen: (reel) => this.api.listen(this.id, reel), explain: this.api.annotateFull });
+  }
+
+  private load(options: Omit<ReelsOptions, "onChange">) {
+    this.reels?.close();
+    const update = () => {
+      const { lines, readyUntil, problem } = reels.state;
+      this.theater.setLines(lines, readyUntil);
+      const started = this.theater.getState().stage !== "lobby";
+      const enough = started || readyUntil > this.screen.now();
+      this.set({ trouble: problem, script: enough ? "ready" : problem ? "missing" : "preparing" });
+    };
+    const reels = new Reels({ ...options, onChange: update });
+    this.reels = reels;
+    const { durationMs } = this.screen.info();
+    if (durationMs) reels.setDuration(durationMs);
+    update();
+    reels.moveTo(this.screen.now());
+  }
+
+  /** Ask again for the part of the script that couldn't be prepared. */
+  retry() {
+    if (this.reels) this.reels.retry();
+    else void this.open();
+  }
+
+  // ---------- while it plays ----------
+
+  /** Call on every frame while the video plays. */
+  tick = () => {
+    this.theater.tick();
+    const at = performance.now();
+    if (at - this.lastLook < LOOK_EVERY_MS) return;
+    this.lastLook = at;
+    this.reels?.moveTo(this.screen.now());
+  };
+
+  /** Change how this and every later sitting works. */
+  setPrefs(patch: Partial<memory.Prefs>): memory.Prefs {
+    if (patch.pace) this.theater.setPace(patch.pace);
+    if (patch.quiet !== undefined) this.ear.setOn(!patch.quiet);
+    return memory.setPrefs(patch);
+  }
+  setNudge(nudge: number) {
+    this.theater.setNudge(nudge);
+    this.saver.mark({ nudgeMs: nudge });
+  }
+
+  private onWord = (base: string, event: WordEvent, line: WatchLine) => {
+    const word = line.words.find((w) => w.base === base);
+    this.saver.note({ base, event, atMs: line.start, ...(word?.reading ? { reading: word.reading } : {}), ...(word?.meaning ? { meaning: word.meaning } : {}) });
+  };
+
+  private onInfo = () => {
+    const { title, channel, durationMs } = this.screen.info();
+    if (durationMs) this.reels?.setDuration(durationMs);
+    if (!title && !durationMs) return;
+    this.set({ ...(title ? { title, channel } : {}), ...(durationMs ? { durationMs } : {}) });
+    memory.putOnShelf(this.id, { ...(title ? { title, channel } : {}), ...(durationMs ? { durationMs } : {}) });
+    this.saver.mark({ ...(title ? { title, channel } : {}), ...(durationMs ? { durationMs } : {}) });
+  };
+
+  private onTheater = () => {
+    const { stage, lines, done } = this.theater.getState();
+    if (stage !== "credits") return void (this.over = false);
+    if (this.over) return;
+    this.over = true;
+    const { durationMs } = this.screen.info();
+    const at = this.screen.now();
+    const finished = (lines.length > 0 && done.has(lines.length - 1)) || (!!durationMs && at > durationMs - NEARLY_OVER_MS);
+    this.save(finished);
+    void this.saver.flush();
+  };
+
+  /** Remember the place and the words on this device, and queue them for the server. */
+  private save(finished = false) {
+    const { ladder, stage } = this.theater.getState();
+    memory.putWords(ladder);
+    if (stage === "lobby") return;
+    const positionMs = finished ? 0 : Math.max(0, Math.round(this.screen.now()));
+    const place = { positionMs, ...(finished ? { finished: true } : {}) };
+    memory.putOnShelf(this.id, place);
+    this.saver.mark(place);
+  }
+
+  /** The learner looks away: hold the video, and save in case they don't come back. */
+  away() {
+    this.theater.pause();
+    if (this.theater.getState().stage !== "credits") this.save();
+    void this.saver.flush(true);
+  }
+
+  close() {
+    this.away();
+    this.closed = true;
+    for (const u of this.undo) u();
+    this.reels?.close();
+    this.saver.dispose();
+    this.ear.dispose();
+    this.theater.dispose();
+    this.screen.dispose();
+    this.listeners.clear();
+  }
+}

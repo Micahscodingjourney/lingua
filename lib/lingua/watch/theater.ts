@@ -4,8 +4,8 @@
  * YouTube. It talks to a `Screen`, so the same code runs a YouTube player, one
  * of Lingua's own episodes, or a fake one in tests.
  */
-import { climbIn, type Ladder, type WordEvent } from "./ladder";
-import type { Pace, WatchLine } from "./types";
+import { climbIn, mergeLadders, type Ladder, type WordEvent } from "./ladder";
+import type { Pace, WatchLine, WordState } from "./types";
 import { weave, type LinePlan } from "./weave";
 
 export type ScreenEvent = "playing" | "paused" | "ended";
@@ -46,6 +46,13 @@ export interface Ask {
   replaying: boolean;
 }
 
+/** Something that happened to a word this sitting. */
+export interface Turn {
+  line: number;
+  word: number;
+  event: WordEvent;
+}
+
 export interface TheaterState {
   stage: Stage;
   lines: readonly WatchLine[];
@@ -60,6 +67,10 @@ export interface TheaterState {
   /** The learner's correction, in ms, when subtitles run early (+) or late (-). */
   nudge: number;
   rate: number;
+  /** After the credits: a single line that is playing again. */
+  clip: number | null;
+  /** Everything that happened to words this sitting, in order. */
+  turns: readonly Turn[];
 }
 
 export interface TheaterOptions {
@@ -73,6 +84,8 @@ export interface TheaterOptions {
   nudge?: number;
   /** Called for every step a word takes, to save it. */
   onWord?: (base: string, event: WordEvent, line: WatchLine) => void;
+  /** Something to wait for before the video makes sound again, such as the microphone letting go. */
+  beforePlay?: () => Promise<void> | null;
 }
 
 /** Stop a little after the line's last sound, but never inside the next line. */
@@ -117,6 +130,8 @@ export class Theater {
   private readyUntil: number;
   /** Set while we pause or play the video ourselves, so its event isn't taken for the learner's. */
   private expected: ScreenEvent | null = null;
+  /** Counts our plays and pauses, so a play that had to wait is dropped when a pause came first. */
+  private turn = 0;
 
   constructor(
     private screen: Screen,
@@ -124,7 +139,7 @@ export class Theater {
   ) {
     const { lines, ladder = new Map(), pace = "join", studying, nudge = 0 } = options;
     this.readyUntil = options.readyUntil ?? Infinity;
-    this.state = { stage: "lobby", lines, plans: weave(lines, ladder, { pace, studying }), ladder, pace, line: -1, ask: null, done: new Set(), nudge, rate: 1 };
+    this.state = { stage: "lobby", lines, plans: weave(lines, ladder, { pace, studying }), ladder, pace, line: -1, ask: null, done: new Set(), nudge, rate: 1, clip: null, turns: [] };
     this.detach = screen.on((e) => this.onScreen(e));
   }
 
@@ -153,13 +168,17 @@ export class Theater {
     this.screen.seek(Math.max(0, ms + this.state.nudge));
   }
   private hold() {
+    this.turn++;
     this.expected = "paused";
     this.screen.pause();
   }
   private release() {
+    const turn = ++this.turn;
     this.expected = "playing";
     this.settleClock();
-    this.screen.play();
+    const wait = this.options.beforePlay?.();
+    if (!wait) return this.screen.play();
+    void wait.then(() => turn === this.turn && this.screen.play());
   }
   /** The video starts again. If the learner moved it meanwhile, lines in between were not heard, so nothing is learned from them. */
   private settleClock() {
@@ -175,7 +194,11 @@ export class Theater {
 
   /** Look at the clock. Called many times a second while the video plays. */
   tick = () => {
-    const { stage, lines, ask } = this.state;
+    const { stage, lines, ask, clip } = this.state;
+    if (clip !== null) {
+      if (this.now() >= stopPoint(lines, clip)) this.endClip();
+      return;
+    }
     if (stage !== "rolling" && !ask?.replaying) return;
     const t = this.now();
     const jumped = this.movedTo(t);
@@ -213,13 +236,15 @@ export class Theater {
     const { lines, plans, done } = this.state;
     if (done.has(i)) return;
     let ladder = this.state.ladder;
-    plans[i].treatments.forEach((t, w) => {
-      const base = lines[i].words[w].base;
+    const turns = [...this.state.turns];
+    plans[i].treatments.forEach((t, word) => {
+      const base = lines[i].words[word].base;
       if (!base || (t !== "english" && t !== "spot")) return;
       ladder = climbIn(ladder, base, t);
+      turns.push({ line: i, word, event: t });
       this.options.onWord?.(base, t, lines[i]);
     });
-    this.set({ done: new Set(done).add(i), ladder });
+    this.set({ done: new Set(done).add(i), ladder, turns });
   }
 
   // ---------- blanks ----------
@@ -230,7 +255,7 @@ export class Theater {
   }
 
   /** The blank that is still waiting for an answer, if any. */
-  private open(): Ask | null {
+  open(): Ask | null {
     const { ask } = this.state;
     return ask && ask.status !== "right" && ask.status !== "shown" ? ask : null;
   }
@@ -275,7 +300,7 @@ export class Theater {
     const line = this.state.lines[ask.line];
     const base = line.words[ask.word].base;
     if (base) {
-      this.set({ ladder: climbIn(this.state.ladder, base, event) });
+      this.set({ ladder: climbIn(this.state.ladder, base, event), turns: [...this.state.turns, { line: ask.line, word: ask.word, event }] });
       this.options.onWord?.(base, event, line);
     }
     this.finishLine(ask.line);
@@ -294,6 +319,19 @@ export class Theater {
   }
 
   // ---------- controls ----------
+
+  /** After the credits: hear one line again, and nothing else. */
+  playClip(i: number) {
+    if (this.state.stage !== "credits" || !this.state.lines[i]) return;
+    this.set({ clip: i });
+    this.seekTo(this.state.lines[i].start - LEAD_MS);
+    this.release();
+  }
+  endClip() {
+    if (this.state.clip === null) return;
+    this.hold();
+    this.set({ clip: null });
+  }
 
   private roll() {
     if (this.state.ask?.replays) this.screen.setRate(this.state.rate);
@@ -323,6 +361,14 @@ export class Theater {
     } else if (line >= 0) this.jump(line);
   }
 
+  /** Stop playing the blank's line again: the learner is ready to answer. */
+  hush() {
+    const { ask } = this.state;
+    if (!ask?.replaying) return;
+    this.hold();
+    this.set({ ask: { ...ask, replaying: false } });
+  }
+
   jump(i: number) {
     const { lines } = this.state;
     if (!lines[i]) return;
@@ -345,9 +391,9 @@ export class Theater {
     this.set({ rate });
   }
 
-  /** What the learner knew before this sitting arrived from the server. What happened since stays. */
-  meet(known: Ladder) {
-    this.set({ ladder: new Map([...known, ...this.state.ladder]) });
+  /** What the learner knew before this sitting, once the server has told us. */
+  meet(known: Iterable<WordState>) {
+    this.set({ ladder: mergeLadders(this.state.ladder.values(), known) });
     this.replan(this.state.line + 1);
   }
 
@@ -373,7 +419,8 @@ export class Theater {
     });
     this.readyUntil = readyUntil;
     this.floor = this.floor < old.length ? Math.max(0, moved(this.floor)) : this.floor;
-    this.set({ lines, plans: kept, done: new Set([...done].map(moved)), line: moved(line), ask: ask && { ...ask, line: moved(ask.line) } });
+    const turns = this.state.turns.map((t) => ({ ...t, line: moved(t.line) }));
+    this.set({ lines, plans: kept, done: new Set([...done].map(moved)), line: moved(line), ask: ask && { ...ask, line: moved(ask.line) }, turns });
     this.replan(this.state.line + 1);
     if (this.state.stage === "waiting" && this.now() < readyUntil) this.roll();
   }
@@ -394,7 +441,10 @@ export class Theater {
     if (e === "ended") {
       if (stage === "rolling" && line >= 0) this.finishLine(line);
       clearTimeout(this.timer);
-      this.set({ stage: "credits", ask: null });
+      this.set({ stage: "credits", ask: null, clip: null });
+    } else if (this.state.clip !== null) {
+      // The learner stopped it on the video itself.
+      if (e === "paused" && !ours) this.set({ clip: null });
     } else if (e === "playing") {
       this.startedAt ??= Math.max(0, this.now());
       // Pressing play on the video itself while a blank is open means "not now".

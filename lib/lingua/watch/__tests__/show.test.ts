@@ -1,0 +1,178 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { WatchError, type SaveBody, type ShelfVideo } from "../client";
+import * as memory from "../memory";
+import { REEL_MS } from "../reels";
+import { Show, type ShowOptions } from "../show";
+import type { RawLine, WatchLine, WordState } from "../types";
+import { FakeScreen, fakeStorage } from "./fakes";
+
+const ID = "aaaaaaaaaaa";
+const raw = (start: number): RawLine => ({ start, end: start + 3000, text: "公園です" });
+const line = ({ start, end }: { start: number; end: number }, meaning = "park"): WatchLine => ({ start, end, words: [{ text: "公園", base: "公園", meaning, reading: "こうえん" }, { text: "です" }] });
+const settle = async () => {
+  for (let i = 0; i < 40; i++) await Promise.resolve();
+};
+const shelfVideo = (patch: Partial<ShelfVideo> = {}): ShelfVideo => ({ id: ID, title: "", channel: "", positionMs: 0, durationMs: null, finished: false, hasScript: false, updatedAt: "2030-01-01T00:00:00Z", ...patch });
+
+function setup(options: ShowOptions = {}, server: { script?: RawLine[]; words?: WordState[]; canListen?: boolean; video?: Partial<ShelfVideo> & { nudgeMs?: number } } = {}) {
+  const screen = new FakeScreen();
+  const saved: SaveBody[] = [];
+  const api = {
+    openVideo: vi.fn(async () => ({
+      video: server.video || server.script ? { ...shelfVideo(server.video), nudgeMs: server.video?.nudgeMs ?? 0, script: server.script ?? null } : null,
+      words: server.words ?? [],
+      canListen: server.canListen ?? false,
+    })),
+    saveVideo: vi.fn(async (_id: string, body: SaveBody) => {
+      saved.push(body);
+      return { saved: true, xp: 3 };
+    }),
+    annotateQuick: vi.fn(async (lines: RawLine[]) => lines.map((l) => line(l))),
+    annotateFull: vi.fn(async (lines: RawLine[]) => lines.map((l) => line(l, "the park"))),
+    listen: vi.fn(async (_id: string, reel: number) => [line(raw(reel * REEL_MS + 1000))]),
+  };
+  const show = new Show(ID, screen, { ...options, api });
+  const play = (ms: number) => {
+    for (let passed = 0; passed < ms; passed += 50) {
+      if (screen.playing) screen.t += 50;
+      show.tick();
+    }
+  };
+  return { show, screen, api, saved, play };
+}
+
+beforeEach(() => vi.stubGlobal("localStorage", fakeStorage()));
+
+describe("finding the script", () => {
+  it("listens to the video when the server can", async () => {
+    const { show, api } = setup({}, { canListen: true });
+    expect(show.getState().script).toBe("looking");
+    await show.open();
+    await settle();
+    expect(api.listen).toHaveBeenCalledWith(ID, 0);
+    expect(show.getState()).toMatchObject({ script: "ready", heard: true, trouble: null });
+    expect(show.theater.getState().lines[0].words[0].meaning).toBe("the park");
+  });
+
+  it("asks for a transcript when nobody can listen, then takes a pasted one and keeps it", async () => {
+    const { show, saved } = setup();
+    await show.open();
+    expect(show.getState()).toMatchObject({ script: "missing", trouble: null });
+    await show.useScript([raw(1000), raw(5000)]);
+    await settle();
+    expect(show.getState()).toMatchObject({ script: "ready", heard: false });
+    expect(show.theater.getState().lines).toHaveLength(2);
+    expect(saved[0].script).toEqual([raw(1000), raw(5000)]);
+    expect(memory.getScript(ID)).toHaveLength(2);
+    expect(memory.getLocalShelf()[0]).toMatchObject({ id: ID, hasScript: true });
+  });
+
+  it("uses a transcript that was pasted on another device", async () => {
+    const { show, saved, api } = setup({}, { script: [raw(1000)], canListen: true });
+    await show.open();
+    await settle();
+    expect(show.getState().script).toBe("ready");
+    expect(api.listen).not.toHaveBeenCalled();
+    expect(saved).toEqual([]);
+  });
+
+  it("starts from this device's copy even when the server can't be reached", async () => {
+    memory.putScript(ID, [raw(1000)]);
+    const { show, api } = setup();
+    api.openVideo.mockRejectedValue(new WatchError("offline"));
+    await show.open();
+    await settle();
+    expect(show.getState()).toMatchObject({ script: "ready", trouble: null });
+  });
+
+  it("says why when the video can't be listened to", async () => {
+    const { show, api } = setup({}, { canListen: true });
+    api.listen.mockRejectedValue(new WatchError("listen_unavailable", 422));
+    await show.open();
+    await settle();
+    expect(show.getState()).toMatchObject({ script: "missing", trouble: "listen_unavailable" });
+  });
+
+  it("has a scene's script at once", async () => {
+    const { show, api } = setup({ lines: [line(raw(1000))], title: "At the park" });
+    await show.open();
+    expect(show.getState().script).toBe("ready");
+    expect(api.annotateQuick).not.toHaveBeenCalled();
+    expect(memory.getLocalShelf()[0].title).toBe("At the park");
+  });
+});
+
+describe("coming back", () => {
+  it("starts a moment before the place this device remembers", () => {
+    memory.putOnShelf(ID, { positionMs: 60_000, durationMs: 600_000 });
+    expect(setup().screen.t).toBe(57_000);
+  });
+
+  it("goes to another device's place when that one is newer", async () => {
+    memory.putOnShelf(ID, { positionMs: 60_000 });
+    const { show, screen } = setup({}, { video: { positionMs: 90_000, nudgeMs: 500 } });
+    await show.open();
+    expect(screen.t).toBe(87_000);
+    expect(show.theater.getState().nudge).toBe(500);
+  });
+
+  it("starts over when it was nearly over, and follows a link that points into the video", () => {
+    memory.putOnShelf(ID, { positionMs: 595_000, durationMs: 600_000 });
+    expect(setup().screen.t).toBe(0);
+    expect(setup({ startMs: 42_000 }).screen.t).toBe(42_000);
+  });
+
+  it("knows the words from last time", async () => {
+    const { show } = setup({ lines: [line(raw(1000))] }, { words: [{ base: "公園", rung: 4, seen: 8, said: 5, missed: 0 }] });
+    await show.open();
+    expect(show.theater.getState().ladder.get("公園")?.rung).toBe(4);
+  });
+});
+
+describe("saving", () => {
+  it("reports what happened to each word, and the place", async () => {
+    const { show, screen, saved, play } = setup({ lines: [line(raw(1000)), line(raw(5000))] });
+    screen.learn({ title: "Walk", channel: "Hana", durationMs: 120_000 });
+    await show.open();
+    show.theater.play();
+    play(5000);
+    show.away();
+    await settle();
+    expect(screen.playing).toBe(false);
+    expect(saved[0]).toMatchObject({ title: "Walk", channel: "Hana", durationMs: 120_000, positionMs: 5000, moments: [{ base: "公園", event: "english", reading: "こうえん", meaning: "park", atMs: 1000 }] });
+    expect(memory.getLocalShelf()[0]).toMatchObject({ title: "Walk", positionMs: 5000 });
+    expect(memory.getLocalWords()[0]).toMatchObject({ base: "公園", rung: 1 });
+    expect(show.getState().xp).toBe(3);
+  });
+
+  it("counts the video as watched at the end, and not when leaving in the middle", async () => {
+    const a = setup({ lines: [line(raw(1000)), line(raw(5000))] });
+    a.screen.learn({ durationMs: 60_000 });
+    await a.show.open();
+    a.show.theater.play();
+    a.play(3000);
+    a.show.theater.finish();
+    await settle();
+    expect(a.saved.some((s) => s.finished)).toBe(false);
+
+    const b = setup({ lines: [line(raw(1000)), line(raw(5000))] });
+    await b.show.open();
+    b.show.theater.setPace("watch");
+    b.show.theater.play();
+    b.play(12_000);
+    b.screen.end();
+    await settle();
+    expect(b.saved.at(-1)).toMatchObject({ finished: true, positionMs: 0 });
+    expect(memory.getLocalShelf()[0]).toMatchObject({ finished: true, positionMs: 0 });
+  });
+
+  it("saves and lets go of everything when closed", async () => {
+    const { show, screen, saved } = setup({ lines: [line(raw(1000))] });
+    await show.open();
+    show.theater.play();
+    show.close();
+    await settle();
+    expect(screen.disposed).toBe(true);
+    expect(saved).toHaveLength(1);
+  });
+});
