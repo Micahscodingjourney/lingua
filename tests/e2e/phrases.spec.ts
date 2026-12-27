@@ -142,3 +142,14 @@ test("holds a conversation, then plays it back", async ({ page }) => {
   await expect(button(page, "Stop")).toBeVisible();
   await expect(button(page, "Hear it all")).toBeVisible({ timeout: 15_000 });
 });
+
+test("deleting an account takes its cards off the phone", async ({ page, context }) => {
+  await withPhrases(page, ids.slice(0, 1));
+  await page.goto("/dashboard/phrases");
+  const kept = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("lingua:")));
+  expect(await kept()).toHaveLength(1);
+  await context.clearCookies({ name: "sb-127-auth-token" });
+  await page.goto("/login?deleted=1");
+  await expect(page.getByText("Your account and progress were deleted.")).toBeVisible();
+  await expect.poll(kept).toHaveLength(0);
+});
