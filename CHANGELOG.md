@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Browser tests that play a film from link to credits, answering out loud, with stand-ins for YouTube and the microphone.
 - Share a video from the YouTube app straight to Lingua on Android, once Lingua is on the home screen. Lingua's own icon in the browser tab, too.
 - Keep a word from a film as a phrase card, with its line and a link back to that moment. Films, in turn, ask for the words on your cards.
 - Correct a subtitle that was heard wrong, from the word panel or the script. It stays corrected.
