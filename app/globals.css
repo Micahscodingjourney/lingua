@@ -104,6 +104,35 @@
   mask: radial-gradient(circle at 0 0, transparent 9px, #000 9.6px) top / 100% 51% no-repeat, radial-gradient(circle at 0 100%, transparent 9px, #000 9.6px) bottom / 100% 51% no-repeat;
 }
 
+/* The light bulbs along the top of the cinema. Every other one takes its turn. */
+.marquee-bulbs {
+  --bulb: radial-gradient(circle, #fff3cf 1.4px, var(--color-kin-light) 2.4px, rgb(227 197 129 / 0.25) 3.6px, transparent 6px);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.marquee-bulbs::before,
+.marquee-bulbs::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bulb) center / 36px 100%;
+}
+.marquee-bulbs::after {
+  background-position: calc(50% + 18px) 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marquee-bulbs::before {
+    animation: bulb 1.8s steps(1) infinite;
+  }
+  .marquee-bulbs::after {
+    animation: bulb 1.8s steps(1) -0.9s infinite;
+  }
+}
+@keyframes bulb {
+  0% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
 /* Bottom bars sit above the iPhone home indicator. */
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
