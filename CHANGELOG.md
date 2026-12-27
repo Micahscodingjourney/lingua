@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Correct a subtitle that was heard wrong, from the word panel or the script. It stays corrected.
 - Films teach the most used words first, leave out the English on words your level already covers, and say on the ticket how hard a film is.
 - Films answer the moment they hear the word, ask for the whole line when one short word is hard to catch, and switch to picking from four words when a phone's microphone goes quiet.
 - Three short scenes for a first visit (the park, the konbini, the train to the sea), played as a paper puppet theatre with recorded voices. Voices from VOICEVOX Nemo, put together with the sounds by `scripts/scenes/build-audio.mjs`.
