@@ -86,6 +86,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Kana choices for sign reading questions; finger-sized find-it tap padding.
 
 ### Changed
+- Lingua runs on Next.js 16.5.3, and uploaded photos are cleaned with sharp 0.35.6.
 - The privacy policy covers films: when the microphone opens, what goes to Google and Anthropic, and what Lingua keeps. The API, database and App Store guides cover them too.
 - Browser tests in CI run against a production build, so no page reloads in the middle of a test.
 - iOS app loads the live site at https://lingua-xi-rust.vercel.app by default.
