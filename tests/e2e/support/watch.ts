@@ -38,7 +38,7 @@ export async function lineAtBlank(page: Page): Promise<string> {
 export const withPrefs = (page: Page, prefs: Partial<Prefs>) =>
   page.addInitScript(
     (stored) => {
-      const key = "lingua:watch:00000000:prefs";
+      const key = "lingua:watch-prefs:00000000";
       if (!localStorage.getItem(key)) localStorage.setItem(key, stored);
     },
     JSON.stringify({ coached: ["mic-check"], ...prefs }),
