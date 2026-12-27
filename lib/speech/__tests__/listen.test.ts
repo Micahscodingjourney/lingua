@@ -147,6 +147,13 @@ describe("listenJapanese", () => {
     expect(last().phrases).toEqual([]);
   });
 
+  it("lets go at once when the answer no longer matters", async () => {
+    const l = listenJapanese();
+    l.letGo();
+    expect(last().abort).toHaveBeenCalledOnce();
+    await expect(l.result).resolves.toEqual({ ok: false, error: "aborted" });
+  });
+
   it("only listens to one thing at a time", async () => {
     const first = listenJapanese();
     listenJapanese();
@@ -232,6 +239,26 @@ describe("on an iPhone", () => {
     expect(spoken).toHaveLength(2);
     expect(FakeRecognition.made).toHaveLength(2);
     expect(first.abort).not.toHaveBeenCalled();
+  });
+
+  it("lets go without cutting the turn short, and without opening one that is still on its way", async () => {
+    const open1 = listenJapanese();
+    await open();
+    open1.letGo();
+    await expect(open1.result).resolves.toEqual({ ok: false, error: "no-speech" });
+    expect(last().stop).not.toHaveBeenCalled();
+    expect(last().abort).not.toHaveBeenCalled();
+    last().onend!();
+    await expect(open1.released).resolves.toBeUndefined();
+
+    const waiting = listenJapanese();
+    await vi.advanceTimersByTimeAsync(1);
+    waiting.letGo();
+    expect(speechSynthesis.cancel).toHaveBeenCalled();
+    finishCue!();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(FakeRecognition.made).toHaveLength(1);
+    await expect(waiting.released).resolves.toBeUndefined();
   });
 
   it("skips all that before iOS 27", () => {
