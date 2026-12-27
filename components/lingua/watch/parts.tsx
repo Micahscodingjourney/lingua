@@ -50,7 +50,7 @@ export function RoundButton({ label, children, onClick, pressed, disabled, keys 
       >
         {children}
       </span>
-      <span>
+      <span className="whitespace-nowrap">
         {label}
         {keys && <Key>{keys}</Key>}
       </span>
