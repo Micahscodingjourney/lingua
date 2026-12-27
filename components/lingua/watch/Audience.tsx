@@ -74,14 +74,25 @@ function Back({ round = false }: { round?: boolean }) {
 
 interface Guest {
   id: string;
+  /** For the hands on the back of the seat. */
+  paper: string;
   front: ReactNode;
   back: ReactNode;
 }
-const GUESTS: Guest[] = [
-  { id: "a", front: <Tile kana="あ" fill="#fffdf6" ink="var(--color-forest-700)" blush />, back: <Back /> },
-  { id: "i", front: <Tile kana="い" fill="var(--color-shu)" ink="#fff" />, back: <Back /> },
-  { id: "daruma", front: <DarumaHead />, back: <Back round /> },
-];
+/** The neighbours, or the vowels that come after them, when あ and い are in the film. */
+export type Company = "neighbours" | "vowels";
+const GUESTS: Record<Company, Guest[]> = {
+  neighbours: [
+    { id: "a", paper: "#fffdf6", front: <Tile kana="あ" fill="#fffdf6" ink="var(--color-forest-700)" blush />, back: <Back /> },
+    { id: "i", paper: "var(--color-shu)", front: <Tile kana="い" fill="var(--color-shu)" ink="#fff" />, back: <Back /> },
+    { id: "daruma", paper: "var(--color-shu)", front: <DarumaHead />, back: <Back round /> },
+  ],
+  vowels: [
+    { id: "u", paper: "#3b5b7a", front: <Tile kana="う" fill="#3b5b7a" ink="#fff" />, back: <Back /> },
+    { id: "e", paper: "#efc766", front: <Tile kana="え" fill="#efc766" ink="var(--color-ink)" blush />, back: <Back /> },
+    { id: "o", paper: "var(--color-forest-500)", front: <Tile kana="お" fill="var(--color-forest-500)" ink="#fff" />, back: <Back /> },
+  ],
+};
 
 const FACING_YOU: Mood[] = ["yourTurn", "cheering", "puzzled", "greeting"];
 
@@ -133,9 +144,9 @@ function Seat({ guest, mood, i }: { guest?: Guest; mood: Mood; i: number }) {
       </svg>
       {guest && turned && (
         // Little hands on the back of the seat.
-        <motion.div initial={still ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16 + i * 0.06 }} className="absolute inset-x-[9px] bottom-[21px] flex justify-between">
+        <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={still ? { duration: 0 } : { delay: 0.16 + i * 0.06 }} className="absolute inset-x-[9px] bottom-[21px] flex justify-between">
           {[0, 1].map((n) => (
-            <span key={n} className="h-[6px] w-[9px] rounded-full border border-ink" style={{ background: guest.id === "a" ? "#fffdf6" : "var(--color-shu)" }} />
+            <span key={n} className="h-[6px] w-[9px] rounded-full border border-ink" style={{ background: guest.paper }} />
           ))}
         </motion.div>
       )}
@@ -143,7 +154,7 @@ function Seat({ guest, mood, i }: { guest?: Guest; mood: Mood; i: number }) {
   );
 }
 
-export function Audience({ mood, className = "" }: { mood: Mood; className?: string }) {
+export function Audience({ mood, company = "neighbours", className = "" }: { mood: Mood; company?: Company; className?: string }) {
   const still = useReducedMotion();
   // Empty seats on both sides fill the row, however wide it is.
   const spare = 12;
@@ -152,7 +163,7 @@ export function Audience({ mood, className = "" }: { mood: Mood; className?: str
       {Array.from({ length: spare }, (_, i) => (
         <Seat key={`l${i}`} mood={mood} i={i} />
       ))}
-      {GUESTS.map((g, i) => (
+      {GUESTS[company].map((g, i) => (
         <Seat key={g.id} guest={g} mood={mood} i={i} />
       ))}
       {Array.from({ length: spare }, (_, i) => (

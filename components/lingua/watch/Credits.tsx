@@ -37,12 +37,15 @@ export function Credits({
   state,
   xp,
   next = { href: "/dashboard/watch", label: "Pick another film" },
+  thanks,
   onClip,
   onAgain,
 }: {
   state: TheaterState;
   xp: number;
   next?: { href: string; label: string };
+  /** Who else made this film. */
+  thanks?: string;
   /** Play the moment a word came from. */
   onClip: (line: number | null) => void;
   onAgain: () => void;
@@ -133,6 +136,7 @@ export function Credits({
             Watch again, with fewer hints
           </button>
         </motion.p>
+        {thanks && <p className="mt-1 text-center text-[13px] text-[#8fa398]">{thanks}</p>}
       </div>
 
       <motion.div {...rise(0.26)} className="flex shrink-0 flex-col px-5 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">

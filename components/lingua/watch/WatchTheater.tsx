@@ -13,7 +13,7 @@ import type { TheaterState } from "@/lib/lingua/watch/theater";
 import type { WatchWord } from "@/lib/lingua/watch/types";
 import { kanaOf } from "@/lib/lingua/watch/weave";
 import { cheerFor, PLAYER_PROBLEM, troubleText } from "@/lib/lingua/watch/words";
-import { Audience, type Mood } from "./Audience";
+import { Audience, type Company, type Mood } from "./Audience";
 import { Note, PickControls, PlayControls, SpeakControls, WaysOut } from "./Controls";
 import { Credits } from "./Credits";
 import { CloseIcon, ReelIcon, ScriptIcon, SettingsIcon, UpIcon } from "./icons";
@@ -32,14 +32,18 @@ export interface WatchTheaterProps {
   options?: ShowOptions;
   /** Drawn on the screen for Lingua's own scenes. YouTube videos bring their own player. */
   picture?: (show: Show | null) => ReactNode;
+  /** Who sits in front of you. The others come when あ and い are on the stage themselves. */
+  company?: Company;
   /** Where the credits lead. */
   next?: { href: string; label: string };
+  /** Who else the credits name. */
+  thanks?: string;
 }
 
 const HEADER_BUTTON = "grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#a9bab0] transition-colors hover:bg-night-3 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300";
 
 /** The cinema: a screen, its audience, the line being said, and the microphone. */
-export function WatchTheater({ id, makeScreen, options = {}, picture, next }: WatchTheaterProps) {
+export function WatchTheater({ id, makeScreen, options = {}, picture, company, next, thanks }: WatchTheaterProps) {
   const box = useRef<HTMLDivElement>(null);
   const show = useShow(box, id, makeScreen, options);
   const [mood, setMood] = useState<Mood>("greeting");
@@ -60,9 +64,9 @@ export function WatchTheater({ id, makeScreen, options = {}, picture, next }: Wa
               {picture?.(show)}
             </div>
           </div>
-          <Audience mood={mood} />
+          <Audience mood={mood} company={company} />
         </div>
-        {show ? <House {...{ show, next, sheet, setSheet }} onMood={setMood} onInside={setInside} /> : <div className="flex-1" />}
+        {show ? <House {...{ show, next, thanks, sheet, setSheet }} onMood={setMood} onInside={setInside} /> : <div className="flex-1" />}
       </div>
     </div>
   );
@@ -110,7 +114,7 @@ function Header({ show, onSheet }: { show: Show; onSheet: (s: OpenSheet) => void
 }
 
 /** Everything below the screen. */
-function House({ show, next, onMood, onInside, sheet, setSheet }: { show: Show; next?: { href: string; label: string }; onMood: (m: Mood) => void; onInside: (inside: boolean) => void; sheet: OpenSheet | null; setSheet: (s: OpenSheet | null) => void }) {
+function House({ show, next, thanks, onMood, onInside, sheet, setSheet }: { show: Show; next?: { href: string; label: string }; thanks?: string; onMood: (m: Mood) => void; onInside: (inside: boolean) => void; sheet: OpenSheet | null; setSheet: (s: OpenSheet | null) => void }) {
   const still = useReducedMotion();
   const { theater, ear, screen } = show;
   const state = useStore(show);
@@ -172,6 +176,7 @@ function House({ show, next, onMood, onInside, sheet, setSheet }: { show: Show; 
     setSheet(null);
   };
   const start = () => {
+    screen.prime?.();
     const speaks = ear.speaking && prefs.pace !== "watch";
     if (speaks && coachOnce("mic-check")) return setBegun("mic");
     setBegun("yes");
@@ -260,7 +265,7 @@ function House({ show, next, onMood, onInside, sheet, setSheet }: { show: Show; 
     return (
       <div className={slot}>
         <div className="mx-auto h-full max-w-lg">
-          <Credits state={film} xp={state.xp} next={next} onClip={(i) => (i === null ? theater.endClip() : theater.playClip(i))} onAgain={() => theater.jump(0)} />
+          <Credits state={film} xp={state.xp} next={next} thanks={thanks} onClip={(i) => (i === null ? theater.endClip() : theater.playClip(i))} onAgain={() => theater.jump(0)} />
         </div>
       </div>
     );
