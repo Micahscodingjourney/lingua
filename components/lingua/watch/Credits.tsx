@@ -133,11 +133,6 @@ export function Credits({
             Watch again, with fewer hints
           </button>
         </motion.p>
-        <motion.p {...rise(0.26)} className="mt-3 text-center">
-          <button type="button" onClick={onAgain} className="min-h-10 px-3 text-sm font-medium text-[#a9bab0] underline-offset-4 hover:text-paper hover:underline focus-visible:underline focus-visible:outline-none">
-            Watch again, with fewer hints
-          </button>
-        </motion.p>
       </div>
 
       <motion.div {...rise(0.26)} className="flex shrink-0 flex-col px-5 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
