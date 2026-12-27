@@ -15,6 +15,8 @@ create table public.watched_videos (
   -- The transcript the learner pasted: [{"start":0,"end":2000,"text":"..."}]. Private to them.
   -- Null when Lingua listens to the video instead.
   script       jsonb check (script is null or (jsonb_typeof(script) = 'array' and octet_length(script::text) <= 1000000)),
+  -- Lines Lingua heard wrong, corrected by the learner: [{"start":0,"text":"..."}]. No text: nobody says it.
+  fixes        jsonb not null default '[]' check (jsonb_typeof(fixes) = 'array' and octet_length(fixes::text) <= 200000),
   nudge_ms     int  not null default 0 check (nudge_ms between -60000 and 60000),
   finished_at  timestamptz,
   created_at   timestamptz not null default now(),
@@ -36,7 +38,8 @@ create table public.video_words (
   reading    text not null default '' check (char_length(reading) <= 120),
   meaning    text not null default '' check (char_length(meaning) <= 120),
   rung       smallint not null default 0 check (rung between 0 and 4),
-  best       smallint not null default 0 check (best between 0 and 4),  -- highest rung ever, so XP is given once
+  -- Highest rung reached by learning it here, so XP is given once. Below rung when the learner told us they knew the word.
+  best       smallint not null default 0 check (best between 0 and 4),
   seen       int not null default 0,
   said       int not null default 0,
   missed     int not null default 0,
@@ -44,8 +47,7 @@ create table public.video_words (
   at_ms      int,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  primary key (user_id, base),
-  check (best >= rung)
+  primary key (user_id, base)
 );
 create index video_words_recent_idx on public.video_words (user_id, updated_at desc);
 

@@ -50,7 +50,7 @@ export function ImmerseCard({
         </div>
       )}
       <p className={`text-xs font-semibold uppercase tracking-[0.18em] ${t.eyebrow}`}>{eyebrow}</p>
-      <h2 className="mt-1 font-display text-3xl leading-tight">{title}</h2>
+      <h2 className="mt-1 font-display text-3xl leading-tight text-balance">{title}</h2>
       <p className={`mt-1 text-[15px] leading-relaxed ${t.body}`}>{body}</p>
       <span className={`mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition-colors ${t.cta}`}>
         {cta} <Arrow />
