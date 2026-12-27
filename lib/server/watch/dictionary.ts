@@ -82,11 +82,12 @@ function pick(entries: Entry[] | undefined, word: JapaneseWord): Entry | undefin
   }, undefined);
 }
 
-/** A short English meaning for a word as it is used, or undefined when the word isn't in the list. */
-export async function meaningOf(word: JapaneseWord): Promise<string | undefined> {
-  if (!word.base) return undefined;
+/** A short English meaning for a word as it is used, and for its dictionary form. Empty when the word isn't in the list. */
+export async function meaningOf(word: JapaneseWord): Promise<{ meaning?: string; plain?: string }> {
+  if (!word.base) return {};
   const words = await dictionary();
   const asWritten = word.form ? undefined : pick(words.get(word.text), { ...word, kind: word.kind === "a" ? "d" : word.kind });
-  const entry = asWritten ?? pick(words.get(word.base), word);
-  return entry && inEnglish(entry.meaning, word.kind, word.form);
+  const plain = pick(words.get(word.base), word);
+  const entry = asWritten ?? plain;
+  return { meaning: entry && inEnglish(entry.meaning, word.kind, word.form), plain: plain?.meaning };
 }

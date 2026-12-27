@@ -9,6 +9,7 @@
  * answered since played back on top.
  */
 import { useSyncExternalStore } from "react";
+import { learnerTag } from "../learnerTag";
 import { allPhrases, getPhrase } from "./index";
 import { inDecks, savedId, toPhrase, type SavedPhrase } from "./mine";
 import { applyAnswers, holdOf, type Hold, type PhraseAnswer, type PhraseCards } from "./schedule";
@@ -47,11 +48,7 @@ let state: PhraseProgress = LOADING;
 let key: string | null = null;
 const listeners = new Set<() => void>();
 
-/** Set by middleware.ts: an opaque tag per account, so two people on one phone never share cards. */
-function storageKey(): string {
-  const tag = typeof document === "undefined" ? undefined : /(?:^|; )lingua-learner=([\w-]+)/.exec(document.cookie)?.[1];
-  return `lingua:phrases:${tag ?? "guest"}`;
-}
+const storageKey = () => `lingua:phrases:${learnerTag()}`;
 
 function read(k: string): Stored {
   try {
@@ -256,3 +253,6 @@ function listKnown(s: PhraseProgress): KnownPhrase[] {
 
 /** Phrases the learner has practiced, for other modes to build on. */
 export const knownPhrases = (): KnownPhrase[] => listKnown(open());
+
+/** Everything the learner kept, practiced or not. */
+export const savedPhrases = (): SavedPhrase[] => open().saved;

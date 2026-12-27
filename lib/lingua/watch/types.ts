@@ -12,6 +12,8 @@ export interface WatchWord {
   meaning?: string;
   /** Dictionary form. The learner's progress on a word is kept under this key. */
   base?: string;
+  /** What to know about the dictionary form when the word is used in another one: たべる, "to eat" for 食べました, "ate". */
+  plain?: { reading?: string; meaning?: string };
   /** Every character of the word is learned in Lingua, so it needs no furigana. */
   known?: boolean;
   /** How much it is used: 1 for the 1,000 most used words, 2 for the next 2,000, 3 for the next 5,000. Rarer words have none. */

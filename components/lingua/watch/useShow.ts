@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 import { haptic } from "@/lib/native/haptics";
+import { studiedWords } from "@/lib/lingua/watch/cards";
 import { Show, type PlayerScreen, type ShowOptions } from "@/lib/lingua/watch/show";
 
 interface Store<T> {
@@ -16,6 +17,7 @@ export function useShow(box: RefObject<HTMLElement | null>, id: string, makeScre
 
   useEffect(() => {
     const mine = new Show(id, makeScreen(box.current!), {
+      studying: studiedWords(),
       ...options,
       ear: { onRight: () => haptic("success"), onWrong: () => haptic("error") },
     });

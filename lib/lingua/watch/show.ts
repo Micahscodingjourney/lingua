@@ -295,7 +295,9 @@ export class Show {
 
   private onWord = (base: string, event: WordEvent, line: WatchLine) => {
     const word = line.words.find((w) => w.base === base);
-    this.saver.note({ base, event, atMs: line.start, ...(word?.reading ? { reading: word.reading } : {}), ...(word?.meaning ? { meaning: word.meaning } : {}) });
+    // The dictionary form's own, where the line has another form of it.
+    const { reading, meaning } = { ...word, ...word?.plain };
+    this.saver.note({ base, event, atMs: line.start, ...(reading ? { reading } : {}), ...(meaning ? { meaning } : {}) });
   };
 
   private onInfo = () => {

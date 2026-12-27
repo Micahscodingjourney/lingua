@@ -34,6 +34,8 @@ export interface JapaneseWord {
   reading?: string;
   /** Dictionary form. Only on words worth learning: not particles, names, numbers or fillers. */
   base?: string;
+  /** How the dictionary form sounds, when it isn't the word as written and has kanji. */
+  baseReading?: string;
   kind?: WordKind;
   form?: WordForm;
 }
@@ -283,6 +285,24 @@ function readingOf(g: Group, text: string): string | undefined {
   return out;
 }
 
+/** 食べ (たべ) and its dictionary form 食べる share all but the ending, so the start sounds the same: たべる. */
+function baseReadingOf({ tokens, base }: Group): string | undefined {
+  if (!base || !KANJI.test(base)) return undefined;
+  if (base === "来る") return "くる"; // 来ました is きました.
+  for (let k = 1; k <= tokens.length; k++) {
+    const stem = tokens.slice(0, k);
+    const written = stem.map((t) => t.surface_form).join("");
+    let n = 0;
+    while (n < base.length && written[n] === base[n]) n++;
+    const ending = toHiragana(base.slice(n));
+    if (KANJI.test(ending)) continue; // お水: the kanji is in the next piece.
+    const cut = toHiragana(written.slice(n));
+    const reading = readingOf({ tokens: stem }, written) ?? toHiragana(written);
+    return reading.endsWith(cut) ? reading.slice(0, reading.length - cut.length) + ending : undefined;
+  }
+  return undefined;
+}
+
 const worthLearning = (g: Group, text: string) => !!g.base && !LIGHT.has(g.base) && !LIGHT.has(text) && !FILLERS.has(text) && !FILLERS.has(g.base) && !/^[\x00-\x7Fａ-ｚＡ-Ｚ０-９]+$/.test(text);
 
 /** Split text into words. Joining every `text` gives back the input. */
@@ -295,6 +315,8 @@ export async function toWords(text: string): Promise<JapaneseWord[]> {
     if (reading) word.reading = reading;
     if (worthLearning(g, surface)) {
       word.base = g.base;
+      const baseReading = g.base === surface ? undefined : baseReadingOf(g);
+      if (baseReading) word.baseReading = baseReading;
       word.kind = g.kind;
       if (g.form) word.form = g.form;
     }

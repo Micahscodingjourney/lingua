@@ -28,7 +28,7 @@ describe("quick", () => {
         { text: "は" },
         { text: "公園", reading: "こうえん", base: "公園", meaning: "park", common: 2 },
         { text: "に" },
-        { text: "行った", reading: "いった", base: "行く", meaning: "went", common: 1 },
+        { text: "行った", reading: "いった", base: "行く", plain: { reading: "いく", meaning: "to go" }, meaning: "went", common: 1 },
         { text: "。" },
       ],
     });
@@ -43,7 +43,7 @@ describe("quick", () => {
 describe("meanings in context", () => {
   it("lists only the words worth learning", async () => {
     expect(glossPrompt(await quick(RAW))).toBe(
-      ["1. 昨日は公園に行った。", "   words: 昨日[きのう] | 公園[こうえん] | 行った[いった]", "2. えっと。", "   words: none", "3. この方がいい。", "   words: いい"].join("\n"),
+      ["1. 昨日は公園に行った。", "   words: 昨日[きのう] | 公園[こうえん] | 行った[いった] = 行く", "2. えっと。", "   words: none", "3. この方がいい。", "   words: いい"].join("\n"),
     );
   });
 
@@ -59,6 +59,14 @@ describe("meanings in context", () => {
     expect(out[0].words.map((w) => w.meaning)).toEqual(["yesterday", undefined, "the park", undefined, undefined, undefined]);
     expect(out[1]).toEqual(lines[1]);
     expect(out[2].words.find((w) => w.text === "方")?.reading).toBe("ほう");
+  });
+
+  it("takes both meanings of a word that isn't in its dictionary form", async () => {
+    const lines = await quick([{ start: 0, end: 3000, text: "10分かかりました。" }]);
+    const word = (meaning: string) => applyGlosses(lines, { lines: [{ line: 1, english: "It took ten minutes.", meanings: [meaning], readings: [] }] })[0].words.find((w) => w.base);
+    expect(word("took / to take (time)")).toMatchObject({ meaning: "took", plain: { meaning: "to take (time)" } });
+    // One meaning is fine too: the word list has the other.
+    expect(word("took")).toMatchObject({ meaning: "took", plain: { meaning: "to take" } });
   });
 
   it("keeps the quick meanings when the counts don't match", async () => {

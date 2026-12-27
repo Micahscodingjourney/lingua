@@ -8,6 +8,7 @@ let store: ReturnType<typeof fakeStorage>;
 beforeEach(() => {
   store = fakeStorage();
   vi.stubGlobal("localStorage", store);
+  vi.stubGlobal("document", undefined);
 });
 
 const video = (id: string, patch: Partial<ShelfVideo> = {}): ShelfVideo => ({ id, title: id, channel: "", positionMs: 0, durationMs: null, finished: false, hasScript: false, updatedAt: "2026-12-27T10:00:00Z", ...patch });
@@ -33,6 +34,19 @@ describe("the shelf", () => {
     );
     expect(merged.map((v) => v.id)).toEqual(["a", "b", "c"]);
     expect(merged[0]).toMatchObject({ positionMs: 5000, title: "Walk", hasScript: true, finished: true });
+  });
+});
+
+describe("two people on one phone", () => {
+  it("keeps their films and words apart", () => {
+    vi.stubGlobal("document", { cookie: "theme=x; lingua-learner=hana0001" });
+    memory.putOnShelf("a", { title: "Walk" });
+    memory.putWords(new Map([["公園", word("公園")]]));
+    vi.stubGlobal("document", { cookie: "lingua-learner=ken00002" });
+    expect(memory.getLocalShelf()).toEqual([]);
+    expect(memory.getLocalWords()).toEqual([]);
+    vi.stubGlobal("document", { cookie: "lingua-learner=hana0001" });
+    expect(memory.getLocalShelf()).toHaveLength(1);
   });
 });
 
@@ -62,7 +76,7 @@ describe("scripts", () => {
 
 describe("preferences", () => {
   it("start with sensible values and survive bad data", () => {
-    store.setItem("lingua.watch.prefs", "{oops");
+    store.setItem("lingua:watch:guest:prefs", "{oops");
     expect(memory.getPrefs()).toEqual(memory.DEFAULT_PREFS);
     memory.setPrefs({ pace: "speak" });
     expect(memory.getPrefs().pace).toBe("speak");

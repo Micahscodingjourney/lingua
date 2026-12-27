@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { splitMora } from "@/lib/speech/kana";
+import { cardFor } from "@/lib/lingua/watch/cards";
 import { choicesFor, cluesFor } from "@/lib/lingua/watch/clues";
 import { TRIES } from "@/lib/lingua/watch/ear";
 import { fitOf } from "@/lib/lingua/watch/fit";
@@ -133,6 +134,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
   const [wrong, setWrong] = useState<{ line: number; words: ReadonlySet<string> }>({ line: -1, words: new Set() });
 
   const { stage, lines, plans, line, ask, done } = film;
+  const cardOf = (word: WatchWord, from: number) => cardFor(word, lines[from], { id: show.id, title: state.title, nudge: film.nudge });
   const asking = stage === "asking" && !!ask;
   const now = lines[line];
   const fit = useMemo(() => (youtube && stage === "lobby" ? fitOf(lines, film.ladder, { studying: show.studying, knows: state.knows }) : null), [youtube, stage, lines, film.ladder, show, state.knows]);
@@ -271,7 +273,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
     return (
       <div className={slot}>
         <div className="mx-auto h-full max-w-lg">
-          <Credits state={film} xp={state.xp} next={next} thanks={thanks} onClip={(i) => (i === null ? theater.endClip() : theater.playClip(i))} onAgain={() => theater.jump(0)} />
+          <Credits state={film} xp={state.xp} next={next} thanks={thanks} cardOf={cardOf} onClip={(i) => (i === null ? theater.endClip() : theater.playClip(i))} onAgain={() => theater.jump(0)} />
         </div>
       </div>
     );
@@ -415,6 +417,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
               key="word"
               word={lines[sheet.line].words[sheet.word]}
               rung={rungOf(film.ladder, lines[sheet.line].words[sheet.word].base ?? "")}
+              card={cardOf(lines[sheet.line].words[sheet.word], sheet.line)}
               onClose={closeSheet}
               onKnow={() => theater.know(sheet.line, sheet.word)}
               onFix={show.canFix ? () => setSheet({ kind: "fix", line: sheet.line, resume: sheet.resume }) : undefined}

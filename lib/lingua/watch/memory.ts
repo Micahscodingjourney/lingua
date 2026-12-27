@@ -3,11 +3,12 @@
  * scripts and preferences. The server is the long-term copy. This one makes
  * screens open instantly, and is all there is when the server can't save.
  */
+import { learnerTag } from "@/lib/learnerTag";
 import type { ShelfVideo } from "./client";
 import type { Ladder } from "./ladder";
 import type { Fix, Knows, Pace, RawLine, WordState } from "./types";
 
-const KEY = "lingua.watch.";
+const keyOf = (name: string) => `lingua:watch:${learnerTag()}:${name}`;
 const MAX_SHELF = 30;
 const MAX_WORDS = 2000;
 /** Scripts are the big ones. A phone gives the whole site about 5 MB. */
@@ -28,7 +29,7 @@ export const DEFAULT_PREFS: Prefs = { pace: "join", quiet: false, furigana: "unk
 
 function read<T>(name: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(KEY + name);
+    const raw = localStorage.getItem(keyOf(name));
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -36,7 +37,7 @@ function read<T>(name: string, fallback: T): T {
 }
 function write(name: string, value: unknown): boolean {
   try {
-    localStorage.setItem(KEY + name, JSON.stringify(value));
+    localStorage.setItem(keyOf(name), JSON.stringify(value));
     return true;
   } catch {
     // Private browsing or full storage. Watching goes on without a memory.
@@ -91,14 +92,14 @@ const scriptIds = () => read<string[]>("scripts", []);
 export const getScript = (id: string) => read<RawLine[] | null>(`script.${id}`, null);
 export function putScript(id: string, lines: RawLine[]) {
   const ids = [id, ...scriptIds().filter((x) => x !== id)];
-  for (const old of ids.splice(MAX_SCRIPTS)) localStorage.removeItem(`${KEY}script.${old}`);
+  for (const old of ids.splice(MAX_SCRIPTS)) localStorage.removeItem(keyOf(`script.${old}`));
   // Make room by letting go of the oldest until this one fits.
-  while (!write(`script.${id}`, lines) && ids.length > 1) localStorage.removeItem(`${KEY}script.${ids.pop()}`);
+  while (!write(`script.${id}`, lines) && ids.length > 1) localStorage.removeItem(keyOf(`script.${ids.pop()}`));
   write("scripts", ids);
 }
 function dropScript(id: string) {
   try {
-    localStorage.removeItem(`${KEY}script.${id}`);
+    localStorage.removeItem(keyOf(`script.${id}`));
   } catch {}
   write("scripts", scriptIds().filter((x) => x !== id));
 }

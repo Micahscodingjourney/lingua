@@ -37,6 +37,21 @@ describe("toWords", () => {
     expect(await bases("散歩しました")).toEqual(["散歩"]);
   });
 
+  it.each([
+    ["行った", "行く[いく]"],
+    ["来ました", "来る[くる]"],
+    ["買って来た", "買う[かう]"],
+    ["お水を飲みたい", "飲む[のむ]"],
+    ["美味しくなかった", "美味しい[おいしい]"],
+    ["間に合わなかった", "間に合う[まにあう]"],
+    ["散歩してきた", "散歩[さんぽ]"],
+    ["特別な日", "特別[とくべつ]"],
+    ["わかりました", ""],
+    ["公園です", ""],
+  ])("knows how the dictionary form sounds when it isn't the one on screen: %s", async (text, expected) => {
+    expect((await toWords(text)).flatMap((w) => (w.baseReading ? [`${w.base}[${w.baseReading}]`] : [])).join(" ")).toBe(expected);
+  });
+
   it("notes what the endings mean", async () => {
     expect(await form("食べました")).toEqual({ past: true });
     expect(await form("行きたくない")).toEqual({ want: true, negative: true });

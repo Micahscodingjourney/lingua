@@ -7,7 +7,7 @@ import { inEnglish } from "../english";
 const gloss = async (text: string) => {
   const words = await toWords(text);
   const meanings = await Promise.all(words.map(meaningOf));
-  return words.flatMap((w, i) => (meanings[i] ? [`${w.text}=${meanings[i]}`] : [])).join(" ");
+  return words.flatMap((w, i) => (meanings[i].meaning ? [`${w.text}=${meanings[i].meaning}`] : [])).join(" ");
 };
 
 describe("meanings from the word list", () => {

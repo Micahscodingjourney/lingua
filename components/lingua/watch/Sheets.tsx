@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { NewCard } from "@/lib/phrases/progress";
 import { playJapanese } from "@/lib/speech";
 import { RUNG_NAMES } from "@/lib/lingua/watch/ladder";
 import type { Prefs } from "@/lib/lingua/watch/memory";
@@ -8,6 +9,7 @@ import type { Knows, Rung, WatchLine, WatchWord } from "@/lib/lingua/watch/types
 import type { LinePlan } from "@/lib/lingua/watch/weave";
 import { NO_CAPTIONS, PACES } from "@/lib/lingua/watch/words";
 import { PencilIcon, SpeakerIcon } from "./icons";
+import { KeepButton } from "./Keep";
 import { LineView } from "./Line";
 import { NightButton, Segments, Sheet, Switch } from "./parts";
 
@@ -28,7 +30,7 @@ export function Steps({ rung, onPaper = false }: { rung: Rung; onPaper?: boolean
 
 const TEXT_BUTTON = "min-h-10 px-2 text-sm font-medium text-[#a9bab0] underline-offset-4 hover:text-paper hover:underline focus-visible:underline focus-visible:outline-none";
 
-export function WordSheet({ word, rung, onKnow, onHearLine, onFix, onClose }: { word: WatchWord; rung: Rung; onKnow: () => void; onHearLine: () => void; onFix?: () => void; onClose: () => void }) {
+export function WordSheet({ word, rung, card, onKnow, onHearLine, onFix, onClose }: { word: WatchWord; rung: Rung; card: NewCard | null; onKnow: () => void; onHearLine: () => void; onFix?: () => void; onClose: () => void }) {
   return (
     <Sheet title={word.meaning ?? "Word"} onClose={onClose}>
       <div className="flex items-center gap-4">
@@ -38,8 +40,16 @@ export function WordSheet({ word, rung, onKnow, onHearLine, onFix, onClose }: { 
           </p>
           <p lang="ja" className="font-jp mt-1 text-lg text-[#a9bab0]">
             {word.reading ?? word.text}
-            {word.base && word.base !== word.text && <span className="ml-2 text-[15px]">({word.base})</span>}
           </p>
+          {word.plain && (
+            <p className="mt-0.5 text-[15px] text-[#a9bab0]">
+              from{" "}
+              <span lang="ja" className="font-jp text-paper">
+                {word.base}
+              </span>
+              {word.plain.meaning && `, ${word.plain.meaning}`}
+            </p>
+          )}
         </div>
         <button
           type="button"
@@ -55,9 +65,12 @@ export function WordSheet({ word, rung, onKnow, onHearLine, onFix, onClose }: { 
           <Steps rung={rung} />
         </div>
       )}
-      <NightButton quiet className="mt-5 w-full" onClick={onHearLine}>
-        Hear the line again
-      </NightButton>
+      <div className="mt-5 flex gap-2.5 whitespace-nowrap max-[350px]:gap-2">
+        <NightButton quiet className="flex-1 !px-3 max-[350px]:text-[13px]" onClick={onHearLine}>
+          Hear the line
+        </NightButton>
+        {card && <KeepButton card={card} className="flex-[1.35] max-[350px]:text-[13px]" />}
+      </div>
       <p className="mt-1.5 flex flex-wrap justify-center gap-x-3">
         {word.base && rung < 4 && (
           <button type="button" onClick={onKnow} className={TEXT_BUTTON}>
