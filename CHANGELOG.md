@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Groundwork for watching Japanese videos (`lib/lingua/watch`): reads YouTube links and transcripts (pasted from YouTube, .srt or .vtt), and decides line by line which new word is shown in English, which one comes back without it, and which one the learner says.
 - Phrase cards on Immerse and Home: a shelf of twelve decks from everyday to rare, a page for each, and what's due today. The word of the day now changes daily and can be heard. Deleting an account also clears its cards from the phone.
 - A short conversation for each deck: あ says a line, you say yours. The other person's English stays under tape until you lift it, and the whole talk plays back at the end.
 - Karuta by ear: a daruma reads a phrase and you take its card, before it finishes if you can. Cards that start alike share the mat, the sound that decides it is marked in gold, and some phrases aren't there at all. Learning and review rounds are built around it.
