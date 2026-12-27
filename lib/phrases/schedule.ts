@@ -116,9 +116,14 @@ export function holdOf(card: Partial<Record<PhraseSkill, PhraseCard>> | undefine
   return both.every((c) => c?.state === 2) ? "known" : "met";
 }
 
-/** Due cards, longest overdue first. */
+/**
+ * Due cards, longest overdue first. A phrase met by ear but never said, or the
+ * other way round, is due on the skill it lacks, so leaving a round halfway
+ * never strands it.
+ */
 export function dueCards(cards: PhraseCards, now: number): { phraseId: string; skill: PhraseSkill; due: number }[] {
   return Object.entries(cards)
-    .flatMap(([phraseId, both]) => PHRASE_SKILLS.flatMap((skill) => (isDue(both[skill], now) ? [{ phraseId, skill, due: both[skill]!.due }] : [])))
+    .flatMap(([phraseId, both]) => PHRASE_SKILLS.map((skill) => ({ phraseId, skill, due: both[skill]?.due ?? (both.hear ?? both.say)?.lastReview ?? Infinity })))
+    .filter((c) => c.due <= now)
     .sort((a, b) => a.due - b.due);
 }
