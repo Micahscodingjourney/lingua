@@ -1,6 +1,7 @@
 import { Rating } from "ts-fsrs";
 import { describe, expect, it } from "vitest";
 import { applyAnswers, counts, dueCards, holdOf, ratingFor, schedule, type PhraseAnswer, type PhraseCard } from "../schedule";
+import { when } from "../when";
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -76,5 +77,12 @@ describe("phrase schedule", () => {
     const c = study(1);
     const cards = { a: { hear: { ...c, due: T0 + 5 }, say: { ...c, due: T0 - 5 } }, b: { hear: { ...c, due: T0 - 9 } } };
     expect(dueCards(cards, T0).map((d) => `${d.phraseId}.${d.skill}`)).toEqual(["b.hear", "a.say"]);
+  });
+});
+
+describe("when a phrase comes back", () => {
+  it("says it the way people do", () => {
+    const at = (ms: number) => when(T0 + ms, T0);
+    expect([at(-DAY), at(0), at(10 * MIN), at(3 * 60 * MIN), at(DAY), at(5 * DAY), at(21 * DAY), at(120 * DAY)]).toEqual(["now", "now", "in 10 minutes", "in 3 hours", "tomorrow", "in 5 days", "in 3 weeks", "in 4 months"]);
   });
 });
