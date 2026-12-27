@@ -21,6 +21,10 @@
 
 /* Phones held sideways and the smallest phones: the night cinema tightens up. */
 @custom-variant short (@media (max-height: 580px));
+/* The cinema in a big window: the script beside the film, the words and the microphone below it. */
+@custom-variant roomy (@media (width >= 64rem) and (height >= 800px));
+/* Wide, but not that high, like most laptops and a phone on its side: the film on the left, the rest on the right. */
+@custom-variant split (@media (orientation: landscape) and ((width < 64rem) or (height < 800px)));
 
 @theme {
   --color-paper: #f7f4ec;

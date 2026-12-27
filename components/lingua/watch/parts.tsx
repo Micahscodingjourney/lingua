@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type Ref } from "react";
 import { CloseIcon } from "./icons";
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300 focus-visible:ring-offset-2 focus-visible:ring-offset-night";
@@ -12,9 +12,10 @@ const LOUD = "bg-paper text-forest-900 hover:bg-white disabled:bg-night-3 disabl
 const QUIET = "border border-night-3 bg-night-2 text-paper hover:border-forest-500 disabled:opacity-60";
 
 /** The one thing to do next, with the lights down. */
-export function NightButton({ children, onClick, disabled, quiet = false, submit = false, className = "" }: { children: ReactNode; onClick?: () => void; disabled?: boolean; quiet?: boolean; submit?: boolean; className?: string }) {
+export function NightButton({ children, onClick, disabled, quiet = false, submit = false, className = "", ref }: { children: ReactNode; onClick?: () => void; disabled?: boolean; quiet?: boolean; submit?: boolean; className?: string; ref?: Ref<HTMLButtonElement> }) {
   return (
     <motion.button
+      ref={ref}
       type={submit ? "submit" : "button"}
       onClick={onClick}
       disabled={disabled}
@@ -69,7 +70,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   }, []);
   return (
     <motion.div className="absolute inset-0 z-30 flex flex-col justify-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-      <button type="button" aria-label="Close" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-night/70" />
+      <button type="button" aria-label="Close" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-night/70 lg:split:rounded-3xl" />
       <motion.div
         ref={ref}
         role="dialog"

@@ -113,6 +113,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 - Streaks survive a time zone moving back a day; empty modules no longer block a stage.
 - XP and streaks are written atomically, sign XP is granted once per item per day, and sign approval is one transaction.
 - Sign tagging ignores punctuation that NFKC turns into ASCII (～, ㈱, ①).
+- Films fit low, wide windows, like most laptops: the video on the left, the words and the microphone on the right. The line and its blanks used to be cut off there. After pasting a transcript the button to go on is in view, and a video that YouTube has taken down gets a message that fits.
 
 ## [0.1.0] - 2026-12-04
 
