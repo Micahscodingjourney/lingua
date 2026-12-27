@@ -8,7 +8,8 @@ import type { ShelfVideo } from "./client";
 import type { Ladder } from "./ladder";
 import type { Fix, Knows, Pace, RawLine, WordState } from "./types";
 
-const keyOf = (name: string) => `lingua:watch:${learnerTag()}:${name}`;
+/** The tag comes last: that is how components/auth/ForgetPhone.tsx finds what belongs to a deleted account. */
+const keyOf = (name: string) => `lingua:watch-${name}:${learnerTag()}`;
 const MAX_SHELF = 30;
 const MAX_WORDS = 2000;
 /** Scripts are the big ones. A phone gives the whole site about 5 MB. */

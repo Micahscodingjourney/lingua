@@ -76,7 +76,7 @@ describe("scripts", () => {
 
 describe("preferences", () => {
   it("start with sensible values and survive bad data", () => {
-    store.setItem("lingua:watch:guest:prefs", "{oops");
+    store.setItem("lingua:watch-prefs:guest", "{oops");
     expect(memory.getPrefs()).toEqual(memory.DEFAULT_PREFS);
     memory.setPrefs({ pace: "speak" });
     expect(memory.getPrefs().pace).toBe("speak");
@@ -90,4 +90,16 @@ describe("preferences", () => {
     expect(memory.getPrefs().pace).toBe("join");
     expect(() => memory.putWords(new Map())).not.toThrow();
   });
+});
+
+it("keeps everything under the learner's own tag, so it can go when their account does", () => {
+  vi.stubGlobal("document", { cookie: "theme=dark; lingua-learner=1a2b3c4d" });
+  memory.setPrefs({ pace: "speak" });
+  memory.putOnShelf("a", { title: "Walk" });
+  memory.putScript("a", [{ start: 0, end: 1000, text: "公園です" }]);
+  memory.putFixes("a", [{ start: 0, text: "公園だ" }]);
+  memory.putWords(new Map([["公園", word("公園")]]));
+  expect(store.keys().length).toBeGreaterThanOrEqual(5);
+  // The shape components/auth/ForgetPhone.tsx clears.
+  for (const key of store.keys()) expect(key).toMatch(/^lingua:[^:]+:1a2b3c4d$/);
 });
