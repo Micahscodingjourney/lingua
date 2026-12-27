@@ -30,7 +30,10 @@ export async function blockMic(page: Page) {
   await page.evaluate(() => (window as unknown as Stage).__micError("not-allowed"));
 }
 /** YouTube refuses to play the video, with one of its own codes. */
-export const refuse = (page: Page, code: number) => page.evaluate((data) => (window as unknown as Stage).__player.o.events.onError({ data }), code);
+export async function refuse(page: Page, code: number) {
+  await page.waitForFunction(() => "__player" in window);
+  await page.evaluate((data) => (window as unknown as Stage).__player.o.events.onError({ data }), code);
+}
 export const filmTime = (page: Page) => page.evaluate(() => (window as unknown as Stage).__player.time());
 
 /** Expects the film to stand still for longer than an answer stays up. */
@@ -39,8 +42,9 @@ export async function holdsStill(page: Page) {
   await page.waitForTimeout(1800);
   expect(await filmTime(page)).toBe(at);
 }
-/** What the server heard being said. */
-export const wordsSaid = (saves: Saved[]) => saves.flatMap((s) => s.batches ?? []).flatMap((b) => b.moments).filter((m) => m.event === "said");
+/** What was said, as the server counts it: a batch that arrives twice counts once. */
+export const wordsSaid = (saves: Saved[]) =>
+  [...new Map(saves.flatMap((s) => s.batches ?? []).map((b) => [b.id, b])).values()].flatMap((b) => b.moments).filter((m) => m.event === "said");
 
 /** The learner goes to another tab or app, or comes back. */
 export const switchApps = (page: Page, to: "hidden" | "visible") =>
@@ -49,10 +53,13 @@ export const switchApps = (page: Page, to: "hidden" | "visible") =>
     document.dispatchEvent(new Event("visibilitychange"));
   }, to);
 
-/** The line the film stopped at, once its blank is listening. */
+/**
+ * The line the film stopped at, once its blank is listening. The film stops as
+ * a line ends, and where frames are slow it runs a little into the next one.
+ */
 export async function lineAtBlank(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Stop listening" }).waitFor();
-  const at = await filmTime(page);
+  const at = (await filmTime(page)) - 0.5;
   return LINES.filter(([s]) => s <= at).at(-1)![1];
 }
 
@@ -80,7 +87,7 @@ export async function finishHere(page: Page) {
 }
 
 export interface Saved {
-  batches?: { moments: { base: string; event: string }[] }[];
+  batches?: { id: string; moments: { base: string; event: string }[] }[];
   finished?: boolean;
   script?: unknown[];
 }
