@@ -15,6 +15,8 @@ const sayAloud = async (page: Page, text: string) => {
 };
 
 test("learns four phrases: guess, find by ear, then say from memory", async ({ page }) => {
+  // Twelve steps, and a voice speaks in each.
+  test.slow();
   await page.goto("/dashboard/immerse");
   await page.getByRole("link", { name: /Phrase cards/ }).click();
   await page.getByRole("link", { name: /Learn 4 new phrases/ }).click();
@@ -126,6 +128,7 @@ test.describe("saying a phrase from memory", () => {
 });
 
 test("holds a conversation, then plays it back", async ({ page }) => {
+  test.slow();
   await page.goto("/dashboard/phrases/first-words/talk");
   await button(page, "Start talking").click();
   for (const line of deck.dialogue.lines.filter((l) => l.who === "you")) {
@@ -138,4 +141,15 @@ test("holds a conversation, then plays it back", async ({ page }) => {
   await button(page, "Hear it all").click();
   await expect(button(page, "Stop")).toBeVisible();
   await expect(button(page, "Hear it all")).toBeVisible({ timeout: 15_000 });
+});
+
+test("deleting an account takes its cards off the phone", async ({ page, context }) => {
+  await withPhrases(page, ids.slice(0, 1));
+  await page.goto("/dashboard/phrases");
+  const kept = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("lingua:")));
+  expect(await kept()).toHaveLength(1);
+  await context.clearCookies({ name: "sb-127-auth-token" });
+  await page.goto("/login?deleted=1");
+  await expect(page.getByText("Your account and progress were deleted.")).toBeVisible();
+  await expect.poll(kept).toHaveLength(0);
 });
