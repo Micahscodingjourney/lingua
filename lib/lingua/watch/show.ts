@@ -27,6 +27,8 @@ export interface PlayerInfo {
 export interface PlayerScreen extends Screen {
   info(): PlayerInfo;
   onInfo(listener: () => void): () => void;
+  /** Called inside the tap that starts the film, for browsers that only play sound after one. */
+  prime?(): void;
   dispose(): void;
 }
 
