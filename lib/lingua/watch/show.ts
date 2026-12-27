@@ -253,6 +253,7 @@ export class Show {
       memory.putFixes(this.id, this.fixes);
       this.saver.mark({ fixes: this.fixes });
     }
+    void this.saver.flush();
     const asking = this.theater.getState().stage === "asking";
     await this.reels.fix(fix);
     // The blank went with the old words. We had stopped the film for it, so play the line again as it is now.
