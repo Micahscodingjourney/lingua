@@ -7,10 +7,10 @@ import { CloseIcon } from "./icons";
 const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300 focus-visible:ring-offset-2 focus-visible:ring-offset-night";
 
 /** The one thing to do next, with the lights down. */
-export function NightButton({ children, onClick, disabled, quiet = false, className = "" }: { children: ReactNode; onClick?: () => void; disabled?: boolean; quiet?: boolean; className?: string }) {
+export function NightButton({ children, onClick, disabled, quiet = false, submit = false, className = "" }: { children: ReactNode; onClick?: () => void; disabled?: boolean; quiet?: boolean; submit?: boolean; className?: string }) {
   return (
     <motion.button
-      type="button"
+      type={submit ? "submit" : "button"}
       onClick={onClick}
       disabled={disabled}
       whileTap={disabled ? undefined : { scale: 0.97 }}

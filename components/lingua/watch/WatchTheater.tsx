@@ -23,7 +23,7 @@ import { Lobby } from "./Lobby";
 import { MicCheck } from "./MicCheck";
 import { NightButton, Sheet } from "./parts";
 import { ScriptPaste } from "./ScriptPaste";
-import { ScriptList, SettingsSheet, WordSheet } from "./Sheets";
+import { FixSheet, ScriptList, SettingsSheet, WordSheet } from "./Sheets";
 import { Squares, type SquaresState } from "./Squares";
 import { useShow, useStore } from "./useShow";
 
@@ -81,7 +81,7 @@ function BackLink() {
   );
 }
 
-type Open = { kind: "word"; line: number; word: number } | { kind: "settings" } | { kind: "script" } | { kind: "paste" };
+type Open = { kind: "word"; line: number; word: number } | { kind: "fix"; line: number } | { kind: "settings" } | { kind: "script" } | { kind: "paste" };
 /** `resume`: the film was rolling, so closing the panel lets it roll again. */
 type OpenSheet = Open & { resume: boolean };
 
@@ -171,12 +171,14 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
   useEffect(() => onMood(mood), [mood, onMood]);
   const inside = stage !== "lobby" && stage !== "credits" && !info.problem;
   useEffect(() => onInside(inside), [inside, onInside]);
+  useEffect(() => ear.setAway(!!sheet), [ear, sheet]);
 
   // ---------- what the learner can do ----------
   const toggle = () => (stage === "rolling" ? theater.pause() : theater.play());
   const openSheet = (s: Open) => setSheet(withFilmHeld(show, s));
   const closeSheet = () => {
     if (sheet?.resume && theater.getState().stage === "held") theater.play();
+    else theater.endClip();
     setSheet(null);
   };
   const start = () => {
@@ -415,9 +417,22 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
               rung={rungOf(film.ladder, lines[sheet.line].words[sheet.word].base ?? "")}
               onClose={closeSheet}
               onKnow={() => theater.know(sheet.line, sheet.word)}
+              onFix={show.canFix ? () => setSheet({ kind: "fix", line: sheet.line, resume: sheet.resume }) : undefined}
               onHearLine={() => {
                 setSheet(null);
                 theater.jump(sheet.line);
+              }}
+            />
+          )}
+          {sheet?.kind === "fix" && (
+            <FixSheet
+              key="fix"
+              line={lines[sheet.line]}
+              onClose={closeSheet}
+              onHear={() => theater.playClip(sheet.line)}
+              onSave={(text) => {
+                void show.fixLine(sheet.line, text);
+                closeSheet();
               }}
             />
           )}
@@ -452,6 +467,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
                   setSheet(null);
                   theater.jump(i);
                 }}
+                onFix={show.canFix ? (i) => setSheet({ kind: "fix", line: i, resume: sheet.resume }) : undefined}
               />
             </Sheet>
           )}
@@ -470,7 +486,7 @@ function House({ show, youtube, next, thanks, onMood, onInside, sheet, setSheet 
         </AnimatePresence>
       </div>
 
-      <Notebook film={film} prefs={prefs} said={said} onJump={(i) => theater.jump(i)} onSettings={() => openSheet({ kind: "settings" })} />
+      <Notebook film={film} prefs={prefs} said={said} onJump={(i) => theater.jump(i)} onFix={show.canFix ? (i) => openSheet({ kind: "fix", line: i }) : undefined} onSettings={() => openSheet({ kind: "settings" })} />
     </>
   );
 }
@@ -517,7 +533,7 @@ function Waiting({ show, trouble, onPaste }: { show: Show; trouble: string | nul
 }
 
 /** On a wide screen the script sits beside the film. */
-function Notebook({ film, prefs, said, onJump, onSettings }: { film: TheaterState; prefs: Prefs; said: number; onJump: (i: number) => void; onSettings: () => void }) {
+function Notebook({ film, prefs, said, onJump, onFix, onSettings }: { film: TheaterState; prefs: Prefs; said: number; onJump: (i: number) => void; onFix?: (i: number) => void; onSettings: () => void }) {
   const still = useReducedMotion();
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -541,7 +557,7 @@ function Notebook({ film, prefs, said, onJump, onSettings }: { film: TheaterStat
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
-        <ScriptList lines={film.lines} plans={film.plans} done={film.done} upTo={film.line} current={film.line} furigana={prefs.furigana} onJump={onJump} />
+        <ScriptList lines={film.lines} plans={film.plans} done={film.done} upTo={film.line} current={film.line} furigana={prefs.furigana} onJump={onJump} onFix={onFix} />
         <div ref={end} />
       </div>
     </motion.aside>

@@ -321,6 +321,40 @@ describe("after the credits", () => {
   });
 });
 
+describe("one line while the film is held", () => {
+  it("plays by itself and goes back to where the film was", () => {
+    const { theater, screen, state, roll, words } = open({ lines: PARK, pace: "watch" });
+    theater.play();
+    roll(6000);
+    theater.pause();
+    const { t } = screen;
+    const count = words.length;
+    theater.playClip(0);
+    expect(state()).toMatchObject({ stage: "held", clip: 0 });
+    roll(5000);
+    expect(state()).toMatchObject({ stage: "held", clip: null });
+    expect(screen.t).toBe(t);
+    expect(screen.playing).toBe(false);
+    expect(words).toHaveLength(count);
+  });
+
+  it("gives way when the film goes on", () => {
+    const { theater, screen, state, roll } = open({ lines: PARK, pace: "watch" });
+    theater.play();
+    roll(6000);
+    theater.pause();
+    const { t } = screen;
+    theater.playClip(0);
+    roll(500);
+    theater.play();
+    expect(state()).toMatchObject({ stage: "rolling", clip: null });
+    expect(screen.t).toBe(t);
+    // Not while it is already playing.
+    theater.playClip(0);
+    expect(state().clip).toBeNull();
+  });
+});
+
 describe("a script that arrives in pieces", () => {
   it("waits at the edge and rolls on when the next piece is there", () => {
     const { theater, state, screen, roll } = open({ lines: PARK.slice(0, 2), readyUntil: 8500, pace: "watch" });

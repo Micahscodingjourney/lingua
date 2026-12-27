@@ -1,6 +1,6 @@
 /** What a learner brings to a video: kanji they can read, words they have met, videos on their shelf. */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Knows, RawLine, WordState } from "@/lib/lingua/watch/types";
+import type { Fix, Knows, RawLine, WordState } from "@/lib/lingua/watch/types";
 import { getLearnedSet, getProfile } from "../db";
 import { errorFields, log } from "../log";
 import type { PathTier } from "../progress";
@@ -41,6 +41,7 @@ interface VideoRow {
   finished_at: string | null;
   updated_at: string;
   script?: RawLine[] | null;
+  fixes?: Fix[];
 }
 
 const toShelf = (r: VideoRow, hasScript: boolean): ShelfVideo => ({
@@ -75,9 +76,9 @@ export async function getShelf(supabase: SupabaseClient, userId: string): Promis
   return rows.map((r) => toShelf(r, r.first !== null && r.first !== undefined));
 }
 
-export async function getVideo(supabase: SupabaseClient, userId: string, videoId: string): Promise<(ShelfVideo & { nudgeMs: number; script: RawLine[] | null }) | null> {
-  const r = await orEmpty<VideoRow | null>(() => supabase.from("watched_videos").select(`${COLUMNS}, script`).eq("user_id", userId).eq("video_id", videoId).maybeSingle(), null);
-  return r && { ...toShelf(r, !!r.script), nudgeMs: r.nudge_ms, script: r.script ?? null };
+export async function getVideo(supabase: SupabaseClient, userId: string, videoId: string): Promise<(ShelfVideo & { nudgeMs: number; script: RawLine[] | null; fixes: Fix[] }) | null> {
+  const r = await orEmpty<VideoRow | null>(() => supabase.from("watched_videos").select(`${COLUMNS}, script, fixes`).eq("user_id", userId).eq("video_id", videoId).maybeSingle(), null);
+  return r && { ...toShelf(r, !!r.script), nudgeMs: r.nudge_ms, script: r.script ?? null, fixes: r.fixes ?? [] };
 }
 
 type WordRow = Omit<StoredWord, "at_ms"> & { at_ms: number | null };

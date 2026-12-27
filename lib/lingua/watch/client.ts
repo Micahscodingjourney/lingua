@@ -1,6 +1,6 @@
 /** Calls from the player to Lingua's server. Errors carry the server's code, so screens can say what to do next. */
 import type { WordEvent } from "./ladder";
-import type { Knows, RawLine, WatchLine, WordState } from "./types";
+import type { Fix, Knows, RawLine, WatchLine, WordState } from "./types";
 
 export class WatchError extends Error {
   constructor(
@@ -55,12 +55,13 @@ export interface SaveBody {
   nudgeMs?: number;
   finished?: boolean;
   script?: RawLine[] | null;
+  fixes?: Fix[];
   moments?: Moment[];
 }
 
 export const getShelf = () => call<{ videos: ShelfVideo[]; canListen: boolean }>("/api/watch");
 export const lookUp = (link: string) => call<{ id: string; startMs: number; title: string; channel: string }>("/api/watch", { method: "POST", body: { link } });
-export const openVideo = (id: string) => call<{ video: (ShelfVideo & { nudgeMs: number; script: RawLine[] | null }) | null; words: WordState[]; canListen: boolean; knows: Knows }>(`/api/watch/${id}`);
+export const openVideo = (id: string) => call<{ video: (ShelfVideo & { nudgeMs: number; script: RawLine[] | null; fixes: Fix[] }) | null; words: WordState[]; canListen: boolean; knows: Knows }>(`/api/watch/${id}`);
 export const saveVideo = (id: string, body: SaveBody, keepalive = false) => call<{ saved: boolean; xp: number }>(`/api/watch/${id}`, { method: "PUT", body, keepalive });
 export const removeVideo = (id: string) => call<{ ok: boolean }>(`/api/watch/${id}`, { method: "DELETE" });
 

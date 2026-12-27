@@ -3,7 +3,7 @@ import { WatchError, type SaveBody, type ShelfVideo } from "../client";
 import * as memory from "../memory";
 import { REEL_MS } from "../reels";
 import { Show, type ShowOptions } from "../show";
-import type { Knows, RawLine, WatchLine, WordState } from "../types";
+import type { Fix, Knows, RawLine, WatchLine, WordState } from "../types";
 import { FakeScreen, fakeStorage } from "./fakes";
 
 const ID = "aaaaaaaaaaa";
@@ -14,12 +14,12 @@ const settle = async () => {
 };
 const shelfVideo = (patch: Partial<ShelfVideo> = {}): ShelfVideo => ({ id: ID, title: "", channel: "", positionMs: 0, durationMs: null, finished: false, hasScript: false, updatedAt: "2030-01-01T00:00:00Z", ...patch });
 
-function setup(options: ShowOptions = {}, server: { script?: RawLine[]; words?: WordState[]; canListen?: boolean; video?: Partial<ShelfVideo> & { nudgeMs?: number }; knows?: Knows } = {}) {
+function setup(options: ShowOptions = {}, server: { script?: RawLine[]; fixes?: Fix[]; words?: WordState[]; canListen?: boolean; video?: Partial<ShelfVideo> & { nudgeMs?: number }; knows?: Knows } = {}) {
   const screen = new FakeScreen();
   const saved: SaveBody[] = [];
   const api = {
     openVideo: vi.fn(async () => ({
-      video: server.video || server.script ? { ...shelfVideo(server.video), nudgeMs: server.video?.nudgeMs ?? 0, script: server.script ?? null } : null,
+      video: server.video || server.script || server.fixes ? { ...shelfVideo(server.video), nudgeMs: server.video?.nudgeMs ?? 0, script: server.script ?? null, fixes: server.fixes ?? [] } : null,
       words: server.words ?? [],
       canListen: server.canListen ?? false,
       knows: server.knows ?? 0,
@@ -159,6 +159,73 @@ describe("coming back", () => {
     const { show } = setup({ lines: [line(raw(1000))] }, { words: [{ base: "公園", rung: 4, seen: 8, said: 5, missed: 0 }] });
     await show.open();
     expect(show.theater.getState().ladder.get("公園")?.rung).toBe(4);
+  });
+});
+
+describe("correcting a line", () => {
+  /** Splits "犬 です" at the space, so tests decide what the words are. */
+  const words = (l: RawLine): WatchLine => ({ start: l.start, end: l.end, words: l.text.split(" ").map((text) => ({ text, base: text, meaning: `${text}?` })) });
+  const textAt = (show: Show, i: number) => show.theater.getState().lines[i]?.words.map((w) => w.text).join(" ");
+
+  it("changes what we heard, on this device and for the learner's others", async () => {
+    const { show, api, saved } = setup({}, { canListen: true });
+    api.annotateQuick.mockImplementation(async (lines) => lines.map(words));
+    await show.open();
+    await settle();
+    await show.fixLine(0, " 犬 が います ");
+    expect(textAt(show, 0)).toBe("犬 が います");
+    expect(memory.getFixes(ID)).toEqual([{ start: 1000, text: "犬 が います" }]);
+    show.away();
+    await settle();
+    expect(saved[0].fixes).toEqual([{ start: 1000, text: "犬 が います" }]);
+
+    // Next time the same line is heard wrong again, a little earlier.
+    const again = setup({}, { canListen: true, fixes: [{ start: 1200, text: "from another phone" }, { start: 46_000, text: "" }] });
+    again.api.annotateQuick.mockImplementation(async (lines) => lines.map(words));
+    await again.show.open();
+    await settle();
+    expect(textAt(again.show, 0)).toBe("犬 が います");
+    // Taken out: it keeps its place, without words.
+    again.screen.t = 46_500;
+    again.show.tick();
+    await settle();
+    expect(again.show.theater.getState().lines.find((l) => l.start === 46_000)?.words).toEqual([]);
+  });
+
+  it("changes a pasted transcript itself", async () => {
+    const { show, api } = setup();
+    api.annotateQuick.mockImplementation(async (lines) => lines.map(words));
+    await show.open();
+    await show.useScript([raw(1000), raw(5000)]);
+    await show.fixLine(0, "猫 です");
+    await show.fixLine(1, "");
+    expect(textAt(show, 0)).toBe("猫 です");
+    expect(memory.getScript(ID)).toEqual([{ ...raw(1000), text: "猫 です" }]);
+    expect(memory.getFixes(ID)).toEqual([]);
+  });
+
+  it("still shows the new words when the server can't split them", async () => {
+    const { show, api } = setup({}, { canListen: true });
+    await show.open();
+    await settle();
+    api.annotateQuick.mockRejectedValue(new WatchError("offline"));
+    await show.fixLine(0, "犬がいます");
+    expect(textAt(show, 0)).toBe("犬がいます");
+  });
+
+  it("drops the blank it was asking about and plays the line again", async () => {
+    const { show, api, play } = setup({}, { canListen: true, words: [{ base: "公園", rung: 2, seen: 2, said: 0, missed: 0 }] });
+    api.annotateQuick.mockImplementation(async (lines) => lines.map(words));
+    api.listen.mockImplementation(async (_id, reel) => (reel ? [] : [line(raw(1000)), line(raw(5000))]));
+    show.setPrefs({ pace: "speak" });
+    await show.open();
+    await settle();
+    show.theater.play();
+    play(9000);
+    expect(show.theater.getState().stage).toBe("asking");
+    await show.fixLine(1, "犬 が います");
+    expect(show.theater.getState()).toMatchObject({ stage: "rolling", line: 1, ask: null });
+    expect(show.theater.getState().plans[1].treatments).toEqual(["plain", "plain", "plain"]);
   });
 });
 

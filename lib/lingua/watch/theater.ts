@@ -5,6 +5,7 @@
  * of Lingua's own episodes, or a fake one in tests.
  */
 import { climbIn, mergeLadders, type Ladder, type WordEvent } from "./ladder";
+import { sameWords } from "./reels";
 import type { Knows, Pace, WatchLine, WordState } from "./types";
 import { weave, type LinePlan } from "./weave";
 
@@ -67,7 +68,7 @@ export interface TheaterState {
   /** The learner's correction, in ms, when subtitles run early (+) or late (-). */
   nudge: number;
   rate: number;
-  /** After the credits: a single line that is playing again. */
+  /** After the credits, or while the film is held: a single line that is playing by itself. */
   clip: number | null;
   /** Everything that happened to words this sitting, in order. */
   turns: readonly Turn[];
@@ -130,6 +131,8 @@ export class Theater {
   private floor = 0;
   private startedAt: number | undefined;
   private readyUntil: number;
+  /** Where the film was held when a single line started to play by itself. */
+  private place: number | null = null;
   /** Set while we pause or play the video ourselves, so its event isn't taken for the learner's. */
   private expected: ScreenEvent | null = null;
   /** Counts our plays and pauses, so a play that had to wait is dropped when a pause came first. */
@@ -322,27 +325,36 @@ export class Theater {
 
   // ---------- controls ----------
 
-  /** After the credits: hear one line again, and nothing else. */
+  /** Hear one line and nothing else: after the credits, or while the film is held. */
   playClip(i: number) {
-    if (this.state.stage !== "credits" || !this.state.lines[i]) return;
+    const { stage, lines, ask, clip } = this.state;
+    if (!lines[i] || !["credits", "held", "asking"].includes(stage) || ask?.replaying) return;
+    if (clip === null) this.place = stage === "credits" ? null : this.now();
     this.set({ clip: i });
-    this.seekTo(this.state.lines[i].start - LEAD_MS);
+    this.seekTo(lines[i].start - LEAD_MS);
     this.release();
   }
   endClip() {
     if (this.state.clip === null) return;
     this.hold();
+    this.leaveClip();
+  }
+  /** Back to where the film was held. */
+  private leaveClip() {
     this.set({ clip: null });
+    if (this.place !== null) this.seekTo(this.place);
   }
 
   private roll() {
     if (this.state.ask?.replays) this.screen.setRate(this.state.rate);
-    this.set({ stage: "rolling", ask: null });
+    this.set({ stage: "rolling", ask: null, clip: null });
     this.release();
   }
 
   play() {
-    if (this.state.stage !== "asking") this.roll();
+    if (this.state.stage === "asking") return;
+    if (this.state.clip !== null) this.leaveClip();
+    this.roll();
   }
 
   pause() {
@@ -431,12 +443,24 @@ export class Theater {
     const kept: LinePlan[] = lines.map((l) => ({ treatments: l.words.map(() => "plain" as const), focus: null }));
     plans.forEach((p, i) => {
       const to = moved(i);
-      if (i <= line && to >= 0 && lines[to].words.length === p.treatments.length) kept[to] = p;
+      if (i <= line && to >= 0 && sameWords(lines[to], old[i])) kept[to] = p;
     });
     this.readyUntil = readyUntil;
     this.floor = this.floor < old.length ? Math.max(0, moved(this.floor)) : this.floor;
-    const turns = this.state.turns.map((t) => ({ ...t, line: moved(t.line) }));
-    this.set({ lines, plans: kept, done: new Set([...done].map(moved)), line: moved(line), ask: ask && { ...ask, line: moved(ask.line) }, turns });
+    // A corrected line can have other words: then the blank and what happened to its words no longer point anywhere.
+    const same = (t: { line: number; word: number }) => lines[moved(t.line)]?.words[t.word]?.text === old[t.line].words[t.word]?.text;
+    const turns = this.state.turns.filter(same).map((t) => ({ ...t, line: moved(t.line) }));
+    const lost = !!ask && !same(ask);
+    if (lost) clearTimeout(this.timer);
+    this.set({
+      lines,
+      plans: kept,
+      done: new Set([...done].map(moved)),
+      line: moved(line),
+      ask: ask && !lost ? { ...ask, line: moved(ask.line) } : null,
+      ...(lost ? { stage: "held" } : {}),
+      turns,
+    });
     this.replan(this.state.line + 1);
     if (this.state.stage === "waiting" && this.now() < readyUntil) this.roll();
   }
@@ -460,7 +484,7 @@ export class Theater {
       this.set({ stage: "credits", ask: null, clip: null });
     } else if (this.state.clip !== null) {
       // The learner stopped it on the video itself.
-      if (e === "paused" && !ours) this.set({ clip: null });
+      if (e === "paused" && !ours) this.leaveClip();
     } else if (e === "playing") {
       this.startedAt ??= Math.max(0, this.now());
       // Pressing play on the video itself while a blank is open means "not now".

@@ -44,6 +44,10 @@ const Body = z.object({
     .max(MAX_TRANSCRIPT_LINES)
     .nullable()
     .optional(),
+  fixes: z
+    .array(z.object({ start: z.number().int().min(0).max(86_400_000), text: z.string().max(200) }))
+    .max(500)
+    .optional(),
   moments: z
     .array(
       z.object({
@@ -77,6 +81,7 @@ export async function PUT(req: Request, ctx: Context) {
         ...(body.durationMs !== undefined ? { duration_ms: body.durationMs } : {}),
         ...(body.nudgeMs !== undefined ? { nudge_ms: body.nudgeMs } : {}),
         ...(body.script !== undefined ? { script: body.script } : {}),
+        ...(body.fixes !== undefined ? { fixes: body.fixes } : {}),
         ...(body.finished && !before?.finished ? { finished_at: now } : {}),
       },
       { onConflict: "user_id,video_id" },

@@ -51,6 +51,11 @@ export const CloseIcon = ({ size }: P) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </Icon>
 );
+export const PencilIcon = ({ size }: P) => (
+  <Icon size={size}>
+    <path d="M4.5 19.5l1-4.2L16.2 4.6a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.7 18.5z M14.4 6.6l3 3" />
+  </Icon>
+);
 export const PasteIcon = ({ size }: P) => (
   <Icon size={size}>
     <rect x="5" y="4.5" width="14" height="16" rx="2.5" />

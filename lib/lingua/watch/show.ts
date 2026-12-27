@@ -11,7 +11,7 @@ import * as memory from "./memory";
 import { Reels, type ReelsOptions } from "./reels";
 import { Saver } from "./saver";
 import { Theater, type Screen } from "./theater";
-import type { Knows, RawLine, WatchLine } from "./types";
+import type { Fix, Knows, RawLine, WatchLine } from "./types";
 import { videoUrl } from "./youtube";
 
 export interface PlayerInfo {
@@ -86,6 +86,10 @@ export class Show {
   private closed = false;
   private over = false;
   private lastLook = -Infinity;
+  /** The transcript the learner brought, if they did. */
+  private pasted: RawLine[] | null = null;
+  /** Their corrections, when we wrote the subtitles by ear. Newest first. */
+  private fixes: Fix[] = [];
   /** This device's place in the video, from last time. */
   private left: client.ShelfVideo | undefined;
 
@@ -161,6 +165,9 @@ export class Show {
       if (!video?.title) void this.learnTitle();
       else if (!this.state.title) this.set({ title: video.title, channel: video.channel });
       if (video?.nudgeMs) this.theater.setNudge(video.nudgeMs);
+      // Lines corrected on this device win over what other devices sent.
+      this.fixes = memory.getFixes(this.id);
+      for (const fix of video?.fixes ?? []) if (!this.fixes.some((f) => f.start === fix.start)) this.fixes.push(fix);
       // Another device may have got further since.
       const lobby = this.theater.getState().stage === "lobby";
       if (video && lobby && !startMs && video.updatedAt > (this.left?.updatedAt ?? "")) this.screen.seek(this.resumeAt(video));
@@ -194,21 +201,23 @@ export class Show {
       return this.set({ script: "missing", trouble: codeOf(e) });
     }
     if (this.closed) return;
+    this.pasted = raw;
     memory.putScript(this.id, raw);
     memory.putOnShelf(this.id, { hasScript: true });
     if (isNew) {
       this.saver.mark({ script: raw });
       void this.saver.flush();
     }
-    this.load({ script, explain: this.api.annotateFull });
+    this.load({ script });
   }
 
   private listen() {
     this.set({ script: "preparing", trouble: null, heard: true });
-    this.load({ listen: (reel) => this.api.listen(this.id, reel), explain: this.api.annotateFull });
+    this.pasted = null;
+    this.load({ listen: (reel) => this.api.listen(this.id, reel), fixes: this.fixes });
   }
 
-  private load(options: Omit<ReelsOptions, "onChange">) {
+  private load(options: Pick<ReelsOptions, "script" | "listen" | "fixes">) {
     this.reels?.close();
     const update = () => {
       const { lines, readyUntil, problem } = reels.state;
@@ -217,12 +226,37 @@ export class Show {
       const enough = started || readyUntil > this.screen.now();
       this.set({ trouble: problem, script: enough ? "ready" : problem ? "missing" : "preparing" });
     };
-    const reels = new Reels({ ...options, onChange: update });
+    const reels = new Reels({ ...options, split: this.api.annotateQuick, explain: this.api.annotateFull, onChange: update });
     this.reels = reels;
     const { durationMs } = this.screen.info();
     if (durationMs) reels.setDuration(durationMs);
     update();
     reels.moveTo(this.screen.now());
+  }
+
+  /** Lingua's own scenes are right as they are. */
+  get canFix() {
+    return !!this.reels;
+  }
+  /** The learner corrects a line, or takes it out by leaving no text. */
+  async fixLine(index: number, text: string) {
+    const line = this.theater.getState().lines[index];
+    if (!line || !this.reels) return;
+    const fix: Fix = { start: line.start, text: text.trim() };
+    if (this.pasted) {
+      // The transcript is theirs, so correct it in place.
+      this.pasted = this.pasted.flatMap((l) => (l.start !== fix.start ? [l] : fix.text ? [{ ...l, text: fix.text }] : []));
+      memory.putScript(this.id, this.pasted);
+      this.saver.mark({ script: this.pasted });
+    } else {
+      this.fixes = [fix, ...this.fixes.filter((f) => f.start !== fix.start)];
+      memory.putFixes(this.id, this.fixes);
+      this.saver.mark({ fixes: this.fixes });
+    }
+    const asking = this.theater.getState().stage === "asking";
+    await this.reels.fix(fix);
+    // The blank went with the old words. We had stopped the film for it, so play the line again as it is now.
+    if (asking && this.theater.getState().stage === "held") this.theater.jump(index);
   }
 
   /** Ask again for the part of the script that couldn't be prepared. */

@@ -1,12 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { playJapanese } from "@/lib/speech";
 import { RUNG_NAMES } from "@/lib/lingua/watch/ladder";
 import type { Prefs } from "@/lib/lingua/watch/memory";
 import type { Knows, Rung, WatchLine, WatchWord } from "@/lib/lingua/watch/types";
 import type { LinePlan } from "@/lib/lingua/watch/weave";
 import { NO_CAPTIONS, PACES } from "@/lib/lingua/watch/words";
-import { SpeakerIcon } from "./icons";
+import { PencilIcon, SpeakerIcon } from "./icons";
 import { LineView } from "./Line";
 import { NightButton, Segments, Sheet, Switch } from "./parts";
 
@@ -27,7 +28,7 @@ export function Steps({ rung, onPaper = false }: { rung: Rung; onPaper?: boolean
 
 const TEXT_BUTTON = "min-h-10 px-2 text-sm font-medium text-[#a9bab0] underline-offset-4 hover:text-paper hover:underline focus-visible:underline focus-visible:outline-none";
 
-export function WordSheet({ word, rung, onKnow, onHearLine, onClose }: { word: WatchWord; rung: Rung; onKnow: () => void; onHearLine: () => void; onClose: () => void }) {
+export function WordSheet({ word, rung, onKnow, onHearLine, onFix, onClose }: { word: WatchWord; rung: Rung; onKnow: () => void; onHearLine: () => void; onFix?: () => void; onClose: () => void }) {
   return (
     <Sheet title={word.meaning ?? "Word"} onClose={onClose}>
       <div className="flex items-center gap-4">
@@ -57,13 +58,71 @@ export function WordSheet({ word, rung, onKnow, onHearLine, onClose }: { word: W
       <NightButton quiet className="mt-5 w-full" onClick={onHearLine}>
         Hear the line again
       </NightButton>
-      {word.base && rung < 4 && (
-        <p className="mt-1.5 text-center">
+      <p className="mt-1.5 flex flex-wrap justify-center gap-x-3">
+        {word.base && rung < 4 && (
           <button type="button" onClick={onKnow} className={TEXT_BUTTON}>
-            I know this word already
+            I know this word
           </button>
-        </p>
-      )}
+        )}
+        {onFix && (
+          <button type="button" onClick={onFix} className={TEXT_BUTTON}>
+            Wrong word? Fix the line
+          </button>
+        )}
+      </p>
+    </Sheet>
+  );
+}
+
+/** Subtitles written by ear, or by YouTube, are wrong now and then. */
+export function FixSheet({ line, onHear, onSave, onClose }: { line: WatchLine; onHear: () => void; onSave: (text: string) => void; onClose: () => void }) {
+  const was = line.words.map((w) => w.text).join("");
+  const [text, setText] = useState(was);
+  const changed = text.trim() !== was && !!text.trim();
+  return (
+    <Sheet title="Fix this line" onClose={onClose}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (changed) onSave(text);
+        }}
+      >
+        <div className="flex items-stretch gap-2.5">
+          <textarea
+            aria-label="What they really say"
+            value={text}
+            onChange={(e) => setText(e.target.value.replace(/\n/g, ""))}
+            onKeyDown={(e) => {
+              // Enter also picks kanji while typing Japanese. Then it isn't meant for us.
+              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              if (changed) onSave(text);
+            }}
+            rows={2}
+            maxLength={200}
+            lang="ja"
+            spellCheck={false}
+            className="font-jp min-w-0 flex-1 resize-none rounded-2xl border border-night-3 bg-[#fbf8f0] px-4 py-3 text-lg leading-relaxed text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300"
+          />
+          <button
+            type="button"
+            onClick={onHear}
+            aria-label="Hear the line"
+            className="grid w-14 shrink-0 place-items-center rounded-2xl border border-night-3 bg-night text-paper transition-colors hover:border-forest-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300"
+          >
+            <SpeakerIcon />
+          </button>
+        </div>
+        <p className="mt-2 text-[13px] leading-snug text-[#a9bab0]">Type what you hear. Only you see the change.</p>
+        <NightButton submit className="mt-4 w-full" disabled={!changed}>
+          Save
+        </NightButton>
+      </form>
+      <p className="mt-1.5 text-center">
+        <button type="button" onClick={() => onSave("")} className={TEXT_BUTTON}>
+          Nobody says this, take it out
+        </button>
+      </p>
     </Sheet>
   );
 }
@@ -179,27 +238,42 @@ export function SettingsSheet({
 const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
 /** Every line so far, to go back to. What comes next stays a surprise. */
-export function ScriptList({ lines, plans, upTo, current, done, furigana, onJump }: { lines: readonly WatchLine[]; plans: readonly LinePlan[]; upTo: number; current: number; done: ReadonlySet<number>; furigana: Prefs["furigana"]; onJump: (i: number) => void }) {
+export function ScriptList({ lines, plans, upTo, current, done, furigana, onJump, onFix }: { lines: readonly WatchLine[]; plans: readonly LinePlan[]; upTo: number; current: number; done: ReadonlySet<number>; furigana: Prefs["furigana"]; onJump: (i: number) => void; onFix?: (i: number) => void }) {
   return (
     <ol className="flex flex-col">
-      {lines.slice(0, upTo + 1).map((line, i) => (
-        <li key={line.start}>
-          <button
-            type="button"
-            onClick={() => onJump(i)}
-            aria-current={i === current || undefined}
-            className={`flex w-full items-baseline gap-3 rounded-xl px-3 pb-2 text-left transition-colors hover:bg-night-3/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300 ${i === current ? "bg-night-3/50" : ""}`}
-          >
-            <span className="w-9 shrink-0 text-right text-xs tabular-nums text-[#8fa197]">{clock(line.start)}</span>
-            {i < current || done.has(i) ? (
-              <LineView line={line} plan={plans[i]} look="past" over furigana={furigana} />
-            ) : (
-              // The line that is on now is shown big. Don't give its words away here.
-              <span className="pt-3 pb-1 text-sm text-[#8fa197]">On now</span>
+      {lines.slice(0, upTo + 1).map((line, i) => {
+        const shown = i < current || done.has(i);
+        // Taken out by the learner.
+        if (shown && !line.words.length) return null;
+        return (
+          <li key={line.start} className={`group flex items-start rounded-xl transition-colors hover:bg-night-3/60 ${i === current ? "bg-night-3/50" : ""}`}>
+            <button
+              type="button"
+              onClick={() => onJump(i)}
+              aria-current={i === current || undefined}
+              className="flex min-w-0 flex-1 items-baseline gap-3 rounded-xl px-3 pb-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300"
+            >
+              <span className="w-9 shrink-0 text-right text-xs tabular-nums text-[#8fa197]">{clock(line.start)}</span>
+              {shown ? (
+                <LineView line={line} plan={plans[i]} look="past" over furigana={furigana} />
+              ) : (
+                // The line that is on now is shown big. Don't give its words away here.
+                <span className="pt-3 pb-1 text-sm text-[#8fa197]">On now</span>
+              )}
+            </button>
+            {onFix && shown && (
+              <button
+                type="button"
+                onClick={() => onFix(i)}
+                aria-label={`Fix the line at ${clock(line.start)}`}
+                className="mt-1.5 mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#8fa197] transition-[color,opacity] hover:text-paper focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-300 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+              >
+                <PencilIcon size={17} />
+              </button>
             )}
-          </button>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ol>
   );
 }

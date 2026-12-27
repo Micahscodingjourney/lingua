@@ -5,7 +5,7 @@
  */
 import type { ShelfVideo } from "./client";
 import type { Ladder } from "./ladder";
-import type { Knows, Pace, RawLine, WordState } from "./types";
+import type { Fix, Knows, Pace, RawLine, WordState } from "./types";
 
 const KEY = "lingua.watch.";
 const MAX_SHELF = 30;
@@ -70,6 +70,7 @@ export function putOnShelf(id: string, patch: Partial<ShelfVideo>) {
 export function takeOffShelf(id: string) {
   write("shelf", getLocalShelf().filter((v) => v.id !== id));
   dropScript(id);
+  putFixes(id, []);
 }
 
 /** Both copies of the shelf as one, newest first. */
@@ -101,6 +102,14 @@ function dropScript(id: string) {
   } catch {}
   write("scripts", scriptIds().filter((x) => x !== id));
 }
+
+/** Newest first, as [video, corrections]. */
+const allFixes = () => read<[string, Fix[]][]>("fixes", []);
+export const getFixes = (id: string): Fix[] => allFixes().find(([v]) => v === id)?.[1] ?? [];
+export const putFixes = (id: string, fixes: Fix[]) => {
+  const others = allFixes().filter(([v]) => v !== id);
+  write("fixes", (fixes.length ? [[id, fixes], ...others] : others).slice(0, MAX_SHELF));
+};
 
 export const getLocalWords = () => read<WordState[]>("words", []);
 export function putWords(ladder: Ladder) {

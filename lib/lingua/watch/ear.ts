@@ -57,6 +57,8 @@ export class Ear {
   /** Browsers that want a tap each time refuse to open by themselves. After two refusals, wait for the tap. */
   private refusals = 0;
   private networkFailures = 0;
+  /** A panel is open: the learner is reading, not answering. */
+  private away = false;
   private stop: () => void;
 
   constructor(
@@ -94,6 +96,14 @@ export class Ear {
     if (on && this.theater.open()) this.soon(OPEN_MS);
   }
 
+  /** Don't listen while the learner is looking at something else. */
+  setAway(away: boolean) {
+    if (away === this.away) return;
+    this.away = away;
+    if (away) this.close();
+    else if (this.theater.open()) this.soon(OPEN_MS);
+  }
+
   /** Follow the theater: listen at a blank, be quiet while the line plays again. */
   private follow = () => {
     const ask = this.theater.open();
@@ -117,7 +127,7 @@ export class Ear {
   private soon(ms: number) {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => {
-      if (this.speaking && this.refusals < MAX_FAILURES) void this.open(false);
+      if (this.speaking && !this.away && this.refusals < MAX_FAILURES) void this.open(false);
     }, ms);
   }
 

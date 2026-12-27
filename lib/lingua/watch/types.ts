@@ -25,6 +25,12 @@ export interface RawLine {
   text: string;
 }
 
+/** A learner's correction of a line that was heard wrong. No text: nobody says this. */
+export interface Fix {
+  start: number;
+  text: string;
+}
+
 export interface WatchLine {
   start: number;
   end: number;

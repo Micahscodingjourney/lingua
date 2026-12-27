@@ -215,6 +215,18 @@ describe("when listening doesn't work", () => {
     expect(ear.getState().cannot).toBe("network");
   });
 
+  it("stops listening while a panel is open, and opens again after", async () => {
+    const { mic, ear } = await atBlank();
+    ear.setAway(true);
+    expect(mic.live).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(mic.opened).toBe(1);
+    expect(ear.getState().note).toBeNull();
+    ear.setAway(false);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(mic.opened).toBe(2);
+  });
+
   it("offers words to pick when it hears nothing at all, whichever blank it is", async () => {
     const { mic, ear, theater, roll, ask } = await atBlank();
     await mic.fails("no-speech");
