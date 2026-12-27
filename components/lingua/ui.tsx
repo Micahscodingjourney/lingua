@@ -134,7 +134,8 @@ export function EndScreen({
   eyebrow?: string;
   title: ReactNode;
   body?: ReactNode;
-  cta: { href: string; label: string };
+  /** Give `onClick` instead of `href` to go on without leaving the page. */
+  cta: { label: string } & ({ href: string } | { onClick: () => void });
   secondary?: { href: string; label: string };
   children?: ReactNode;
 }) {
@@ -170,9 +171,15 @@ export function EndScreen({
         {children && <motion.div {...rise(0.28)} className="w-full">{children}</motion.div>}
       </div>
       <motion.div {...rise(0.34)} className="mx-auto flex w-full max-w-sm flex-col items-center gap-3">
-        <ButtonLink href={cta.href} className="group w-full">
-          {cta.label} <Arrow />
-        </ButtonLink>
+        {"href" in cta ? (
+          <ButtonLink href={cta.href} className="group w-full">
+            {cta.label} <Arrow />
+          </ButtonLink>
+        ) : (
+          <Button onClick={cta.onClick} className="group w-full">
+            {cta.label} <Arrow />
+          </Button>
+        )}
         {secondary && (
           <Link href={secondary.href} className="py-2 text-sm text-ink-soft underline-offset-4 hover:text-ink hover:underline">
             {secondary.label}

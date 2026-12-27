@@ -48,3 +48,6 @@ next-env.d.ts
 /coverage/
 /evals/**/results/
 /evals/signs/dataset/photos/
+
+# python (scripts/phrases)
+__pycache__/

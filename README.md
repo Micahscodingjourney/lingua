@@ -85,6 +85,10 @@ Hiragana first, then katakana, then 2,211 kanji from N5 to N1. Each one keeps tw
     <td>A sign quiz built from real photos: <i>Focus</i> zooms in on a word, <i>In context</i> pulls back, <i>Find it</i> asks you to tap the word in the whole photo. Only words you can already read show up.</td>
   </tr>
   <tr>
+    <td width="30%"><b>Phrase cards</b></td>
+    <td>144 phrases from すみません to proverbs, drawn like karuta cards and heard in two voices. Guess one from a scene, grab its card by ear, then say it from memory to turn it over. The rarer the phrase, the more gold in the paper.</td>
+  </tr>
+  <tr>
     <td width="30%"><b>Easy news</b></td>
     <td>Lingua's own articles at the hardest level you can read, with furigana only on kanji you haven't learned yet.</td>
   </tr>
@@ -103,7 +107,7 @@ Hiragana first, then katakana, then 2,211 kanji from N5 to N1. Each one keeps tw
 | **App** | [Next.js 16](https://nextjs.org) App Router, React 19, TypeScript, Server Actions |
 | **Look and feel** | [Tailwind CSS v4](https://tailwindcss.com), [Framer Motion](https://motion.dev), DM Serif Display, DM Sans and Noto Serif JP on forest green, washi and asanoha |
 | **Writing** | [Hanzi Writer](https://hanziwriter.org) with self-hosted youyin stroke data, plus a server-side stroke scorer |
-| **Memory** | [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) v6, two cards per character |
+| **Memory** | [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) v6, two cards per character and per phrase |
 | **Data** | [Supabase](https://supabase.com) Postgres with row level security, Storage for sign photos, Google sign-in |
 | **Signs** | Claude vision groups characters into words, with Google Vision OCR for tight outlines when available |
 | **iOS** | [Capacitor 9](https://capacitorjs.com) shell with native sign-in, haptics and notifications |
@@ -167,6 +171,7 @@ Lingua is built in small, reviewed pull requests with [Conventional Commits](htt
 
 - Stroke data: [hanzi-writer-data-youyin](https://github.com/MadLadSquad/hanzi-writer-data-youyin) (MIT), with a few looped kana merged using [KanjiVG](https://kanjivg.tagaini.net) medians (CC BY-SA 3.0). See [`public/stroke-data/README.md`](public/stroke-data/README.md).
 - Kanji readings and example words: KANJIDIC2 and JMdict from the [EDRDG](https://www.edrdg.org) (CC BY-SA 4.0). See [`supabase/SEED_LICENSE.md`](supabase/SEED_LICENSE.md).
+- Voices in Phrase cards: VOICEVOX Nemo. See [`public/audio/phrases/LICENSE.md`](public/audio/phrases/LICENSE.md).
 - Sign photos are credited on the in-app *Photos in Lingua* page.
 - あ, い and the daruma are Lingua's own characters.
 

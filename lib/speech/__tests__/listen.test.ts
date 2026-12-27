@@ -77,6 +77,16 @@ describe("listenJapanese", () => {
     expect(last().stop).toHaveBeenCalledOnce();
   });
 
+  it("ends the turn at once when it has heard enough", async () => {
+    const l = listenJapanese({ until: (heard) => heard.includes("すみません") });
+    last().hear(["すみ"]);
+    expect(last().stop).not.toHaveBeenCalled();
+    last().hear(["すみません"]);
+    expect(last().stop).toHaveBeenCalledOnce();
+    last().onend!();
+    await expect(l.result).resolves.toEqual({ ok: true, alternatives: ["すみません"] });
+  });
+
   it("answers with what it heard even if the end event never comes", async () => {
     const l = listenJapanese({ quietMs: 1000 });
     last().hear(["すみません"]);
@@ -141,5 +151,104 @@ describe("listenJapanese", () => {
     const first = listenJapanese();
     listenJapanese();
     await expect(first.result).resolves.toEqual({ ok: false, error: "aborted" });
+  });
+});
+
+describe("on an iPhone", () => {
+  const spoken: string[] = [];
+  let finishCue: (() => void) | undefined;
+
+  beforeEach(() => {
+    spoken.length = 0;
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) Version/27.2 Safari/604.1", platform: "iPhone", maxTouchPoints: 5 });
+    vi.stubGlobal("SpeechSynthesisUtterance", class {
+      onend?: () => void;
+      constructor(public text: string) {}
+    });
+    vi.stubGlobal("speechSynthesis", {
+      speak: (u: { text: string; onend?: () => void }) => {
+        spoken.push(u.text);
+        finishCue = () => u.onend?.();
+      },
+      cancel: vi.fn(),
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Let the phone say its cue, so the turn opens. */
+  const open = async () => {
+    await vi.advanceTimersByTimeAsync(1);
+    finishCue!();
+    await vi.advanceTimersByTimeAsync(400);
+  };
+
+  it("has the phone say go ahead before it listens", async () => {
+    listenJapanese();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(spoken).toEqual(["はい、どうぞ"]);
+    expect(FakeRecognition.made).toHaveLength(0);
+    finishCue!();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(FakeRecognition.made).toHaveLength(1);
+  });
+
+  it("answers after a silence without cutting the turn short", async () => {
+    const l = listenJapanese({ quietMs: 1000 });
+    await open();
+    last().hear(["すみません"]);
+    await vi.advanceTimersByTimeAsync(1000);
+    await expect(l.result).resolves.toEqual({ ok: true, alternatives: ["すみません"] });
+    expect(last().stop).not.toHaveBeenCalled();
+    expect(last().abort).not.toHaveBeenCalled();
+    let free = false;
+    void l.released.then(() => (free = true));
+    last().onend!();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(free).toBe(true);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(last().abort).not.toHaveBeenCalled();
+  });
+
+  it("lets go of a turn that never ends, and calls a deaf one silence", async () => {
+    const l = listenJapanese({ maxMs: 5000 });
+    await open();
+    await vi.advanceTimersByTimeAsync(8000);
+    await expect(l.result).resolves.toEqual({ ok: false, error: "no-speech" });
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(last().abort).toHaveBeenCalledOnce();
+    await expect(l.released).resolves.toBeUndefined();
+  });
+
+  it("waits for the last turn to run out before opening the next", async () => {
+    listenJapanese({ until: () => true });
+    await open();
+    const first = last();
+    first.hear(["すみません"]);
+    listenJapanese();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(spoken).toHaveLength(1);
+    first.onend!();
+    await open();
+    expect(spoken).toHaveLength(2);
+    expect(FakeRecognition.made).toHaveLength(2);
+    expect(first.abort).not.toHaveBeenCalled();
+  });
+
+  it("skips all that on older versions", () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) Version/26.5 Safari/604.1", platform: "iPhone", maxTouchPoints: 5 });
+    listenJapanese();
+    expect(FakeRecognition.made).toHaveLength(1);
+    expect(spoken).toEqual([]);
+  });
+
+  it("never opens the microphone when cancelled during the cue", async () => {
+    const l = listenJapanese();
+    await vi.advanceTimersByTimeAsync(1);
+    l.abort();
+    finishCue!();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(FakeRecognition.made).toHaveLength(0);
+    await expect(l.result).resolves.toEqual({ ok: false, error: "aborted" });
+    await expect(l.released).resolves.toBeUndefined();
   });
 });

@@ -117,6 +117,7 @@ export const XP = {
   readCorrect: 5,
   reviewWrite: { clean: 8, pass: 5, repeat: 1 },
   reviewRead: 4,
+  phrase: { hear: 3, say: 5 },
   signCorrect: 10,
   signWriteBonus: 5,
   checkpointPass: 50,
