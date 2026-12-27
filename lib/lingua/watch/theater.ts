@@ -38,8 +38,10 @@ export interface Ask {
   status: "open" | "close" | "miss" | "right" | "shown";
   /** Wrong answers so far. */
   tries: number;
-  /** How many beats of the answer have been given away on request. */
+  /** How many times the learner asked for more help. */
   hints: number;
+  /** How many times the line was played again. */
+  replays: number;
   /** The line is playing again before the learner answers. */
   replaying: boolean;
 }
@@ -81,7 +83,9 @@ const LEAD_MS = 180;
 const JUMP_MS = 1600;
 /** How long an answer stays up before the video rolls on. */
 export const CHEER_MS = 1100;
-export const SHOWN_MS = 2200;
+export const SHOWN_MS = 1600;
+/** Hearing a line for the third time, it helps to hear it slower. */
+export const SLOW_RATE = 0.75;
 
 /** The line playing at `t`: the last one that has started. -1 before the first. */
 export function lineAt(lines: readonly WatchLine[], t: number): number {
@@ -154,28 +158,36 @@ export class Theater {
   }
   private release() {
     this.expected = "playing";
-    this.lastTick = this.now();
+    this.settleClock();
     this.screen.play();
   }
+  /** The video starts again. If the learner moved it meanwhile, lines in between were not heard, so nothing is learned from them. */
+  private settleClock() {
+    const t = this.now();
+    if (this.movedTo(t)) {
+      const at = lineAt(this.state.lines, t);
+      this.floor = Math.max(0, at);
+      this.moveTo(at);
+    }
+    this.lastTick = t;
+  }
+  private movedTo = (t: number) => t < this.lastTick - 60 || t > this.lastTick + JUMP_MS * Math.max(1, this.state.rate);
 
   /** Look at the clock. Called many times a second while the video plays. */
   tick = () => {
-    const { stage, lines, ask, rate } = this.state;
+    const { stage, lines, ask } = this.state;
     if (stage !== "rolling" && !ask?.replaying) return;
     const t = this.now();
-    const jumped = t < this.lastTick - 60 || t > this.lastTick + JUMP_MS * Math.max(1, rate);
-    this.lastTick = t;
+    const jumped = this.movedTo(t);
 
     if (ask) {
+      this.lastTick = t;
       if (t < stopPoint(lines, ask.line) && !jumped) return;
       this.hold();
       return this.set({ ask: { ...ask, replaying: false } });
     }
-    if (jumped) {
-      // Lines that were jumped over were not heard, so nothing is learned from them.
-      this.floor = Math.max(0, lineAt(lines, t));
-      return this.moveTo(lineAt(lines, t));
-    }
+    if (jumped) return this.settleClock();
+    this.lastTick = t;
 
     const at = Math.max(lineAt(lines, t), this.floor > 0 ? this.floor : -1);
     // Finish every line that ended since the last look. A blank stops the video even if we notice a moment late.
@@ -214,7 +226,7 @@ export class Theater {
 
   private openAsk(line: number, word: number) {
     this.hold();
-    this.set({ stage: "asking", line, ask: { line, word, status: "open", tries: 0, hints: 0, replaying: false } });
+    this.set({ stage: "asking", line, ask: { line, word, status: "open", tries: 0, hints: 0, replays: 0, replaying: false } });
   }
 
   /** The blank that is still waiting for an answer, if any. */
@@ -239,13 +251,13 @@ export class Theater {
     else this.set({ ask: { ...ask, status: "miss", tries: ask.tries + 1 } });
   }
 
-  /** Give away one more beat of the answer. */
+  /** Give away a little more of the answer. */
   hint() {
     const ask = this.open();
     if (ask) this.set({ ask: { ...ask, hints: ask.hints + 1 } });
   }
 
-  /** Show the answer. */
+  /** Show the answer, then play the line once more with the word in place. */
   reveal() {
     const ask = this.open();
     if (ask) this.settle(ask, "shown", "missed");
@@ -271,7 +283,7 @@ export class Theater {
     this.set({ ask: { ...ask, status, replaying: false } });
     this.replan(ask.line + 1);
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.onward(), status === "right" ? CHEER_MS : SHOWN_MS);
+    this.timer = setTimeout(() => (event === "missed" ? this.jump(ask.line) : this.onward()), status === "right" ? CHEER_MS : SHOWN_MS);
   }
 
   /** Leave the blank and roll on. */
@@ -284,6 +296,7 @@ export class Theater {
   // ---------- controls ----------
 
   private roll() {
+    if (this.state.ask?.replays) this.screen.setRate(this.state.rate);
     this.set({ stage: "rolling", ask: null });
     this.release();
   }
@@ -298,14 +311,14 @@ export class Theater {
     this.set({ stage: "held" });
   }
 
-  /** Hear a line again: the blank's line while asking, otherwise the current one. */
-  again(rate = this.state.rate) {
-    const { line, lines, ask } = this.state;
-    this.setRate(rate);
+  /** Hear a line again: the blank's line while asking (slower the second time), otherwise the current one. */
+  again() {
+    const { line, lines, ask, rate } = this.state;
     if (ask) {
       if (!this.open()) return;
+      if (ask.replays > 0) this.screen.setRate(Math.min(rate, SLOW_RATE));
       this.seekTo(lines[ask.line].start - LEAD_MS);
-      this.set({ ask: { ...ask, replaying: true } });
+      this.set({ ask: { ...ask, replays: ask.replays + 1, replaying: true } });
       this.release();
     } else if (line >= 0) this.jump(line);
   }
@@ -330,6 +343,12 @@ export class Theater {
     if (rate === this.state.rate) return;
     this.screen.setRate(rate);
     this.set({ rate });
+  }
+
+  /** What the learner knew before this sitting arrived from the server. What happened since stays. */
+  meet(known: Ladder) {
+    this.set({ ladder: new Map([...known, ...this.state.ladder]) });
+    this.replan(this.state.line + 1);
   }
 
   setPace(pace: Pace) {
@@ -381,7 +400,7 @@ export class Theater {
       // Pressing play on the video itself while a blank is open means "not now".
       if (stage === "asking" && !ours && !this.state.ask?.replaying) this.skip();
       else if (stage !== "asking" && stage !== "rolling") {
-        this.lastTick = this.now();
+        this.settleClock();
         this.set({ stage: "rolling" });
       }
     } else if (!ours && stage === "rolling") this.set({ stage: "held" });

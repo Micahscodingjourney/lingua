@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WordEvent } from "../ladder";
-import { CHEER_MS, lineAt, SHOWN_MS, stopPoint, Theater, type Screen, type ScreenEvent, type TheaterOptions } from "../theater";
+import { CHEER_MS, lineAt, SHOWN_MS, SLOW_RATE, stopPoint, Theater, type Screen, type ScreenEvent, type TheaterOptions } from "../theater";
 import type { WatchLine, WatchWord } from "../types";
 
 /** A pretend player: time only moves when the test says so. */
@@ -104,6 +104,26 @@ describe("following the video", () => {
     expect(words).toEqual([]);
   });
 
+  it("teaches nothing when the learner drags the video somewhere else while it is paused", () => {
+    const { theater, roll, state, words, screen } = open({ lines: PARK });
+    theater.play();
+    roll(500);
+    screen.pause();
+    screen.seek(13_200);
+    screen.play();
+    expect(state()).toMatchObject({ stage: "rolling", line: 3 });
+    roll(200);
+    expect(state().stage).toBe("rolling");
+    expect(words).toEqual([]);
+  });
+
+  it("takes in what the learner already knew", () => {
+    const { theater, state } = open({ lines: PARK });
+    expect(state().plans[0].treatments[0]).toBe("english");
+    theater.meet(new Map([["公園", { base: "公園", rung: 4, seen: 9, said: 6, missed: 0 }]]));
+    expect(state().plans[0].treatments[0]).toBe("plain");
+  });
+
   it("lets the learner correct subtitles that run early or late", () => {
     const { theater, roll, state } = open({ lines: PARK, nudge: 1000 });
     theater.play();
@@ -159,13 +179,26 @@ describe("a blank", () => {
   it("plays the line again on request, then waits again", () => {
     const { theater, state, screen, roll } = atBlank();
     theater.answer("miss");
-    theater.again(0.75);
-    expect(state().ask).toMatchObject({ replaying: true, tries: 1 });
+    theater.again();
+    expect(state().ask).toMatchObject({ replaying: true, replays: 1, tries: 1 });
     expect(screen.t).toBe(9000 - 180);
-    expect(screen.rate).toBe(0.75);
     roll(6000);
     expect(state().ask).toMatchObject({ replaying: false, tries: 1 });
     expect(screen.playing).toBe(false);
+  });
+
+  it("plays the line slower the second time, and at the old speed afterwards", () => {
+    const { theater, state, screen, roll } = atBlank();
+    theater.again();
+    expect(screen.rate).toBe(1);
+    roll(6000);
+    theater.again();
+    expect(screen.rate).toBe(SLOW_RATE);
+    expect(state().rate).toBe(1);
+    roll(6000);
+    theater.answer("match");
+    vi.advanceTimersByTime(CHEER_MS + 10);
+    expect(screen.rate).toBe(1);
   });
 
   it("can be answered while the line plays again", () => {
@@ -178,15 +211,18 @@ describe("a blank", () => {
     expect(state().stage).toBe("rolling");
   });
 
-  it("shows the answer for a moment when asked, and brings the word back sooner", () => {
-    const { theater, state, words } = atBlank();
+  it("shows the answer when asked, then plays the line again without stopping", () => {
+    const { theater, state, words, screen, roll } = atBlank();
     theater.reveal();
     expect(state().ask?.status).toBe("shown");
     expect(words.at(-1)).toEqual(["公園", "missed"]);
     vi.advanceTimersByTime(CHEER_MS + 10);
     expect(state().stage).toBe("asking");
     vi.advanceTimersByTime(SHOWN_MS);
-    expect(state().stage).toBe("rolling");
+    expect(state()).toMatchObject({ stage: "rolling", line: 2 });
+    expect(screen.t).toBe(9000 - 180);
+    roll(4500);
+    expect(state()).toMatchObject({ stage: "rolling", line: 3 });
   });
 
   it("can be skipped without counting against the word", () => {
