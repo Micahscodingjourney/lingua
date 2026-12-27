@@ -5,6 +5,7 @@ All notable changes to Lingua are recorded here. The format follows [Keep a Chan
 ## [Unreleased]
 
 ### Added
+- Before Google's Gemini listens to a video, Lingua asks once whether the learner is 18 or older, as Google's terms require. Pasting a transcript works at any age.
 - When something stops a film, the screen says what it is and puts what helps first: another try, signing in, or bringing the transcript.
 - Browser tests that play a film from link to credits, answering out loud, with stand-ins for YouTube and the microphone.
 - Share a video from the YouTube app straight to Lingua on Android, once Lingua is on the home screen. Lingua's own icon in the browser tab, too.
